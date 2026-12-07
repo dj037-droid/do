@@ -4,7 +4,7 @@ import type { Child, Item } from './types';
  * 6세 아이의 샘플 일주일. 처음 열면 이 일정이 들어 있고, 학원 이름·시간·셔틀을 우리 집에 맞게 고치면 됩니다.
  * (상호와 연락처는 모두 예시입니다)
  */
-export const SAMPLE_CHILD: Child = { name: '하린', ageYears: 6 };
+export const SAMPLE_CHILD: Child = { name: '하린', ageYears: 6, avatar: '🐰' };
 
 export const SAMPLE_ITEMS: Item[] = [
   {

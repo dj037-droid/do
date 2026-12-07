@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Card, colors, DateStrip, Divider, Muted, Screen, SectionTitle, Title, type } from '@woorizip/ui';
+import { Card, colors, DateStrip, Divider, Muted, Screen, SectionTitle, Title, type } from '../ui';
 import { useKids } from '../store';
 import { weekDays, weekKey } from '../rewards';
 import { dateLabel, entriesOn, fromDateKey, toDateKey, toMin, WEEKDAY } from '../time';
@@ -38,7 +38,7 @@ export function WeekScreen() {
   return (
     <Screen>
       <Title sub="요일을 누르면 그날 학원·셔틀·학습이 보여요">일주일</Title>
-      <View style={{ backgroundColor: colors.card, borderRadius: 10, padding: 10 }}>
+      <View style={{ backgroundColor: colors.card, borderRadius: 20, padding: 10, borderWidth: 1, borderColor: colors.line }}>
         <DateStrip
           days={days.map((k) => ({ key: k, weekday: WEEKDAY[fromDateKey(k).getDay()], day: String(fromDateKey(k).getDate()), isToday: k === today }))}
           selected={selected}

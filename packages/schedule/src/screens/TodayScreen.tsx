@@ -1,14 +1,15 @@
+import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
-import { Card, colors, Divider, Icon, Muted, Screen, SectionTitle, SERIF, Snackbar, type, Wash } from '@woorizip/ui';
+import { Pressable, Text, View } from 'react-native';
+import { Avatar, Card, colors, DISPLAY, Divider, Glow, Icon, Muted, Pill, Screen, SectionTitle, Snackbar, type } from '../ui';
 import { useKids } from '../store';
 import { dateLabel, entriesOn, leftLabel, nextShuttle, toDateKey, WEEKDAY } from '../time';
-import { dayComplete } from '../rewards';
+import { dayComplete, itemsToCheck, monthBadges, monthKey, weekDays, weekKey } from '../rewards';
 import { describe } from '../parse';
 import type { Item } from '../types';
 import { EntryRow, VoicePanel } from './parts';
 
-/** 1분마다 화면 시계를 갱신 (다음 셔틀 남은 시간) */
+/** 30초마다 화면 시계를 갱신 (다음 셔틀 남은 시간) */
 function useNow() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -19,14 +20,18 @@ function useNow() {
 }
 
 export function TodayScreen() {
-  const { child, items, done, toggleDone, removeItem, isSample } = useKids();
+  const { child, items, done, toggleDone, removeItem, isSample, settings } = useKids();
   const now = useNow();
   const today = toDateKey(now);
   const entries = entriesOn(items, today);
   const next = nextShuttle(items, now);
   const checked = done[today] ?? [];
   const complete = dayComplete(items, done, today);
+  const left = itemsToCheck(items, today).filter((i) => !checked.includes(i.id)).length;
+  const weekStars = weekDays(weekKey(today)).filter((k) => dayComplete(items, done, k)).length;
+  const badges = monthBadges(items, done, monthKey(today), settings.goals);
   const [saved, setSaved] = useState<Item | null>(null);
+  const status = complete ? '오늘 다 했어! ⭐' : left ? `할 일 ${left}개 남았어` : '오늘은 쉬는 날';
 
   return (
     <Screen
@@ -44,47 +49,66 @@ export function TodayScreen() {
         ) : null
       }
     >
-      <Text style={type.numeral} accessibilityLabel={dateLabel(today)}>
-        {today.slice(5).replace('-', '.')} {WEEKDAY[now.getDay()]}
-      </Text>
-      <Text style={[type.display, { marginTop: 2 }]} accessibilityRole="header">
+      {/* 프로필: 아바타 + 말풍선 상태 */}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 8 }}>
+        <Avatar emoji={child.avatar ?? '🐰'} size={84} />
+        <View style={{ backgroundColor: colors.card, borderRadius: 16, borderTopLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 8, marginTop: 10, borderWidth: 1, borderColor: colors.line }}>
+          <Text style={{ color: colors.text, fontSize: 14, fontWeight: '600' }}>{status}</Text>
+        </View>
+      </View>
+      <Text style={[type.display, { marginTop: 12 }]} accessibilityRole="header">
         {child.name}의 오늘
       </Text>
-      {isSample ? <Muted style={{ marginTop: 6 }}>6세 아이 샘플 일정이에요. ‘관리’ 탭에서 우리 아이에 맞게 바꿔 주세요.</Muted> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+        <Text style={[type.body, { color: colors.muted }]}>
+          {child.ageYears}세 · {Number(today.slice(5, 7))}월 {Number(today.slice(8))}일 {WEEKDAY[now.getDay()]}요일
+        </Text>
+        <Pill>⭐ {weekStars}</Pill>
+        <Pill>🏅 {badges}</Pill>
+      </View>
+      {isSample ? <Muted style={{ marginTop: 8 }}>6세 아이 샘플 일정이에요. ‘관리’ 탭에서 우리 아이에 맞게 바꿔 주세요.</Muted> : null}
+
+      {/* 별 잔액 줄 */}
+      <Pressable
+        onPress={() => router.push('/stickers' as never)}
+        accessibilityRole="link"
+        accessibilityLabel={`이번 주 별 ${weekStars}개, 칭찬 스티커 보기`}
+        style={({ pressed }) => [{ marginTop: 18 }, pressed && { opacity: 0.8 }]}
+      >
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 0 }}>
+          <Text style={[type.label, { flex: 1 }]}>이번 주 칭찬 별</Text>
+          <Pill tone="gold">
+            ⭐ {weekStars} / {settings.goals.weekGoal}
+          </Pill>
+          <Icon name="chevron-forward" size={16} color={colors.muted} />
+        </Card>
+      </Pressable>
 
       {/* 다음 셔틀: 가장 놓치기 쉬운 것 */}
       {next ? (
-        <Wash style={{ borderRadius: 10, padding: 18, marginTop: 18, gap: 4 }}>
+        <Glow tone="blue" style={{ marginTop: 12, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon name="bus" size={16} color={colors.ink} />
-            <Text style={type.label}>
+            <Icon name="bus" size={16} color="#fff" />
+            <Text style={[type.label, { color: '#fff' }]}>
               다음 셔틀 · {next.dateKey === today ? leftLabel(next.minutesLeft) : dateLabel(next.dateKey)}
             </Text>
           </View>
-          <Text style={{ fontFamily: SERIF, fontSize: 44, lineHeight: 48, letterSpacing: -1.5, color: colors.ink }}>
-            {next.entry.time}
-          </Text>
-          <Text style={{ fontFamily: SERIF, fontSize: 22, lineHeight: 28, color: colors.ink }}>
+          <Text style={{ fontFamily: DISPLAY, fontSize: 48, lineHeight: 58, color: '#fff' }}>{next.entry.time}</Text>
+          <Text style={{ fontFamily: DISPLAY, fontSize: 21, lineHeight: 28, color: '#fff' }}>
             {next.entry.item.title} {next.entry.role === 'pickup' ? '타러 가기' : '내리는 곳 마중'}
           </Text>
-          <Text style={type.body}>
+          <Text style={[type.body, { color: '#fff' }]}>
             {(next.entry.role === 'pickup' ? next.entry.item.shuttle?.pickupPlace : next.entry.item.shuttle?.dropPlace) ?? '장소 미정'}
             {next.entry.item.shuttle?.bus ? ` · ${next.entry.item.shuttle.bus}` : ''}
             {next.entry.item.shuttle?.phone ? ` · ${next.entry.item.shuttle.phone}` : ''}
           </Text>
-        </Wash>
+        </Glow>
       ) : null}
 
       <SectionTitle>말로 등록하기</SectionTitle>
       <VoicePanel onSaved={setSaved} />
 
-      <SectionTitle>오늘 할 일</SectionTitle>
-      {complete ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.lime, borderRadius: 10, padding: 14, marginBottom: 12 }}>
-          <Text style={{ fontSize: 24 }}>⭐</Text>
-          <Text style={[type.label, { flex: 1 }]}>오늘 할 일을 모두 마쳤어요! 칭찬 스티커를 받았어요.</Text>
-        </View>
-      ) : null}
+      <SectionTitle right={complete ? <Pill tone="gold">⭐ 완료</Pill> : null}>오늘 할 일</SectionTitle>
       {entries.length ? (
         <Card style={{ paddingVertical: 4 }}>
           {entries.map((e, i) => (

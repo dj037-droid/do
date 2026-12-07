@@ -37,6 +37,8 @@ export interface Item {
 export interface Child {
   name: string;
   ageYears: number;
+  /** 프로필 그림 (이모지) */
+  avatar?: string;
 }
 
 /** 하루 타임라인의 한 줄 (수업, 셔틀 승차·하차가 각각 한 줄) */

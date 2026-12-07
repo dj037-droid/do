@@ -13,3 +13,4 @@ export { StickerScreen } from './screens/StickerScreen';
 export { ManageScreen } from './screens/ManageScreen';
 export { ItemScreen } from './screens/ItemScreen';
 export { AlarmOverlay } from './screens/AlarmOverlay';
+export { colors as kidsColors, DISPLAY as KIDS_DISPLAY, Icon as KidsIcon } from './ui';

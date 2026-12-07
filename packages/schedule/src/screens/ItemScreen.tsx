@@ -1,7 +1,7 @@
 import { router, Stack } from 'expo-router';
 import React, { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { Button, Card, Chip, colors, Muted, Row, Screen, SectionTitle, Title, type } from '@woorizip/ui';
+import { Button, Card, Chip, colors, Muted, Row, Screen, SectionTitle, Title, type } from '../ui';
 import { uid, useKids } from '../store';
 import { KIND_LABEL, toDateKey, WEEKDAY } from '../time';
 import type { Item, Kind, Shuttle } from '../types';

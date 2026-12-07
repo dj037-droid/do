@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
-import { Button, colors, SERIF, type, Wash } from '@woorizip/ui';
+import { Button, colors, DISPLAY, type, Wash } from '../ui';
 import { alarmsFor, type AlarmPayload } from '../notify';
 import { useKids } from '../store';
 import { fromMin, occursOn, toDateKey } from '../time';
@@ -47,7 +47,7 @@ export function AlarmOverlay() {
     >
       <Wash style={{ borderRadius: 12, padding: 22, gap: 10, maxWidth: 600, width: '100%', alignSelf: 'center' }}>
         <Text style={type.caption}>알람</Text>
-        <Text style={{ fontFamily: SERIF, fontSize: 32, lineHeight: 38, color: colors.ink }}>{alarm.title}</Text>
+        <Text style={{ fontFamily: DISPLAY, fontSize: 32, lineHeight: 38, color: colors.ink }}>{alarm.title}</Text>
         <Text style={type.body}>{alarm.body}</Text>
         <Button label="확인" icon="checkmark" onPress={() => setAlarm(null)} style={{ marginTop: 8 }} />
       </Wash>

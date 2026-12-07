@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
-import { Button, Card, Chip, colors, Divider, Icon, IconButton, Muted, Row, Screen, SectionTitle, Title, type } from '@woorizip/ui';
+import { Button, Card, Chip, colors, Divider, Icon, IconButton, Muted, Row, Screen, SectionTitle, Title, type } from '../ui';
 import { notificationPermission } from '../notify';
 import { useKids } from '../store';
 import { daysLabel, KIND_LABEL, toMin } from '../time';
 import type { Item } from '../types';
+
+const AVATARS = ['🐰', '🐯', '🦊', '🐼', '🦄', '🐶', '🐱', '🦖'];
 
 /** 부모님 확인: 아이가 설정을 바꾸지 않도록 간단한 덧셈을 물어봅니다. */
 function ParentGate({ onPass }: { onPass: () => void }) {
@@ -134,6 +136,29 @@ export function ManageScreen() {
           accessibilityLabel="아이 이름"
           style={{ fontSize: 20, fontWeight: '700', color: colors.ink, paddingVertical: 4 }}
         />
+        <Row>
+          {AVATARS.map((e) => (
+            <Pressable
+              key={e}
+              onPress={() => setChild({ ...child, avatar: e })}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: (child.avatar ?? '🐰') === e }}
+              accessibilityLabel={`프로필 그림 ${e}`}
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 24,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.surface,
+                borderWidth: 2,
+                borderColor: (child.avatar ?? '🐰') === e ? colors.primary : 'transparent',
+              }}
+            >
+              <Text style={{ fontSize: 26 }}>{e}</Text>
+            </Pressable>
+          ))}
+        </Row>
         <Row>
           {[4, 5, 6, 7, 8].map((y) => (
             <Chip key={y} label={`${y}세`} selected={child.ageYears === y} onPress={() => setChild({ ...child, ageYears: y })} />

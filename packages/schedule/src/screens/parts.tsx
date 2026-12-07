@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text, TextInput, View } from 'react-native';
-import { Badge, Button, Chip, colors, Icon, Muted, Row, SERIF, type, useReducedMotion, Wash } from '@woorizip/ui';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Badge, Button, Chip, colors, Icon, inputStyle, Muted, Row, DISPLAY, type, useReducedMotion, Wash } from '../ui';
 import { describe, parseSchedule } from '../parse';
 import { useKids } from '../store';
 import { daysLabel, dateLabel, KIND_LABEL, timeLabel } from '../time';
@@ -30,7 +31,7 @@ export function EntryRow({
   const isShuttle = role !== 'main';
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 6 }}>
-      <Text style={{ fontFamily: SERIF, fontSize: 20, width: 58, color: isShuttle ? colors.muted : colors.ink }}>{time}</Text>
+      <Text style={{ fontFamily: DISPLAY, fontSize: 19, width: 58, color: isShuttle ? colors.faint : colors.ink }}>{time}</Text>
       <Pressable
         style={({ pressed }) => [{ flex: 1, gap: 2 }, pressed && { opacity: 0.6 }]}
         onPress={() => router.push(`/item/${item.id}` as never)}
@@ -38,8 +39,8 @@ export function EntryRow({
         accessibilityLabel={`${time} ${title} 자세히`}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          {isShuttle ? <Icon name="bus-outline" size={15} color={colors.ink} /> : null}
-          <Text style={[type.label, isShuttle && { fontWeight: '500' }]}>{title}</Text>
+          {isShuttle ? <Icon name="bus-outline" size={15} color={colors.cyan} /> : null}
+          <Text style={[type.label, isShuttle && { fontWeight: '500', color: colors.muted }]}>{title}</Text>
           {!isShuttle ? <Badge label={KIND_LABEL[item.kind]} tone={item.kind === 'study' ? 'green' : 'neutral'} /> : null}
         </View>
         {sub ? (
@@ -58,8 +59,8 @@ export function EntryRow({
             width: 36,
             height: 36,
             borderRadius: 18,
-            borderWidth: 1.5,
-            borderColor: colors.ink,
+            borderWidth: 2,
+            borderColor: checked ? colors.lime : colors.faint,
             backgroundColor: checked ? colors.lime : 'transparent',
             alignItems: 'center',
             justifyContent: 'center',
@@ -108,7 +109,7 @@ function MicButton({ listening, onPress }: { listening: boolean; onPress: () => 
           width: 112,
           height: 112,
           borderRadius: 56,
-          backgroundColor: colors.lime,
+          backgroundColor: colors.pink,
           opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.7, 0] }),
           transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.15] }) }],
         }}
@@ -117,19 +118,16 @@ function MicButton({ listening, onPress }: { listening: boolean; onPress: () => 
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={listening ? '듣기 멈추기' : '눌러서 말하기'}
-        style={({ pressed }) => ({
-          width: 88,
-          height: 88,
-          borderRadius: 44,
-          backgroundColor: listening ? colors.lime : colors.ink,
-          borderWidth: 1.5,
-          borderColor: colors.ink,
-          alignItems: 'center',
-          justifyContent: 'center',
-          transform: [{ scale: pressed ? 0.96 : 1 }],
-        })}
+        style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }] })}
       >
-        <Icon name={listening ? 'stop' : 'mic'} size={34} color={listening ? colors.ink : colors.lime} />
+        <LinearGradient
+          colors={listening ? [colors.pink, colors.primary] : [colors.cyan, colors.primary, colors.pink]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{ width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'rgba(255,255,255,0.55)' }}
+        >
+          <Icon name={listening ? 'stop' : 'mic'} size={36} color="#fff" />
+        </LinearGradient>
       </Pressable>
     </View>
   );
@@ -171,7 +169,7 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
     <View>
       <View style={{ alignItems: 'center', gap: 8, paddingVertical: 8 }}>
         <MicButton listening={voice.listening} onPress={voice.listening ? voice.stop : voice.start} />
-        <Text style={{ fontFamily: SERIF, fontSize: 20, lineHeight: 26, color: colors.ink, textAlign: 'center', minHeight: 26 }}>
+        <Text style={{ fontFamily: DISPLAY, fontSize: 19, lineHeight: 26, color: colors.ink, textAlign: 'center', minHeight: 26 }}>
           {voice.listening ? voice.partial || '듣고 있어요…' : `${child.name} 일정을 말해 보세요`}
         </Text>
         {voice.error ? <Text style={{ color: colors.warn, fontSize: 13, textAlign: 'center' }}>{voice.error}</Text> : null}
@@ -186,17 +184,7 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
           placeholderTextColor={colors.muted}
           accessibilityLabel="일정 글자로 입력"
           returnKeyType="done"
-          style={{
-            flex: 1,
-            minHeight: 48,
-            borderWidth: 1,
-            borderColor: colors.ink,
-            borderRadius: 999,
-            paddingHorizontal: 18,
-            fontSize: 16,
-            color: colors.ink,
-            backgroundColor: colors.card,
-          }}
+          style={[inputStyle, { flex: 1, borderRadius: 999, paddingHorizontal: 18 }]}
         />
         <Pressable
           onPress={() => understand(text)}
@@ -206,12 +194,12 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
             width: 48,
             height: 48,
             borderRadius: 24,
-            backgroundColor: pressed ? colors.lime : colors.ink,
+            backgroundColor: pressed ? '#5646E0' : colors.primary,
             alignItems: 'center',
             justifyContent: 'center',
           })}
         >
-          <Icon name="arrow-forward" size={20} color={colors.lime} />
+          <Icon name="arrow-forward" size={20} color="#fff" />
         </Pressable>
       </View>
 
@@ -219,21 +207,29 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
         <View style={{ marginTop: 12, gap: 6 }}>
           <Muted>이렇게 말해 보세요</Muted>
           {EXAMPLES.map((e) => (
-            <Pressable key={e} onPress={() => understand(e)} accessibilityRole="button" style={({ pressed }) => [{ paddingVertical: 6 }, pressed && { opacity: 0.6 }]}>
-              <Text style={{ fontSize: 14, color: colors.ink, textDecorationLine: 'underline' }}>“{e}”</Text>
+            <Pressable
+              key={e}
+              onPress={() => understand(e)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+                pressed && { backgroundColor: colors.surface },
+              ]}
+            >
+              <Text style={{ fontSize: 14, color: colors.text }}>💬 {e}</Text>
             </Pressable>
           ))}
         </View>
       ) : null}
 
       {d ? (
-        <Wash style={{ borderRadius: 10, padding: 16, marginTop: 14, gap: 10 }}>
-          <Text style={type.caption}>이렇게 이해했어요 · {KIND_LABEL[d.kind]}</Text>
+        <Wash style={{ marginTop: 14, gap: 10 }}>
+          <Text style={[type.caption, { color: '#fff' }]}>이렇게 이해했어요 · {KIND_LABEL[d.kind]}</Text>
           <TextInput
             value={title}
             onChangeText={setTitle}
             accessibilityLabel="일정 이름"
-            style={{ fontFamily: SERIF, fontSize: 30, lineHeight: 36, color: colors.ink, paddingVertical: 2 }}
+            style={{ fontFamily: DISPLAY, fontSize: 30, lineHeight: 36, color: colors.ink, paddingVertical: 2 }}
           />
           <Text style={type.label}>
             {d.days.length ? `매주 ${daysLabel(d.days)}` : d.date ? dateLabel(d.date) : ''} · {timeLabel(d.start)}
@@ -247,22 +243,22 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
               {d.shuttle.bus ? <Text style={type.body}>차량 · {d.shuttle.bus}</Text> : null}
             </View>
           ) : null}
-          <Text style={[type.caption, { marginTop: 4 }]}>알림</Text>
+          <Text style={[type.caption, { marginTop: 4, color: '#fff' }]}>알림</Text>
           <Row>
             {REMIND_OPTIONS.map((m) => (
               <Chip key={m} label={m === 0 ? '정각' : m === 60 ? '1시간 전' : `${m}분 전`} selected={remind === m} onPress={() => setRemind(m)} />
             ))}
           </Row>
           {result!.notes.map((n) => (
-            <Text key={n} style={{ fontSize: 13, color: colors.muted }}>
+            <Text key={n} style={{ fontSize: 13, color: '#fff' }}>
               · {n}
             </Text>
           ))}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-            <Button label="저장" icon="checkmark" onPress={save} style={{ flex: 1 }} />
-            <Button label="다시" variant="outline" onPress={() => setResult(null)} style={{ flex: 1 }} />
+            <Button label="저장" icon="checkmark" variant="light" onPress={save} style={{ flex: 1 }} />
+            <Button label="다시" variant="outline" onPress={() => setResult(null)} style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.14)', borderColor: 'rgba(255,255,255,0.35)' }} />
           </View>
-          <Muted>저장한 뒤에도 일정을 눌러 자세히 고칠 수 있어요.</Muted>
+          <Muted style={{ color: '#fff' }}>저장한 뒤에도 일정을 눌러 자세히 고칠 수 있어요.</Muted>
         </Wash>
       ) : null}
     </View>

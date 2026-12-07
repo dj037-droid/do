@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, Text, TextInput, View } from 'react-native';
-import { Button, Card, Chip, colors, Divider, Muted, Row, Screen, SectionTitle, SERIF, type, useReducedMotion, Wash } from '@woorizip/ui';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { Button, Card, Celebration, colors, DISPLAY, Divider, Gem, Glow, inputStyle, Muted, Pill, Screen, SectionTitle, type } from '../ui';
 import { useKids } from '../store';
 import {
   dayComplete,
@@ -21,18 +21,77 @@ import { say } from '../voice';
 const KIND_EMOJI: Record<Kind, string> = { kinder: '🏫', academy: '🎒', study: '📚', other: '⭐' };
 const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
 
-/** 스티커가 붙는 순간: 작게 시작해 300ms 동안 또렷하게 커집니다 (동작 줄이기면 바로 표시). */
-function PopIn({ show, children }: { show: boolean; children: React.ReactNode }) {
-  const reduced = useReducedMotion();
-  const v = useRef(new Animated.Value(show ? 1 : 0)).current;
-  useEffect(() => {
-    if (reduced) return v.setValue(show ? 1 : 0);
-    Animated.timing(v, { toValue: show ? 1 : 0, duration: 300, easing: Easing.bezier(0.23, 1, 0.32, 1), useNativeDriver: false }).start();
-  }, [show, reduced, v]);
+/** 그라데이션 판 위의 진행 막대 */
+function Progress({ value, max }: { value: number; max: number }) {
+  const pct = Math.min(1, max ? value / max : 0);
   return (
-    <Animated.View style={{ opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
-      {children}
-    </Animated.View>
+    <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' }}>
+      <View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: '#fff' }} />
+    </View>
+  );
+}
+
+/** 소원 카드 (주간 = 보라, 한 달 = 파랑). 모으면 소원을 하나 고를 수 있습니다. */
+function WishPlan({
+  tone,
+  emoji,
+  name,
+  price,
+  have,
+  need,
+  unit,
+  wishes,
+  earned,
+  chosen,
+  onChoose,
+}: {
+  tone: 'violet' | 'blue';
+  emoji: string;
+  name: string;
+  price: string;
+  have: number;
+  need: number;
+  unit: string;
+  wishes: string[];
+  earned: boolean;
+  chosen?: string;
+  onChoose: (w: string) => void;
+}) {
+  const open = earned && !chosen;
+  return (
+    <Glow tone={tone} style={{ marginBottom: 12, gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: DISPLAY, fontSize: 28, lineHeight: 34, color: '#fff' }}>{name}</Text>
+          <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{price}</Text>
+        </View>
+        <Text style={{ fontSize: 52, lineHeight: 60 }}>{emoji}</Text>
+      </View>
+      <Progress value={have} max={need} />
+      <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600' }}>
+        {chosen ? `고른 소원: ${chosen}` : earned ? '다 모았어요! 소원 하나를 골라요' : `${unit} ${have}/${need} · ${need - have}개 더 모으면 열려요`}
+      </Text>
+      <View style={{ gap: 6, marginTop: 2 }}>
+        {wishes.map((w) => (
+          <Pressable
+            key={w}
+            disabled={!open}
+            onPress={() => onChoose(w)}
+            accessibilityRole={open ? 'button' : undefined}
+            accessibilityLabel={open ? `${w} 고르기` : w}
+            style={({ pressed }) => [
+              { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: open ? 44 : 26, borderRadius: 12 },
+              open && { backgroundColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 12 },
+              chosen === w && { backgroundColor: '#fff', paddingHorizontal: 12, minHeight: 44 },
+              pressed && { backgroundColor: 'rgba(255,255,255,0.3)' },
+            ]}
+          >
+            <Text style={{ color: chosen === w ? '#4B39E0' : '#fff', fontSize: 14 }}>{chosen === w ? '✓' : '✦'}</Text>
+            <Text style={{ color: chosen === w ? '#4B39E0' : '#fff', fontSize: 14, fontWeight: chosen === w ? '800' : '500', flex: 1 }}>{w}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </Glow>
   );
 }
 
@@ -56,12 +115,17 @@ export function StickerScreen() {
   const monthCoupon = coupons.find((c) => c.kind === 'month' && c.period === mk);
   const investedThisMonth = investments.some((i) => i.date.slice(0, 7) === mk);
 
-  // 오늘 다 하면 한 번 칭찬해 줍니다.
+  const [party, setParty] = useState<{ title: string; body: string } | null>(null);
+
+  // 오늘 다 하는 순간 축하 화면을 띄우고 소리 내어 칭찬합니다 (처음 열 때 이미 끝난 상태면 띄우지 않음).
   const praised = useRef(complete);
   useEffect(() => {
-    if (complete && !praised.current) say(`${child.name}, 오늘 할 일 다 했어! 정말 최고야!`, settings.speak);
+    if (complete && !praised.current) {
+      setParty({ title: `별을 모았어요! ⭐ ${weekStarsN}개`, body: `${child.name}, 오늘 할 일을 다 했어! 별 ${Math.max(0, goals.weekGoal - weekStarsN)}개 더 모으면 소원 쿠폰이 생겨요.` });
+      say(`${child.name}, 오늘 할 일 다 했어! 정말 최고야!`, settings.speak);
+    }
     praised.current = complete;
-  }, [complete, child.name, settings.speak]);
+  }, [complete, child.name, settings.speak, weekStarsN, goals.weekGoal]);
 
   const [company, setCompany] = useState('');
   const [why, setWhy] = useState('');
@@ -71,222 +135,221 @@ export function StickerScreen() {
   const unused = coupons.filter((c) => !c.usedAt);
 
   return (
-    <Screen>
-      <Text style={type.display} accessibilityRole="header">
-        {child.name}의{'\n'}칭찬 스티커
-      </Text>
+    <View style={{ flex: 1 }}>
+      <Screen>
+        {/* 머리: 떠 있는 보석과 이번 주 별 */}
+        <View style={{ alignItems: 'center', marginTop: 8 }}>
+          <Gem size={132} dim={weekStarsN === 0} spin={weekStarsN > 0} />
+          <Text style={[type.display, { textAlign: 'center', marginTop: 10 }]} accessibilityRole="header">
+            {child.name}의 칭찬 별
+          </Text>
+          <Text style={[type.body, { color: colors.muted, textAlign: 'center', marginTop: 4 }]}>
+            이번 주 ⭐ {weekStarsN}개 · 이번 달 🏅 {badges}개
+          </Text>
+        </View>
 
-      {/* 오늘: 아이가 직접 누르는 큰 버튼 */}
-      <SectionTitle>오늘 할 일</SectionTitle>
-      {todays.length ? (
-        <View style={{ gap: 8 }}>
-          {todays.map((it) => {
-            const on = checked.includes(it.id);
+        {/* 오늘: 아이가 직접 누르는 큰 버튼 */}
+        <SectionTitle right={<Pill>{checked.filter((id) => todays.some((t) => t.id === id)).length} / {todays.length}</Pill>}>오늘 할 일</SectionTitle>
+        {todays.length ? (
+          <View style={{ gap: 10 }}>
+            {todays.map((it) => {
+              const on = checked.includes(it.id);
+              return (
+                <Pressable
+                  key={it.id}
+                  onPress={() => {
+                    toggleDone(today, it.id);
+                    if (!on) say(`${it.title} 다 했어요!`, settings.speak);
+                  }}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={`${it.title} ${on ? '했어요' : '아직'}`}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 14,
+                    minHeight: 78,
+                    paddingHorizontal: 16,
+                    borderRadius: 20,
+                    borderWidth: on ? 2 : 1,
+                    borderColor: on ? '#9C8FFF' : colors.line,
+                    backgroundColor: on ? colors.primary : colors.card,
+                    transform: [{ scale: pressed ? 0.98 : 1 }],
+                  })}
+                >
+                  <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: on ? 'rgba(255,255,255,0.18)' : colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 28 }}>{KIND_EMOJI[it.kind]}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: DISPLAY, fontSize: 22, lineHeight: 28, color: '#fff' }}>{it.title}</Text>
+                    <Text style={[type.caption, on && { color: '#fff' }]}>{it.start}</Text>
+                  </View>
+                  {on ? <Text style={{ fontSize: 30 }}>⭐</Text> : <Pill>눌러요</Pill>}
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : (
+          <Muted>오늘은 쉬는 날이에요.</Muted>
+        )}
+
+        {/* 이번 주 별 */}
+        <SectionTitle right={<Pill tone="gold">⭐ {weekStarsN}/{goals.weekGoal}</Pill>}>이번 주</SectionTitle>
+        <Card style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 10 }}>
+          {week.map((k) => {
+            const star = dayComplete(items, done, k);
             return (
-              <Pressable
-                key={it.id}
-                onPress={() => {
-                  toggleDone(today, it.id);
-                  if (!on) say(`${it.title} 다 했어요!`, settings.speak);
-                }}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-                accessibilityLabel={`${it.title} ${on ? '했어요' : '아직'}`}
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 14,
-                  minHeight: 76,
-                  paddingHorizontal: 16,
-                  borderRadius: 10,
-                  borderWidth: 1.5,
-                  borderColor: colors.ink,
-                  backgroundColor: on ? colors.lime : colors.card,
-                  transform: [{ scale: pressed ? 0.98 : 1 }],
-                })}
-              >
-                <Text style={{ fontSize: 32 }}>{KIND_EMOJI[it.kind]}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: SERIF, fontSize: 24, lineHeight: 30, color: colors.ink }}>{it.title}</Text>
-                  <Text style={type.caption}>{it.start}</Text>
+              <View key={k} style={{ alignItems: 'center', gap: 6, width: 40 }}>
+                <View
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 20,
+                    borderWidth: 2,
+                    borderColor: star ? colors.gold : k === today ? colors.primary : colors.line,
+                    backgroundColor: star ? 'rgba(255,201,60,0.18)' : colors.surface,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text style={{ fontSize: 20 }}>{star ? '⭐' : ''}</Text>
                 </View>
-                <Text style={{ fontSize: on ? 30 : 15, fontWeight: '700', color: colors.ink }}>{on ? '⭐' : '눌러요'}</Text>
-              </Pressable>
+                <Text style={[type.caption, k === today && { color: '#fff', fontWeight: '800' }]}>{WEEKDAY[fromDateKey(k).getDay()]}</Text>
+              </View>
+            );
+          })}
+        </Card>
+
+        {/* 소원 카드 */}
+        <SectionTitle>소원 쿠폰</SectionTitle>
+        <WishPlan
+          tone="violet"
+          emoji="🏅"
+          name="작은 소원"
+          price={`별 ${goals.weekGoal}개 · 매주`}
+          have={Math.min(weekStarsN, goals.weekGoal)}
+          need={goals.weekGoal}
+          unit="⭐"
+          wishes={wishes.small}
+          earned={weekWon}
+          chosen={weekCoupon?.wish}
+          onChoose={(w) => {
+            claimCoupon({ kind: 'week', period: wk, wish: w });
+            setParty({ title: '소원 쿠폰을 받았어요!', body: `🏅 ${w}\n쿠폰함에 넣어 두었어요. 부모님께 보여 드려요.` });
+            say(`소원 쿠폰, ${w}!`, settings.speak);
+          }}
+        />
+        <WishPlan
+          tone="blue"
+          emoji="🏆"
+          name="큰 소원"
+          price={`메달 ${goals.monthGoal}개 · 한 달 + 투자의 날`}
+          have={Math.min(badges, goals.monthGoal)}
+          need={goals.monthGoal}
+          unit="🏅"
+          wishes={wishes.big}
+          earned={monthWon}
+          chosen={monthCoupon?.wish}
+          onChoose={(w) => {
+            claimCoupon({ kind: 'month', period: mk, wish: w });
+            setParty({ title: '큰 소원을 받았어요!', body: `🏆 ${w}\n그리고 오늘은 투자의 날이에요!` });
+            say(`큰 소원, ${w}! 그리고 오늘은 투자의 날이에요!`, settings.speak);
+          }}
+        />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {weeksOfMonth(mk).map((w, i) => {
+            const got = weekEarned(items, done, w, goals);
+            return (
+              <View
+                key={w}
+                style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, backgroundColor: got ? 'rgba(255,201,60,0.15)' : colors.card, borderWidth: 1, borderColor: got ? colors.gold : colors.line }}
+              >
+                <Text style={{ fontSize: 22, opacity: got ? 1 : 0.3 }}>🏅</Text>
+                <Text style={type.caption}>{i + 1}주</Text>
+              </View>
             );
           })}
         </View>
-      ) : (
-        <Muted>오늘은 쉬는 날이에요.</Muted>
-      )}
-      <PopIn show={complete}>
-        <View style={{ alignItems: 'center', backgroundColor: colors.lime, borderRadius: 10, padding: 18, marginTop: 12 }}>
-          <Text style={{ fontSize: 48 }}>⭐</Text>
-          <Text style={{ fontFamily: SERIF, fontSize: 24, color: colors.ink }}>오늘 다 했어요!</Text>
-        </View>
-      </PopIn>
 
-      {/* 이번 주 */}
-      <SectionTitle>이번 주 · ⭐ {weekStarsN}/{goals.weekGoal}</SectionTitle>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        {week.map((k) => {
-          const star = dayComplete(items, done, k);
-          return (
-            <View key={k} style={{ alignItems: 'center', gap: 4, width: 42 }}>
-              <View
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: 21,
-                  borderWidth: 1,
-                  borderColor: k === today ? colors.ink : colors.line,
-                  backgroundColor: star ? colors.lime : colors.card,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Text style={{ fontSize: star ? 22 : 13, color: colors.muted }}>{star ? '⭐' : ''}</Text>
-              </View>
-              <Text style={type.caption}>{WEEKDAY[fromDateKey(k).getDay()]}</Text>
+        {/* 쿠폰함 */}
+        {unused.length ? (
+          <>
+            <SectionTitle right={<Pill>{unused.length}장</Pill>}>쿠폰함</SectionTitle>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {unused.map((c) => (
+                <Card key={c.id} style={{ width: '48%', flexGrow: 1, gap: 8, marginBottom: 0 }}>
+                  <Glow tone="night" style={{ alignItems: 'center', paddingVertical: 14, borderRadius: 14 }}>
+                    <Text style={{ fontSize: 40 }}>{c.kind === 'month' ? '🏆' : '🏅'}</Text>
+                  </Glow>
+                  <Text style={[type.label, { minHeight: 40 }]}>{c.wish}</Text>
+                  <Button label="썼어요" onPress={() => markCouponUsed(c.id)} style={{ minHeight: 44 }} />
+                </Card>
+              ))}
             </View>
-          );
-        })}
-      </View>
-      {weekWon && !weekCoupon ? (
-        <Wash style={{ borderRadius: 10, padding: 16, marginTop: 14, gap: 10 }}>
-          <Text style={{ fontFamily: SERIF, fontSize: 26, color: colors.ink }}>🏅 주간 스티커를 받았어요!</Text>
-          <Text style={type.body}>소원 하나를 골라요</Text>
-          <Row>
-            {wishes.small.map((w) => (
-              <Chip key={w} label={w} onPress={() => (claimCoupon({ kind: 'week', period: wk, wish: w }), say(`소원 쿠폰, ${w}!`, settings.speak))} />
-            ))}
-          </Row>
-        </Wash>
-      ) : (
-        <Muted style={{ marginTop: 10 }}>
-          {weekCoupon ? `🏅 이번 주 소원: ${weekCoupon.wish}` : `⭐ ${Math.max(0, goals.weekGoal - weekStarsN)}개 더 모으면 🏅 주간 스티커와 소원 쿠폰!`}
-        </Muted>
-      )}
+          </>
+        ) : null}
 
-      {/* 이번 달 */}
-      <SectionTitle>이번 달 · 🏅 {badges}/{goals.monthGoal}</SectionTitle>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {weeksOfMonth(mk).map((w, i) => {
-          const got = weekEarned(items, done, w, goals);
-          return (
-            <View key={w} style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 10, backgroundColor: got ? colors.lime : colors.card, borderWidth: 1, borderColor: colors.line }}>
-              <Text style={{ fontSize: 24 }}>{got ? '🏅' : '·'}</Text>
-              <Text style={type.caption}>{i + 1}주</Text>
-            </View>
-          );
-        })}
-      </View>
-      {monthWon && !monthCoupon ? (
-        <Wash style={{ borderRadius: 10, padding: 16, marginTop: 14, gap: 10 }}>
-          <Text style={{ fontFamily: SERIF, fontSize: 26, color: colors.ink }}>🏆 한 달 스티커! 큰 소원을 골라요</Text>
-          <Row>
-            {wishes.big.map((w) => (
-              <Chip key={w} label={w} onPress={() => (claimCoupon({ kind: 'month', period: mk, wish: w }), say(`큰 소원, ${w}! 그리고 오늘은 투자의 날이에요!`, settings.speak))} />
-            ))}
-          </Row>
-        </Wash>
-      ) : (
-        <Muted style={{ marginTop: 10 }}>
-          {monthCoupon ? `🏆 이번 달 큰 소원: ${monthCoupon.wish}` : `🏅 ${Math.max(0, goals.monthGoal - badges)}개 더 모으면 🏆 큰 소원과 투자의 날!`}
+        {/* 나의 주식 통장 */}
+        <SectionTitle>나의 주식 통장</SectionTitle>
+        <Card style={{ alignItems: 'center', gap: 4, paddingVertical: 22 }}>
+          <Text style={{ fontSize: 68, lineHeight: 80 }}>{tree.emoji}</Text>
+          <Text style={{ fontFamily: DISPLAY, fontSize: 24, color: '#fff' }}>{tree.name}</Text>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+            <Pill>모은 돈 {won(total)}</Pill>
+            <Pill>투자 {investments.length}번</Pill>
+          </View>
+          {tree.next ? <Muted style={{ marginTop: 6 }}>{tree.next - investments.length}번 더 투자하면 나무가 자라요</Muted> : null}
+        </Card>
+        <Muted style={{ marginBottom: 12 }}>
+          주식은 회사의 아주 작은 조각을 사는 거예요. 내가 좋아하는 물건을 만드는 회사가 잘 되면 내 조각도 함께 자라요.
         </Muted>
-      )}
 
-      {/* 소원 쿠폰함 */}
-      {unused.length ? (
-        <>
-          <SectionTitle>소원 쿠폰함</SectionTitle>
-          <Card style={{ paddingVertical: 4 }}>
-            {unused.map((c, i) => (
-              <React.Fragment key={c.id}>
+        {monthWon && !investedThisMonth ? (
+          <Glow tone="violet" style={{ gap: 10 }}>
+            <Text style={{ fontFamily: DISPLAY, fontSize: 26, color: '#fff' }}>오늘은 투자의 날!</Text>
+            <Text style={[type.body, { color: '#fff' }]}>어떤 회사의 조각을 살까요? 좋아하는 장난감·과자·게임을 만드는 회사를 생각해 봐요.</Text>
+            <TextInput value={company} onChangeText={setCompany} placeholder="회사 이름" placeholderTextColor={colors.muted} accessibilityLabel="회사 이름" style={inputStyle} />
+            <TextInput value={why} onChangeText={setWhy} placeholder="왜 이 회사를 골랐어?" placeholderTextColor={colors.muted} accessibilityLabel="고른 이유" style={inputStyle} />
+            <TextInput value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" accessibilityLabel="투자할 용돈 (원)" style={inputStyle} />
+            <Button
+              label="투자 기록하기"
+              variant="light"
+              disabled={!company.trim() || !Number(amount)}
+              onPress={() => {
+                addInvestment({ date: today, company: company.trim(), amount: Number(amount), why: why.trim() || undefined });
+                setParty({ title: '나무가 자랐어요!', body: `${company.trim()} 회사의 조각을 ${won(Number(amount))}어치 샀어요.` });
+                say(`${company} 회사에 투자했어요! 나무가 자라요!`, settings.speak);
+                setCompany('');
+                setWhy('');
+              }}
+            />
+            <Text style={{ color: '#fff', fontSize: 13 }}>실제 주식은 부모님 증권 계좌에서 아이와 함께 사 주세요. 이 앱은 기록장이에요.</Text>
+          </Glow>
+        ) : !monthWon ? (
+          <Muted>🏆 한 달 스티커를 모으면 ‘투자의 날’이 열려요. 그날 용돈 {won(settings.allowance)}으로 회사 조각을 사요.</Muted>
+        ) : null}
+
+        {investments.length ? (
+          <Card style={{ paddingVertical: 4, marginTop: 12 }}>
+            {[...investments].reverse().map((inv, i) => (
+              <React.Fragment key={inv.id}>
                 {i > 0 ? <Divider /> : null}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 }}>
-                  <Text style={{ fontSize: 22 }}>{c.kind === 'month' ? '🏆' : '🏅'}</Text>
-                  <Text style={[type.label, { flex: 1 }]}>{c.wish}</Text>
-                  <Button label="썼어요" variant="outline" onPress={() => markCouponUsed(c.id)} style={{ minHeight: 40, paddingHorizontal: 14 }} />
+                <View style={{ paddingVertical: 10, gap: 2 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={type.label}>{inv.company}</Text>
+                    <Text style={type.label}>{won(inv.amount)}</Text>
+                  </View>
+                  <Muted>
+                    {inv.date}
+                    {inv.why ? ` · “${inv.why}”` : ''}
+                  </Muted>
                 </View>
               </React.Fragment>
             ))}
           </Card>
-        </>
-      ) : null}
-
-      {/* 나의 주식 통장 */}
-      <SectionTitle>나의 주식 통장</SectionTitle>
-      <Card style={{ alignItems: 'center', gap: 4 }}>
-        <Text style={{ fontSize: 64 }}>{tree.emoji}</Text>
-        <Text style={{ fontFamily: SERIF, fontSize: 24, color: colors.ink }}>{tree.name}</Text>
-        <Text style={type.body}>
-          모은 돈 {won(total)} · 투자 {investments.length}번
-        </Text>
-        {tree.next ? <Muted>{tree.next - investments.length}번 더 투자하면 나무가 자라요</Muted> : null}
-      </Card>
-      <Muted style={{ marginBottom: 10 }}>
-        주식은 회사의 아주 작은 조각을 사는 거예요. 내가 좋아하는 물건을 만드는 회사가 잘 되면 내 조각도 함께 자라요.
-      </Muted>
-
-      {monthWon && !investedThisMonth ? (
-        <Wash style={{ borderRadius: 10, padding: 16, gap: 10 }}>
-          <Text style={{ fontFamily: SERIF, fontSize: 26, color: colors.ink }}>오늘은 투자의 날!</Text>
-          <Text style={type.body}>어떤 회사의 조각을 살까요? 좋아하는 장난감·과자·게임을 만드는 회사를 생각해 봐요.</Text>
-          <TextInput value={company} onChangeText={setCompany} placeholder="회사 이름" placeholderTextColor={colors.muted} accessibilityLabel="회사 이름" style={inputStyle} />
-          <TextInput value={why} onChangeText={setWhy} placeholder="왜 이 회사를 골랐어?" placeholderTextColor={colors.muted} accessibilityLabel="고른 이유" style={inputStyle} />
-          <TextInput
-            value={amount}
-            onChangeText={(t) => setAmount(t.replace(/[^0-9]/g, ''))}
-            keyboardType="number-pad"
-            accessibilityLabel="투자할 용돈 (원)"
-            style={inputStyle}
-          />
-          <Button
-            label="투자 기록하기"
-            disabled={!company.trim() || !Number(amount)}
-            onPress={() => {
-              addInvestment({ date: today, company: company.trim(), amount: Number(amount), why: why.trim() || undefined });
-              say(`${company} 회사에 투자했어요! 나무가 자라요!`, settings.speak);
-              setCompany('');
-              setWhy('');
-            }}
-          />
-          <Muted>실제 주식은 부모님 증권 계좌에서 아이와 함께 사 주세요. 이 앱은 기록장이에요.</Muted>
-        </Wash>
-      ) : !monthWon ? (
-        <Muted>🏆 한 달 스티커를 모으면 ‘투자의 날’이 열려요. 그날 용돈 {won(settings.allowance)}으로 회사 조각을 사요.</Muted>
-      ) : null}
-
-      {investments.length ? (
-        <Card style={{ paddingVertical: 4, marginTop: 12 }}>
-          {[...investments].reverse().map((inv, i) => (
-            <React.Fragment key={inv.id}>
-              {i > 0 ? <Divider /> : null}
-              <View style={{ paddingVertical: 10, gap: 2 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={type.label}>{inv.company}</Text>
-                  <Text style={type.label}>{won(inv.amount)}</Text>
-                </View>
-                <Muted>
-                  {inv.date}
-                  {inv.why ? ` · “${inv.why}”` : ''}
-                </Muted>
-              </View>
-            </React.Fragment>
-          ))}
-        </Card>
-      ) : null}
-    </Screen>
+        ) : null}
+      </Screen>
+      <Celebration visible={!!party} title={party?.title ?? ''} body={party?.body} onClose={() => setParty(null)} />
+    </View>
   );
 }
-
-const inputStyle = {
-  minHeight: 48,
-  borderWidth: 1,
-  borderColor: colors.ink,
-  borderRadius: 8,
-  paddingHorizontal: 14,
-  fontSize: 16,
-  color: colors.ink,
-  backgroundColor: colors.card,
-} as const;

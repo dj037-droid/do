@@ -1,31 +1,51 @@
-import { Platform } from 'react-native';
 import { Tabs } from 'expo-router/tabs';
-import { colors, Icon, type IconName } from '@woorizip/ui';
+import { useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { kidsColors as colors, KidsIcon } from '@woorizip/schedule';
 
+type IconName = React.ComponentProps<typeof KidsIcon>['name'];
 const icon =
   (on: IconName, off: IconName) =>
-  ({ focused, color }: { focused: boolean; color: unknown }) => <Icon name={focused ? on : off} size={22} color={String(color)} />;
+  ({ focused, color }: { focused: boolean; color: unknown }) => <KidsIcon name={focused ? on : off} size={22} color={String(color)} />;
 
+/** 화면 위에 떠 있는 둥근 탭 막대 */
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // 넓은 화면에서도 막대가 너무 길어지지 않게 최대 480으로 가운데 둡니다.
+  const side = Math.max(20, (width - 480) / 2);
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.ink,
-        tabBarInactiveTintColor: colors.muted,
+        sceneStyle: { backgroundColor: colors.bg },
+        tabBarActiveTintColor: '#fff',
+        tabBarInactiveTintColor: colors.faint,
         tabBarStyle: {
-          backgroundColor: colors.bg,
-          borderTopColor: colors.ink,
-          // 웹에는 하단 안전 영역이 없어 라벨이 화면 끝에 붙으므로 여백을 줍니다.
-          ...(Platform.OS === 'web' ? { height: 58, paddingBottom: 6 } : null),
+          position: 'absolute',
+          left: side,
+          right: side,
+          bottom: Math.max(insets.bottom, 14),
+          height: 66,
+          paddingTop: 8,
+          paddingBottom: 8,
+          borderRadius: 24,
+          borderTopWidth: 0,
+          borderWidth: 1,
+          borderColor: colors.line,
+          backgroundColor: 'rgba(28,24,68,0.97)',
+          elevation: 8,
+          shadowColor: '#000',
+          shadowOpacity: 0.4,
+          shadowRadius: 16,
+          shadowOffset: { width: 0, height: 6 },
         },
-        // 라벨이 아이콘에 밀려 줄어들면(웹) 글자 아래가 잘리므로 줄어들지 않게 고정합니다.
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', flexShrink: 0 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', flexShrink: 0 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: '오늘', tabBarIcon: icon('today', 'today-outline') }} />
+      <Tabs.Screen name="index" options={{ title: '오늘', tabBarIcon: icon('planet', 'planet-outline') }} />
       <Tabs.Screen name="week" options={{ title: '일주일', tabBarIcon: icon('calendar', 'calendar-outline') }} />
-      <Tabs.Screen name="stickers" options={{ title: '칭찬', tabBarIcon: icon('star', 'star-outline') }} />
+      <Tabs.Screen name="stickers" options={{ title: '칭찬', tabBarIcon: icon('diamond', 'diamond-outline') }} />
       <Tabs.Screen name="manage" options={{ title: '관리', tabBarIcon: icon('settings', 'settings-outline') }} />
     </Tabs>
   );
