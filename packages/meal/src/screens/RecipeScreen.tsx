@@ -24,6 +24,8 @@ import { useMeal } from '../store';
 import type { IngredientCategory } from '../types';
 import { RecipeMeta } from './RecipeCard';
 import { FamilyBand } from './FamilyBand';
+import { NutritionCard } from './Nutrition';
+import { portionText } from '../nutrition';
 
 const KIND_LABEL: Record<ServeKind, { text: string; tone: 'primary' | 'green' | 'warn' }> = {
   direct: { text: '그대로 OK', tone: 'primary' },
@@ -108,6 +110,18 @@ export function RecipeScreen({ id }: { id: string }) {
                 );
               })}
             </Card>
+
+            <SectionTitle>영양 정보</SectionTitle>
+            <NutritionCard recipe={recipe} />
+            {members.some((m) => portionText(m)) ? (
+              <Muted style={{ marginTop: 8 }}>
+                아이 1인분:{' '}
+                {members
+                  .filter((m) => portionText(m))
+                  .map((m) => `${m.name} ${portionText(m)}`)
+                  .join(' · ')}
+              </Muted>
+            ) : null}
 
             <SectionTitle>재료 · 4인 기준</SectionTitle>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>

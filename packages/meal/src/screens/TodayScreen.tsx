@@ -21,6 +21,8 @@ import { ageText, dateLabel, dayParts, eatsMeals, familyScore, recommendSafe, to
 import { useMeal } from '../store';
 import type { MealTime, Member, Recipe } from '../types';
 import { FamilyBand } from './FamilyBand';
+import { DayBalanceBox } from './Nutrition';
+import { dayBalance } from '../nutrition';
 import { MiniRecipeCard, RecipeMeta } from './RecipeCard';
 
 const MEAL_LABEL: Record<MealTime, string> = { breakfast: '아침', dinner: '저녁' };
@@ -268,6 +270,15 @@ export function TodayScreen() {
       <SectionTitle>{date === today ? '오늘의 식단' : `${dateLabel(date)} 식단`}</SectionTitle>
       <MealSection meal="breakfast" date={date} />
       <MealSection meal="dinner" date={date} />
+
+      {plan.some((d) => d.date === date) ? (
+        <View style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 16, gap: 10, marginTop: 4 }}>
+          <Text style={[type.label]}>{date === today ? '오늘' : dateLabel(date)} 영양 균형</Text>
+          <DayBalanceBox
+            balance={dayBalance([recipeById(plan.find((d) => d.date === date)!.breakfast), recipeById(plan.find((d) => d.date === date)!.dinner)])}
+          />
+        </View>
+      ) : null}
 
       <SectionTitle>즐겨찾기</SectionTitle>
       {favRecipes.length ? (

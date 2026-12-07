@@ -22,6 +22,25 @@ export interface Ingredient {
   category: IngredientCategory;
 }
 
+/** 어른 1인분 기준 영양 추정치 (밥과 함께 먹는 메뉴는 밥 1공기 포함) */
+export interface Nutrition {
+  kcal: number;
+  /** g */
+  protein: number;
+  /** g */
+  carbs: number;
+  /** g */
+  fat: number;
+  /** mg */
+  sodium: number;
+}
+
+/** 식품구성자전거의 다섯 식품군 (1인분에 들어 있는 대략의 횟수) */
+export type FoodGroup = 'grain' | 'protein' | 'veg' | 'fruit' | 'dairy';
+
+/** 주된 단백질: 한 주 동안 고기·생선·콩을 고르게 돌리기 위해 씁니다. */
+export type ProteinSource = 'beef' | 'pork' | 'chicken' | 'fish' | 'seafood' | 'egg' | 'tofu' | 'none';
+
 export interface Recipe {
   id: string;
   title: string;
@@ -46,6 +65,11 @@ export interface Recipe {
   ingredients: Ingredient[];
   steps: string[];
   tags: string[];
+  nutrition: Nutrition;
+  food: Partial<Record<FoodGroup, number>>;
+  protein: ProteinSource;
+  /** 밥 1공기와 함께 먹는 메뉴 (영양 정보에 밥 포함) */
+  withRice?: boolean;
 }
 
 export interface Member {

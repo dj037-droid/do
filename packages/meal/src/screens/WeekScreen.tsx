@@ -5,6 +5,8 @@ import { Badge, Button, Card, colors, Divider, FadeSwap, IconButton, Muted, Phot
 import { recipeVisual } from '../images';
 import { dateLabel } from '../logic';
 import { recipeById } from '../recipes';
+import { dayBalance, weekBalance } from '../nutrition';
+import { DayBalanceBox, WeekBalanceCard } from './Nutrition';
 import { useMeal } from '../store';
 import type { DayPlan, MealTime } from '../types';
 
@@ -56,7 +58,8 @@ export function WeekScreen() {
         ) : null
       }
     >
-      <Title sub="메뉴를 누르면 레시피를 볼 수 있어요">이번 주 식단</Title>
+      <Title sub="영양 균형에 맞춰 짰어요 · 메뉴를 누르면 레시피를 볼 수 있어요">이번 주 식단</Title>
+      <WeekBalanceCard week={weekBalance(plan)} />
       {plan.map((day, i) => (
         <Card key={day.date} style={{ paddingVertical: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2, marginTop: 4 }}>
@@ -66,6 +69,9 @@ export function WeekScreen() {
           {row(day.date, 'breakfast', day.breakfast)}
           <Divider />
           {row(day.date, 'dinner', day.dinner)}
+          <View style={{ marginTop: 8 }}>
+            <DayBalanceBox balance={dayBalance([recipeById(day.breakfast), recipeById(day.dinner)])} />
+          </View>
         </Card>
       ))}
       <Button label="식단 새로 만들기" icon="refresh" variant="outline" onPress={() => {

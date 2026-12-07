@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { buildWeekPlan, recommendSafe, toDateKey } from './logic';
+import { buildWeekPlan, candidates, toDateKey } from './logic';
+import { bestForSlot } from './nutrition';
 import type { DayPlan, MealTime, Member } from './types';
 
 const STORAGE_KEY = 'woorizip.meal.v1';
@@ -20,7 +21,11 @@ interface Persisted {
   isSample: boolean;
   /** 덜어내기 첫 안내를 닫았는지 */
   seenSplitIntro?: boolean;
+  /** 식단 짜는 방식 버전. 바뀌면 새 방식(영양 균형)으로 다시 짭니다. */
+  planVersion?: number;
 }
+
+const PLAN_VERSION = 2;
 
 interface MealStore extends Persisted {
   ready: boolean;
@@ -55,6 +60,7 @@ export function MealProvider({
     checked: [],
     favorites: [],
     isSample: true,
+    planVersion: PLAN_VERSION,
   }));
 
   useEffect(() => {
@@ -64,9 +70,10 @@ export function MealProvider({
         const saved = JSON.parse(raw) as Persisted;
         // 지난 날짜가 섞인 식단이면 오늘부터 다시 만듭니다.
         const today = toDateKey(new Date());
-        const stale = !saved.plan?.length || saved.plan[0].date < today;
+        const stale = !saved.plan?.length || saved.plan[0].date < today || saved.planVersion !== PLAN_VERSION;
         setState({
           ...saved,
+          planVersion: PLAN_VERSION,
           plan: stale ? buildWeekPlan(saved.members, new Date()) : saved.plan,
           checked: stale ? [] : saved.checked,
         });
@@ -97,13 +104,12 @@ export function MealProvider({
     setState((s) => {
       const day = s.plan.find((d) => d.date === date);
       if (!day) return s;
-      const options = recommendSafe(s.members, meal, `${date}${meal}${Date.now()}`, 99).list.filter(
-        (r) => r.id !== day[meal],
-      );
-      if (!options.length) return s;
+      // 나머지 식단과 영양 균형이 맞는 메뉴로 바꿉니다.
+      const next = bestForSlot(s.plan, date, meal, candidates(s.members, meal), `${date}${meal}${Date.now()}`);
+      if (!next) return s;
       return {
         ...s,
-        plan: s.plan.map((d) => (d.date === date ? { ...d, [meal]: options[0].id } : d)),
+        plan: s.plan.map((d) => (d.date === date ? { ...d, [meal]: next.id } : d)),
       };
     });
   }, []);

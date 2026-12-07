@@ -1,4 +1,5 @@
 import { RECIPES } from './recipes';
+import { planBalancedWeek, type Candidate } from './nutrition';
 import type { AgeGroup, Allergen, DayPlan, Ingredient, IngredientCategory, MealTime, Member, Recipe } from './types';
 
 export const GROUP_LABEL: Record<AgeGroup, string> = {
@@ -138,27 +139,30 @@ export function dateLabel(key: string): string {
   return `${m}월 ${d}일 (${week})`;
 }
 
-/** 오늘부터 7일 식단. 같은 주에 같은 메뉴가 최대한 반복되지 않게 고릅니다. */
+/** 이 가족이 먹을 수 있는 끼니 후보 (알레르기로 하나도 없으면 알레르기 가족 몫은 따로 준비하는 것으로 봅니다) */
+export function candidates(members: Member[], meal: MealTime): Candidate[] {
+  const list = (skip: boolean) =>
+    RECIPES.filter((r) => r.meals.includes(meal))
+      .map((r) => ({ r, fam: familyScore(r, members, skip) }))
+      .filter((x): x is Candidate => x.fam !== null);
+  const strict = list(false);
+  return strict.length ? strict : list(true);
+}
+
+/**
+ * 오늘부터 7일 식단. 영양 균형에 맞춰 짭니다.
+ * - 하루 두 끼(아침·저녁)가 함께 곡류·단백질·채소를 채우고, 과일·유제품도 되도록 넣어요.
+ * - 생선 주 2번 이상, 콩·두부 주 2번 이상, 소·돼지고기는 주 4번 이하로 돌려요.
+ * - 같은 날 같은 단백질, 같은 주에 같은 메뉴, 두 끼 모두 짠 날은 피해요.
+ */
 export function buildWeekPlan(members: Member[], start: Date, salt = ''): DayPlan[] {
-  const used = new Set<string>();
-  const pick = (meal: MealTime, seed: string) => {
-    const { list } = recommendSafe(members, meal, seed, 99);
-    const fresh = list.find((r) => !used.has(r.id)) ?? list[0];
-    if (fresh) used.add(fresh.id);
-    return fresh?.id ?? '';
-  };
-  const days: DayPlan[] = [];
+  const dates: string[] = [];
   for (let i = 0; i < 7; i++) {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
-    const key = toDateKey(d);
-    days.push({
-      date: key,
-      breakfast: pick('breakfast', `${salt}${key}b`),
-      dinner: pick('dinner', `${salt}${key}d`),
-    });
+    dates.push(toDateKey(d));
   }
-  return days;
+  return planBalancedWeek(dates, candidates(members, 'breakfast'), candidates(members, 'dinner'), salt || dates[0]);
 }
 
 export interface ShoppingItem {

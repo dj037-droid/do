@@ -1,3 +1,4 @@
+import { MORE_RECIPES } from './recipes-more';
 import type { Allergen, Recipe } from './types';
 
 export const ALLERGEN_LABEL: Record<Allergen, string> = {
@@ -13,9 +14,9 @@ export const ALLERGEN_LABEL: Record<Allergen, string> = {
 };
 
 /**
- * 샘플 레시피. 출시 전에는 영양사 등 전문가 검수를 받은 레시피로 교체/보완해야 합니다.
+ * 기본 레시피 (1차). 출시 전에는 영양사 등 전문가 검수를 받은 레시피로 교체/보완해야 합니다.
  */
-export const RECIPES: Recipe[] = [
+const BASE_RECIPES: Recipe[] = [
   {
     id: 'beef-radish-soup',
     title: '소고기 무국',
@@ -46,6 +47,10 @@ export const RECIPES: Recipe[] = [
       '다진 마늘, 국간장으로 간하고 대파를 넣어 2분 더 끓입니다.',
     ],
     tags: ['국물', '든든한'],
+    nutrition: { kcal: 480, protein: 24, carbs: 70, fat: 11, sodium: 900 },
+    food: { grain: 1, protein: 1, veg: 1 },
+    protein: 'beef',
+    withRice: true,
   },
   {
     id: 'steamed-egg',
@@ -73,6 +78,10 @@ export const RECIPES: Recipe[] = [
       '송송 썬 쪽파를 올려 마무리합니다.',
     ],
     tags: ['10분', '부드러운'],
+    nutrition: { kcal: 410, protein: 15, carbs: 67, fat: 8, sodium: 450 },
+    food: { grain: 1, protein: 1 },
+    protein: 'egg',
+    withRice: true,
   },
   {
     id: 'chicken-veg-porridge',
@@ -104,6 +113,9 @@ export const RECIPES: Recipe[] = [
       '소금으로 간하고 참기름을 약간 둘러 마무리합니다.',
     ],
     tags: ['아침', '속 편한'],
+    nutrition: { kcal: 330, protein: 20, carbs: 48, fat: 6, sodium: 400 },
+    food: { grain: 1, protein: 1, veg: 1 },
+    protein: 'chicken',
   },
   {
     id: 'banana-oatmeal',
@@ -132,6 +144,9 @@ export const RECIPES: Recipe[] = [
       '으깬 바나나를 섞고, 기호에 따라 시나몬을 뿌립니다.',
     ],
     tags: ['10분', '아침', '간편'],
+    nutrition: { kcal: 360, protein: 12, carbs: 60, fat: 8, sodium: 90 },
+    food: { grain: 1, fruit: 1, dairy: 1 },
+    protein: 'none',
   },
   {
     id: 'bulgogi',
@@ -163,6 +178,10 @@ export const RECIPES: Recipe[] = [
       '팬에 고기와 채소를 넣고 센 불에서 볶아 익힙니다.',
     ],
     tags: ['단백질', '인기'],
+    nutrition: { kcal: 620, protein: 30, carbs: 82, fat: 18, sodium: 950 },
+    food: { grain: 1, protein: 1, veg: 1 },
+    protein: 'beef',
+    withRice: true,
   },
   {
     id: 'doenjang-stew',
@@ -192,6 +211,10 @@ export const RECIPES: Recipe[] = [
       '된장을 풀어 넣고 5분 더 끓입니다.',
     ],
     tags: ['국물', '집밥'],
+    nutrition: { kcal: 470, protein: 19, carbs: 76, fat: 9, sodium: 1100 },
+    food: { grain: 1, protein: 1, veg: 2 },
+    protein: 'tofu',
+    withRice: true,
   },
   {
     id: 'curry-rice',
@@ -220,6 +243,9 @@ export const RECIPES: Recipe[] = [
       '불을 줄이고 카레 가루를 풀어 걸쭉해질 때까지 5분 저으며 끓입니다.',
     ],
     tags: ['한 그릇', '아이 인기'],
+    nutrition: { kcal: 610, protein: 20, carbs: 92, fat: 17, sodium: 900 },
+    food: { grain: 1, protein: 1, veg: 2 },
+    protein: 'pork',
   },
   {
     id: 'grilled-mackerel',
@@ -244,6 +270,10 @@ export const RECIPES: Recipe[] = [
       '유아에게 줄 때는 가시를 꼼꼼히 발라 주세요.',
     ],
     tags: ['오메가3', '성장기'],
+    nutrition: { kcal: 580, protein: 30, carbs: 66, fat: 20, sodium: 700 },
+    food: { grain: 1, protein: 1, veg: 1 },
+    protein: 'fish',
+    withRice: true,
   },
   {
     id: 'egg-toast',
@@ -267,6 +297,9 @@ export const RECIPES: Recipe[] = [
       '구운 식빵 위에 올리고 방울토마토를 곁들입니다. 유아용 방울토마토는 4등분하세요.',
     ],
     tags: ['10분', '바쁜 아침'],
+    nutrition: { kcal: 430, protein: 18, carbs: 40, fat: 21, sodium: 600 },
+    food: { grain: 1, protein: 1, veg: 1, dairy: 0.5 },
+    protein: 'egg',
   },
   {
     id: 'chicken-riceball',
@@ -290,6 +323,9 @@ export const RECIPES: Recipe[] = [
       '한입 크기로 동그랗게 뭉칩니다. 들고 나가서 먹기 좋아요.',
     ],
     tags: ['단백질', '시험기간', '등교 전'],
+    nutrition: { kcal: 400, protein: 22, carbs: 62, fat: 6, sodium: 450 },
+    food: { grain: 1, protein: 1 },
+    protein: 'chicken',
   },
   {
     id: 'greek-yogurt-bowl',
@@ -311,6 +347,9 @@ export const RECIPES: Recipe[] = [
       '그래놀라를 뿌립니다. 견과류가 든 그래놀라는 알레르기를 확인하세요.',
     ],
     tags: ['5분', '바쁜 아침'],
+    nutrition: { kcal: 320, protein: 16, carbs: 44, fat: 8, sodium: 70 },
+    food: { grain: 0.5, fruit: 1, dairy: 1 },
+    protein: 'none',
   },
   {
     id: 'tofu-steak',
@@ -333,6 +372,10 @@ export const RECIPES: Recipe[] = [
       '기름 두른 팬에 중약불로 앞뒤 노릇하게 6~7분씩 굽습니다.',
     ],
     tags: ['단백질', '아이 인기'],
+    nutrition: { kcal: 490, protein: 23, carbs: 66, fat: 14, sodium: 550 },
+    food: { grain: 1, protein: 1, veg: 1 },
+    protein: 'tofu',
+    withRice: true,
   },
   {
     id: 'kimchi-fried-rice',
@@ -360,6 +403,9 @@ export const RECIPES: Recipe[] = [
       '참기름을 두르고 달걀 프라이를 올립니다.',
     ],
     tags: ['매콤', '15분', '청소년 인기'],
+    nutrition: { kcal: 570, protein: 16, carbs: 80, fat: 19, sodium: 1250 },
+    food: { grain: 1, protein: 1, veg: 1 },
+    protein: 'pork',
   },
   {
     id: 'seaweed-soup',
@@ -390,6 +436,10 @@ export const RECIPES: Recipe[] = [
       '다진 마늘과 국간장으로 간합니다.',
     ],
     tags: ['국물', '철분'],
+    nutrition: { kcal: 440, protein: 20, carbs: 68, fat: 9, sodium: 850 },
+    food: { grain: 1, protein: 1, veg: 1 },
+    protein: 'beef',
+    withRice: true,
   },
   {
     id: 'egg-gimbap',
@@ -413,6 +463,9 @@ export const RECIPES: Recipe[] = [
       '김을 반으로 잘라 밥을 얇게 펴고 지단과 오이를 올려 돌돌 맙니다.',
     ],
     tags: ['등원·등교', '한입'],
+    nutrition: { kcal: 430, protein: 15, carbs: 68, fat: 10, sodium: 650 },
+    food: { grain: 1, protein: 1, veg: 0.5 },
+    protein: 'egg',
   },
   {
     id: 'salmon-potato',
@@ -442,7 +495,13 @@ export const RECIPES: Recipe[] = [
       '감자를 같은 팬에 노릇하게 굽고, 소금·후추로 간합니다.',
     ],
     tags: ['오메가3', '성장기', '단백질'],
+    nutrition: { kcal: 520, protein: 32, carbs: 40, fat: 24, sodium: 400 },
+    food: { grain: 1, protein: 1, veg: 1 },
+    protein: 'fish',
   },
 ];
+
+/** 전체 메뉴: 기본 + 추가 메뉴 */
+export const RECIPES: Recipe[] = [...BASE_RECIPES, ...MORE_RECIPES];
 
 export const recipeById = (id: string) => RECIPES.find((r) => r.id === id);
