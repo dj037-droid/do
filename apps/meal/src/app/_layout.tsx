@@ -1,12 +1,13 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { MealProvider } from '@woorizip/meal';
-import { colors } from '@woorizip/ui';
+import { colors, WebGlobalStyle } from '@woorizip/ui';
 
 export default function RootLayout() {
   return (
     <MealProvider>
       <StatusBar style="dark" />
+      <WebGlobalStyle />
       <Stack
         screenOptions={{
           headerTintColor: colors.primary,

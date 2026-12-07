@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   Animated,
+  Easing,
   Platform,
   Pressable,
   ScrollView,
@@ -50,11 +52,29 @@ export function Icon({ name, size = 18, color = colors.text }: { name: IconName;
   return <Ionicons name={name} size={size} color={color} />;
 }
 
-const useNative = Platform.OS !== 'web';
+const isWeb = Platform.OS === 'web';
+
+/** Emil Kowalski의 강한 ease-out 곡선. 시작이 빨라 즉시 반응하는 느낌을 줍니다. */
+export const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+const easeOut = Easing.bezier(0.23, 1, 0.32, 1);
+
+/** 기기의 "동작 줄이기" 설정. 켜져 있으면 크기·위치 움직임을 생략합니다. */
+export function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduced).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
+    return () => sub?.remove?.();
+  }, []);
+  return reduced;
+}
 
 /**
- * 누르는 순간 살짝 줄어들었다가 스프링으로 돌아오는 Pressable.
- * 손가락 아래에서 "눌렸다"는 감각을 주되, 0.97 정도로 절제합니다.
+ * 누르는 순간 살짝 줄어드는 Pressable.
+ * - 누를 때 120ms, 뗄 때 200ms (시스템 반응은 빠르게, 복귀는 부드럽게)
+ * - 튕김 없음: 할 일을 끝내는 앱 화면은 또렷해야 합니다.
+ * - 웹은 CSS transition(컴포지터에서 실행), 네이티브는 native driver.
+ * - 큰 면적일수록 더 미세하게: 버튼 0.97, 카드 0.985.
  */
 export function PressableScale({
   children,
@@ -66,30 +86,91 @@ export function PressableScale({
   style?: StyleProp<ViewStyle>;
   scaleTo?: number;
 }) {
+  const reduced = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
-  const to = (v: number, fast: boolean) =>
-    Animated.spring(scale, {
-      toValue: v,
-      useNativeDriver: useNative,
-      speed: fast ? 50 : 30,
-      bounciness: fast ? 0 : 4,
-    }).start();
+
+  if (isWeb) {
+    return (
+      <Pressable {...rest}>
+        {({ pressed }) => (
+          <View
+            style={[
+              style,
+              {
+                transform: [{ scale: pressed && !reduced ? scaleTo : 1 }],
+                opacity: pressed && reduced ? 0.85 : 1,
+                // @ts-expect-error react-native-web 전용 CSS 전환 속성
+                transitionProperty: 'transform, opacity',
+                transitionDuration: pressed ? '120ms' : '200ms',
+                transitionTimingFunction: EASE_OUT,
+              },
+            ]}
+          >
+            {children}
+          </View>
+        )}
+      </Pressable>
+    );
+  }
+
+  const to = (v: number, duration: number) =>
+    Animated.timing(scale, { toValue: v, duration, easing: easeOut, useNativeDriver: true }).start();
 
   return (
     <Pressable
       {...rest}
       onPressIn={(e) => {
-        to(scaleTo, true);
+        if (!reduced) to(scaleTo, 120);
         rest.onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        to(1, false);
+        if (!reduced) to(1, 200);
         rest.onPressOut?.(e);
       }}
     >
       <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
     </Pressable>
   );
+}
+
+/**
+ * 내용이 바뀔 때(swapKey 변경) 150ms 동안 살짝 흐려졌다 돌아오는 전환.
+ * 메뉴 교체처럼 "바뀌었다"는 상태를 알려야 할 때만 씁니다.
+ */
+export function FadeSwap({ swapKey, children }: { swapKey: string; children: React.ReactNode }) {
+  const opacity = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    opacity.setValue(0.25);
+    Animated.timing(opacity, { toValue: 1, duration: 150, easing: easeOut, useNativeDriver: !isWeb }).start();
+  }, [swapKey, opacity]);
+  return <Animated.View style={{ opacity, flex: 1 }}>{children}</Animated.View>;
+}
+
+/**
+ * 웹에서 브라우저가 기본으로 그리는 부분(포커스 테두리, 글자 선택, 커서)을 앱 색으로 맞춥니다.
+ */
+export function WebGlobalStyle() {
+  useEffect(() => {
+    if (!isWeb || typeof document === 'undefined') return;
+    const id = 'woorizip-global';
+    if (document.getElementById(id)) return;
+    const el = document.createElement('style');
+    el.id = id;
+    el.textContent = `
+      ::selection { background: ${'#FFD9C4'}; color: ${'#2B2118'}; }
+      * { caret-color: ${'#C24A15'}; -webkit-tap-highlight-color: transparent; }
+      :focus { outline: none; }
+      :focus-visible { outline: 2px solid ${'#C24A15'}; outline-offset: 2px; border-radius: 12px; }
+      input::placeholder { color: ${'#8A7A6D'}; }
+    `;
+    document.head.appendChild(el);
+  }, []);
+  return null;
 }
 
 export function Screen({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
@@ -109,10 +190,10 @@ export function Screen({ children, scroll = true }: { children: React.ReactNode;
 export function Title({ children, sub }: { children: React.ReactNode; sub?: string }) {
   return (
     <View style={{ marginTop: space.sm, marginBottom: space.xl }}>
-      {sub ? <Text style={[type.caption, { fontWeight: '600', marginBottom: 6 }]}>{sub}</Text> : null}
       <Text style={type.display} accessibilityRole="header">
         {children}
       </Text>
+      {sub ? <Text style={[type.body, { color: colors.muted, marginTop: 6 }]}>{sub}</Text> : null}
     </View>
   );
 }
@@ -193,6 +274,7 @@ export function Card({
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
+        scaleTo={0.985}
         style={[styles.card, style]}
       >
         {children}

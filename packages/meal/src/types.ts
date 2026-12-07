@@ -41,6 +41,8 @@ export interface Recipe {
     note: string;
   };
   allergens: Allergen[];
+  /** 빼거나 바꿔도 요리가 되는 알레르기 재료. 알레르기 가족이 있어도 이 안내대로 만들면 됩니다. */
+  adaptable?: { allergen: Allergen; how: string }[];
   ingredients: Ingredient[];
   steps: string[];
   tags: string[];

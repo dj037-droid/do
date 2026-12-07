@@ -12,6 +12,11 @@ export function ShoppingScreen() {
   return (
     <Screen>
       <Title sub={`이번 주 식단 기준 · ${done}/${items.length}개 담음`}>장보기 목록</Title>
+      {items.length === 0 ? (
+        <Muted>
+          이번 주 식단에 메뉴가 없어서 살 재료도 없어요. '우리 가족'에서 알레르기 설정을 확인하거나 주간 식단을 새로 만들어 보세요.
+        </Muted>
+      ) : null}
       {CATEGORY_ORDER.map((cat) => {
         const list = items.filter((i) => i.category === cat);
         if (!list.length) return null;

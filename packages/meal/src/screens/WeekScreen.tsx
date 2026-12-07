@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Button, Card, colors, Divider, Icon, IconButton, Muted, Screen, Title, type } from '@woorizip/ui';
+import { Button, Card, colors, Divider, FadeSwap, Icon, IconButton, Muted, Screen, Title, type } from '@woorizip/ui';
 import { dateLabel } from '../logic';
 import { recipeById } from '../recipes';
 import { useMeal } from '../store';
@@ -19,15 +19,18 @@ export function WeekScreen() {
           <Icon name={meal === 'breakfast' ? 'sunny-outline' : 'moon-outline'} size={14} color={colors.muted} />
           <Muted>{label}</Muted>
         </View>
-        <Pressable
-          style={({ pressed }) => [{ flex: 1, paddingVertical: 10 }, pressed && { opacity: 0.6 }]}
-          onPress={() => r && router.push(recipeHref(r.id) as never)}
-          accessibilityRole="link"
-        >
-          <Text style={type.body} numberOfLines={1}>
-            {r ? `${r.emoji}  ${r.title}` : '메뉴 없음'}
-          </Text>
-        </Pressable>
+        <FadeSwap swapKey={id}>
+          <Pressable
+            style={({ pressed }) => [{ flex: 1, paddingVertical: 10 }, pressed && { opacity: 0.6 }]}
+            onPress={() => r && router.push(recipeHref(r.id) as never)}
+            accessibilityRole="link"
+            disabled={!r}
+          >
+            <Text style={[type.body, !r && { color: colors.muted }]} numberOfLines={1}>
+              {r ? `${r.emoji}  ${r.title}` : '맞는 메뉴 없음 · 우리 가족 설정 확인'}
+            </Text>
+          </Pressable>
+        </FadeSwap>
         <IconButton name="swap-horizontal" label={`${label} 메뉴 바꾸기`} onPress={() => swapMeal(date, meal)} />
       </View>
     );

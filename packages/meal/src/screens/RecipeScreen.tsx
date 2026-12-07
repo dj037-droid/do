@@ -1,11 +1,12 @@
 import { Stack } from 'expo-router';
 import React from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Chip, colors, Divider, Muted, Notice, Screen, SectionTitle, Thumb, type } from '@woorizip/ui';
+import { Button, Card, Chip, colors, Divider, Icon, Muted, Screen, SectionTitle, Thumb, type } from '@woorizip/ui';
 import { ALLERGEN_LABEL, recipeById } from '../recipes';
-import { ageText, serveKind, type ServeKind } from '../logic';
+import { adaptations, ageText, serveKind, type ServeKind } from '../logic';
 import { useMeal } from '../store';
 import { visibleTags } from './RecipeCard';
+import { FamilyBand } from './FamilyBand';
 
 const KIND_LABEL: Record<ServeKind, { text: string; tone: 'primary' | 'green' | 'warn' }> = {
   direct: { text: '그대로 OK', tone: 'primary' },
@@ -40,16 +41,24 @@ export function RecipeScreen({ id }: { id: string }) {
         </Muted>
       </View>
 
+      <View style={{ marginTop: 12 }}>
+        <FamilyBand recipe={recipe} members={members} />
+      </View>
       {allergic.length ? (
-        <Notice icon="warning" title="알레르기 주의">
-          {allergic.map((m) => m.name).join(', ')}의 알레르기 재료가 들어 있어요.
-        </Notice>
+        <Muted style={{ marginTop: 8 }}>
+          {allergic.map((m) => m.name).join(', ')}이(가) 피해야 하는 재료가 들어 있어요. 아래 표에서 확인하세요.
+        </Muted>
       ) : null}
 
       <SectionTitle icon="people-outline">우리 가족은?</SectionTitle>
       <Card style={{ paddingVertical: 6 }}>
         {members.map((m, i) => {
-          const k = KIND_LABEL[serveKind(recipe, m)];
+          const kind = serveKind(recipe, m);
+          const swaps = adaptations(recipe, m);
+          const k =
+            (kind === 'direct' || kind === 'split') && swaps.length
+              ? { text: `${swaps.map((x) => ALLERGEN_LABEL[x.allergen]).join('·')} 빼고`, tone: 'green' as const }
+              : KIND_LABEL[kind];
           return (
             <React.Fragment key={m.id}>
               {i > 0 ? <Divider /> : null}
@@ -83,34 +92,77 @@ export function RecipeScreen({ id }: { id: string }) {
       ) : null}
 
       <SectionTitle icon="flame-outline">만드는 법</SectionTitle>
-      {recipe.steps.map((step, i) => (
-        <React.Fragment key={i}>
-          <View style={{ flexDirection: 'row', gap: 14, marginBottom: 16 }}>
-            <View
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 14,
-                backgroundColor: colors.primary,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{i + 1}</Text>
+      {recipe.steps.map((step, i) => {
+        const last = i === recipe.steps.length - 1;
+        const branch = split && split.afterStep === i;
+        return (
+          <React.Fragment key={i}>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <View style={{ width: 28, alignItems: 'center' }}>
+                <View
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 14,
+                    backgroundColor: colors.primary,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{i + 1}</Text>
+                </View>
+                {!last ? <View style={{ width: 2, flex: 1, backgroundColor: colors.line, marginTop: 4 }} /> : null}
+              </View>
+              <Text style={[type.body, { flex: 1, paddingTop: 3, paddingBottom: 20 }]}>{step}</Text>
             </View>
-            <Text style={[type.body, { flex: 1, paddingTop: 3 }]}>{step}</Text>
-          </View>
-          {split && split.afterStep === i ? (
-            <Notice
-              tone="green"
-              icon="leaf"
-              title={`여기서 아기 몫 덜어내기${split.babyFromMonths ? ` · 생후 ${split.babyFromMonths}개월부터` : ''}`}
-            >
-              {split.note}
-            </Notice>
-          ) : null}
-        </React.Fragment>
-      ))}
+            {branch && split ? (
+              // 덜어내기: 조리 흐름에서 갈라져 나오는 분기. 이 앱의 대표 장면입니다.
+              <View style={{ flexDirection: 'row', gap: 0 }}>
+                <View style={{ width: 28, alignItems: 'center' }}>
+                  <View style={{ width: 2, flex: 1, backgroundColor: colors.line }} />
+                </View>
+                <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingBottom: 20 }}>
+                  <View style={{ width: 14, height: 2, backgroundColor: colors.green }} />
+                  <View
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      gap: 10,
+                      backgroundColor: colors.greenSoft,
+                      borderRadius: 14,
+                      padding: 12,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 14,
+                        backgroundColor: colors.green,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Icon name="leaf" size={15} color="#fff" />
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={{ color: colors.green, fontWeight: '800', fontSize: 15 }}>
+                        여기서 아기 몫 덜어내기
+                      </Text>
+                      {split.babyFromMonths ? (
+                        <Text style={{ color: colors.green, fontSize: 13, fontWeight: '600' }}>
+                          생후 {split.babyFromMonths}개월부터 · 간하기 전
+                        </Text>
+                      ) : null}
+                      <Text style={{ color: colors.green, fontSize: 14, lineHeight: 20, marginTop: 4 }}>{split.note}</Text>
+                    </View>
+                  </View>
+                </View>
+              </View>
+            ) : null}
+          </React.Fragment>
+        );
+      })}
 
       <Button
         label={fav ? '즐겨찾기에 저장됨' : '즐겨찾기에 저장'}

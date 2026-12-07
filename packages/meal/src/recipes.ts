@@ -30,6 +30,7 @@ export const RECIPES: Recipe[] = [
       note: '국간장을 넣기 전에 소고기와 무를 조금 덜어 곱게 다진 뒤 쌀죽에 섞어 주세요. 간은 하지 않습니다.',
     },
     allergens: ['soy', 'wheat', 'sesame'],
+    adaptable: [{ allergen: 'sesame', how: '참기름 대신 식용유로 볶기' }],
     ingredients: [
       { name: '소고기(양지)', amount: '200g', category: '육류·생선' },
       { name: '무', amount: '1/4개', category: '채소' },
@@ -87,6 +88,7 @@ export const RECIPES: Recipe[] = [
       note: '소금·참기름을 넣기 전에 덜어 내고, 아기 월령에 맞게 물을 더 넣어 곱게 갈아 주세요.',
     },
     allergens: ['sesame'],
+    adaptable: [{ allergen: 'sesame', how: '참기름 생략' }],
     ingredients: [
       { name: '닭안심', amount: '150g', category: '육류·생선' },
       { name: '불린 쌀', amount: '1컵', category: '곡류·면' },
@@ -117,6 +119,7 @@ export const RECIPES: Recipe[] = [
       note: '우유 대신 물이나 분유물로 끓여 아기 몫을 먼저 덜어 주세요. 꿀은 12개월 이후에만 사용하세요.',
     },
     allergens: ['milk'],
+    adaptable: [{ allergen: 'milk', how: '우유 대신 물로 끓이기' }],
     ingredients: [
       { name: '오트밀', amount: '1컵', category: '곡류·면' },
       { name: '바나나', amount: '2개', category: '과일' },
@@ -144,6 +147,7 @@ export const RECIPES: Recipe[] = [
       note: '양념에 재우기 전에 고기를 조금 덜어 양파와 함께 따로 익힌 뒤 잘게 다져 진밥에 섞어 주세요.',
     },
     allergens: ['soy', 'wheat', 'sesame'],
+    adaptable: [{ allergen: 'sesame', how: '참기름 생략' }],
     ingredients: [
       { name: '소고기 불고기용', amount: '400g', category: '육류·생선' },
       { name: '양파', amount: '1개', category: '채소' },
@@ -225,6 +229,7 @@ export const RECIPES: Recipe[] = [
     minutes: 20,
     groups: ['toddler', 'child', 'teen', 'adult'],
     allergens: ['fish', 'sesame', 'soy', 'wheat'],
+    adaptable: [{ allergen: 'sesame', how: '참기름·통깨 생략' }],
     ingredients: [
       { name: '손질 고등어', amount: '1마리', category: '육류·생선' },
       { name: '시금치', amount: '1단', category: '채소' },
@@ -248,6 +253,7 @@ export const RECIPES: Recipe[] = [
     minutes: 10,
     groups: ['toddler', 'child', 'teen', 'adult'],
     allergens: ['egg', 'milk', 'wheat'],
+    adaptable: [{ allergen: 'milk', how: '우유·버터 대신 식용유' }],
     ingredients: [
       { name: '식빵', amount: '4장', category: '곡류·면' },
       { name: '달걀', amount: '4개', category: '달걀·유제품' },
@@ -270,6 +276,7 @@ export const RECIPES: Recipe[] = [
     minutes: 15,
     groups: ['child', 'teen', 'adult'],
     allergens: ['sesame'],
+    adaptable: [{ allergen: 'sesame', how: '참기름 생략, 소금으로만 간' }],
     ingredients: [
       { name: '밥', amount: '2공기', category: '곡류·면' },
       { name: '닭가슴살(익힌 것)', amount: '100g', category: '육류·생선' },
@@ -335,6 +342,10 @@ export const RECIPES: Recipe[] = [
     minutes: 15,
     groups: ['teen', 'adult'],
     allergens: ['egg', 'soy', 'wheat', 'sesame', 'shellfish'],
+    adaptable: [
+      { allergen: 'egg', how: '달걀 프라이 생략' },
+      { allergen: 'sesame', how: '참기름 생략' },
+    ],
     ingredients: [
       { name: '밥', amount: '2공기', category: '곡류·면' },
       { name: '익은 김치', amount: '1컵', category: '채소' },
@@ -364,6 +375,7 @@ export const RECIPES: Recipe[] = [
       note: '국간장을 넣기 전에 소고기와 미역을 덜어 아주 잘게 다진 뒤 죽에 섞어 주세요.',
     },
     allergens: ['soy', 'wheat', 'sesame'],
+    adaptable: [{ allergen: 'sesame', how: '참기름 대신 식용유로 볶기' }],
     ingredients: [
       { name: '건미역', amount: '20g', category: '기타' },
       { name: '소고기(국거리)', amount: '150g', category: '육류·생선' },
@@ -387,6 +399,7 @@ export const RECIPES: Recipe[] = [
     minutes: 20,
     groups: ['toddler', 'child', 'teen', 'adult'],
     allergens: ['egg', 'sesame'],
+    adaptable: [{ allergen: 'sesame', how: '밥에 참기름 대신 소금만' }],
     ingredients: [
       { name: '밥', amount: '2공기', category: '곡류·면' },
       { name: '김밥용 김', amount: '4장', category: '기타' },
@@ -415,6 +428,7 @@ export const RECIPES: Recipe[] = [
       note: '소금·후추 없이 따로 익힌 연어를 가시를 확인하며 잘게 으깨 주세요. 생선을 처음 먹는다면 소량부터 시작하세요.',
     },
     allergens: ['fish', 'milk'],
+    adaptable: [{ allergen: 'milk', how: '버터 대신 식용유' }],
     ingredients: [
       { name: '연어 필렛', amount: '300g', category: '육류·생선' },
       { name: '감자', amount: '2개', category: '채소' },

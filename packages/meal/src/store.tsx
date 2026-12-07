@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { buildWeekPlan, recommend, toDateKey } from './logic';
+import { buildWeekPlan, recommendSafe, toDateKey } from './logic';
 import type { DayPlan, MealTime, Member } from './types';
 
 const STORAGE_KEY = 'woorizip.meal.v1';
@@ -27,6 +27,7 @@ interface MealStore extends Persisted {
   setMembers: (members: Member[]) => void;
   regeneratePlan: () => void;
   swapMeal: (date: string, meal: MealTime) => void;
+  setMeal: (date: string, meal: MealTime, recipeId: string) => void;
   toggleChecked: (key: string) => void;
   clearChecked: () => void;
   toggleFavorite: (id: string) => void;
@@ -85,7 +86,7 @@ export function MealProvider({
     setState((s) => {
       const day = s.plan.find((d) => d.date === date);
       if (!day) return s;
-      const options = recommend(s.members, meal, `${date}${meal}${Date.now()}`, 99).filter(
+      const options = recommendSafe(s.members, meal, `${date}${meal}${Date.now()}`, 99).list.filter(
         (r) => r.id !== day[meal],
       );
       if (!options.length) return s;
@@ -94,6 +95,10 @@ export function MealProvider({
         plan: s.plan.map((d) => (d.date === date ? { ...d, [meal]: options[0].id } : d)),
       };
     });
+  }, []);
+
+  const setMeal = useCallback((date: string, meal: MealTime, recipeId: string) => {
+    setState((s) => ({ ...s, plan: s.plan.map((d) => (d.date === date ? { ...d, [meal]: recipeId } : d)) }));
   }, []);
 
   const toggleChecked = useCallback((key: string) => {
@@ -120,11 +125,12 @@ export function MealProvider({
       setMembers,
       regeneratePlan,
       swapMeal,
+      setMeal,
       toggleChecked,
       clearChecked,
       toggleFavorite,
     }),
-    [state, ready, recipeHref, setMembers, regeneratePlan, swapMeal, toggleChecked, clearChecked, toggleFavorite],
+    [state, ready, recipeHref, setMembers, regeneratePlan, swapMeal, setMeal, toggleChecked, clearChecked, toggleFavorite],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

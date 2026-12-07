@@ -1,5 +1,5 @@
 import { RECIPES } from './recipes';
-import type { AgeGroup, DayPlan, Ingredient, IngredientCategory, MealTime, Member, Recipe } from './types';
+import type { AgeGroup, Allergen, DayPlan, Ingredient, IngredientCategory, MealTime, Member, Recipe } from './types';
 
 export const GROUP_LABEL: Record<AgeGroup, string> = {
   baby: '이유식',
@@ -34,8 +34,20 @@ export const eatsMeals = (member: Member) =>
 
 export type ServeKind = 'direct' | 'split' | 'allergy' | 'not-suitable';
 
+/** 이 가족이 피해야 하는데, 빼거나 바꿀 수 없는 알레르기 재료 */
+export function blockingAllergens(recipe: Recipe, member: Member): Allergen[] {
+  return recipe.allergens.filter(
+    (a) => member.allergies.includes(a) && !recipe.adaptable?.some((x) => x.allergen === a),
+  );
+}
+
+/** 이 가족을 위해 빼거나 바꿔야 하는 재료 안내 */
+export function adaptations(recipe: Recipe, member: Member): { allergen: Allergen; how: string }[] {
+  return (recipe.adaptable ?? []).filter((x) => member.allergies.includes(x.allergen));
+}
+
 export function serveKind(recipe: Recipe, member: Member): ServeKind {
-  if (recipe.allergens.some((a) => member.allergies.includes(a))) return 'allergy';
+  if (blockingAllergens(recipe, member).length) return 'allergy';
   const group = ageGroup(member);
   if (recipe.groups.includes(group)) return 'direct';
   const split = recipe.split;
@@ -45,16 +57,23 @@ export function serveKind(recipe: Recipe, member: Member): ServeKind {
   return 'not-suitable';
 }
 
-/** 가족 전체에 대한 점수. null이면 추천하지 않음(알레르기 등). */
-export function familyScore(recipe: Recipe, members: Member[]): number | null {
+/**
+ * 가족 전체에 대한 점수. null이면 추천하지 않음.
+ * skipAllergic: 모든 메뉴가 막힐 때, 알레르기 가족 몫은 따로 준비한다고 보고 계산합니다.
+ */
+export function familyScore(recipe: Recipe, members: Member[], skipAllergic = false): number | null {
   const eaters = members.filter(eatsMeals);
   let score = 0;
   for (const m of eaters) {
     const kind = serveKind(recipe, m);
-    if (kind === 'allergy') return null;
+    if (kind === 'allergy') {
+      if (skipAllergic) continue;
+      return null;
+    }
     if (kind === 'direct') score += 10;
     else if (kind === 'split') score += 12; // 한 번 요리로 아기 몫까지 해결되면 가산점
     else if (ageGroup(m) !== 'baby') return null; // 아기 외 가족이 못 먹는 메뉴는 제외
+    if (adaptations(recipe, m).length) score -= 1; // 재료를 바꿔야 하면 살짝 뒤로
   }
   return score;
 }
@@ -75,17 +94,34 @@ export function recommend(
   seed: string,
   count = 3,
   recipes: Recipe[] = RECIPES,
+  skipAllergic = false,
 ): Recipe[] {
   const scored = recipes
     .filter((r) => r.meals.includes(meal))
-    .map((r) => ({ r, s: familyScore(r, members) }))
+    .map((r) => ({ r, s: familyScore(r, members, skipAllergic) }))
     .filter((x): x is { r: Recipe; s: number } => x.s !== null);
-  const max = Math.max(0, ...scored.map((x) => x.s));
   return scored
-    .map((x) => ({ ...x, k: (x.s === max ? 0 : 1) * 1e10 + hash(seed + x.r.id) }))
+    .map((x) => ({ ...x, k: -x.s * 1e10 + hash(seed + x.r.id) }))
     .sort((a, b) => a.k - b.k)
     .slice(0, count)
     .map((x) => x.r);
+}
+
+/**
+ * 추천하되, 알레르기 때문에 하나도 없으면 알레르기 가족 몫을 따로 준비하는 메뉴로 대신합니다.
+ * separate: 따로 준비해야 하는 가족(빈 배열이면 온 가족이 함께 먹을 수 있음)
+ */
+export function recommendSafe(
+  members: Member[],
+  meal: MealTime,
+  seed: string,
+  count = 3,
+): { list: Recipe[]; separate: Member[] } {
+  const strict = recommend(members, meal, seed, count);
+  if (strict.length) return { list: strict, separate: [] };
+  const list = recommend(members, meal, seed, count, RECIPES, true);
+  const separate = members.filter((m) => eatsMeals(m) && list.length > 0 && list.every((r) => serveKind(r, m) === 'allergy'));
+  return { list, separate };
 }
 
 export function toDateKey(d: Date): string {
@@ -106,7 +142,7 @@ export function dateLabel(key: string): string {
 export function buildWeekPlan(members: Member[], start: Date, salt = ''): DayPlan[] {
   const used = new Set<string>();
   const pick = (meal: MealTime, seed: string) => {
-    const list = recommend(members, meal, seed, 99);
+    const { list } = recommendSafe(members, meal, seed, 99);
     const fresh = list.find((r) => !used.has(r.id)) ?? list[0];
     if (fresh) used.add(fresh.id);
     return fresh?.id ?? '';
