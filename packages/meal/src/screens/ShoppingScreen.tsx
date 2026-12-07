@@ -62,8 +62,8 @@ export function ShoppingScreen() {
                         height: 22,
                         borderRadius: 6,
                         borderWidth: 2,
-                        borderColor: on ? colors.brand : '#CDBFB2',
-                        backgroundColor: on ? colors.brand : 'transparent',
+                        borderColor: on ? colors.ink : colors.faint,
+                        backgroundColor: on ? colors.lime : 'transparent',
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}

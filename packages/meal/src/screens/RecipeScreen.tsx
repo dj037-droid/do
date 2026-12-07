@@ -15,7 +15,9 @@ import {
   Photo,
   Screen,
   SectionTitle,
+  SERIF,
   type,
+  Wash,
 } from '@woorizip/ui';
 import { recipeVisual } from '../images';
 import { ALLERGEN_LABEL, recipeById } from '../recipes';
@@ -63,13 +65,25 @@ export function RecipeScreen({ id }: { id: string }) {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: recipe.title, headerShown: false }} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 48 }}>
-        {/* 사진은 화면 끝까지. 내용은 둥근 시트로 사진 위에 살짝 겹칩니다. */}
-        <Photo {...recipeVisual(recipe.id)} emojiSize={110} label={recipe.title} radius={0} style={{ width: '100%', height: 240 + insets.top }} />
-        <View style={{ marginTop: -28, backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
-          <View style={{ padding: 20, paddingTop: 24, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-            <Text style={type.display} accessibilityRole="header">
+        {/* 레퍼런스처럼: 회색→라임 바탕 위 음식 타일, 큰 명조 제목이 타일 위로 겹쳐 지나갑니다 */}
+        <Wash style={{ paddingTop: insets.top + 72, paddingHorizontal: 20, paddingBottom: 22 }}>
+          <View style={{ maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+            <View style={{ position: 'absolute', right: 0, top: -12 }}>
+              <Photo {...recipeVisual(recipe.id)} tint="#FFFFFF" emojiSize={96} radius={8} label={recipe.title} style={{ width: 176, height: 176 }} />
+            </View>
+            <Text style={{ fontFamily: SERIF, fontSize: 22, lineHeight: 26, color: colors.ink, marginTop: 108 }}>
+              {recipe.minutes}분 —
+            </Text>
+            <Text
+              accessibilityRole="header"
+              style={{ fontFamily: SERIF, fontSize: 48, lineHeight: 52, letterSpacing: -1.8, color: colors.ink }}
+            >
               {recipe.title}
             </Text>
+          </View>
+        </Wash>
+        <View>
+          <View style={{ padding: 20, paddingTop: 18, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
             <View style={{ marginTop: 10 }}>
               <RecipeMeta recipe={recipe} max={3} />
             </View>
@@ -135,20 +149,16 @@ export function RecipeScreen({ id }: { id: string }) {
                 <React.Fragment key={i}>
                   <View style={{ flexDirection: 'row', gap: 12 }}>
                     <View style={{ width: 28, alignItems: 'center' }}>
-                      <View
-                        style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' }}
-                      >
-                        <Text style={{ color: colors.ink, fontWeight: '800', fontSize: 14 }}>{i + 1}</Text>
-                      </View>
-                      {!last ? <View style={{ width: 2, flex: 1, backgroundColor: colors.line, marginTop: 4 }} /> : null}
+                      <Text style={{ fontFamily: SERIF, fontSize: 30, lineHeight: 32, color: colors.ink }}>{i + 1}</Text>
+                      {!last ? <View style={{ width: 1, flex: 1, backgroundColor: colors.line, marginTop: 4 }} /> : null}
                     </View>
-                    <Text style={[type.body, { flex: 1, paddingTop: 3, paddingBottom: 20 }]}>{step}</Text>
+                    <Text style={[type.body, { flex: 1, paddingTop: 6, paddingBottom: 22 }]}>{step}</Text>
                   </View>
                   {branch && split ? (
                     // 덜어내기: 조리 흐름에서 갈라져 나오는 분기. 이 앱의 대표 장면입니다.
                     <View style={{ flexDirection: 'row' }}>
                       <View style={{ width: 28, alignItems: 'center' }}>
-                        <View style={{ width: 2, flex: 1, backgroundColor: colors.line }} />
+                        <View style={{ width: 1, flex: 1, backgroundColor: colors.line }} />
                       </View>
                       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingBottom: 20 }}>
                         <View style={{ width: 14, height: 2, backgroundColor: colors.green }} />
@@ -198,7 +208,7 @@ export function RecipeScreen({ id }: { id: string }) {
         <FloatingButton
           name={fav ? 'heart' : 'heart-outline'}
           label={fav ? '즐겨찾기에서 빼기' : '즐겨찾기에 저장'}
-          color={fav ? colors.primary : colors.text}
+          color={colors.ink}
           onPress={() => toggleFavorite(recipe.id)}
         />
       </View>

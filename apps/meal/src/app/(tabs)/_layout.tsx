@@ -11,11 +11,11 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
-          backgroundColor: colors.card,
-          borderTopColor: colors.line,
+          backgroundColor: colors.bg,
+          borderTopColor: colors.ink,
           // 웹에는 하단 안전 영역이 없어 라벨이 화면 끝에 붙으므로 여백을 줍니다.
           ...(Platform.OS === 'web' ? { height: 58, paddingBottom: 6 } : null),
         },

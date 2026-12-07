@@ -18,39 +18,55 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
- * 색상: 흰 바탕에 밝은 주황·노랑. 음식 사진이 주인공이 되도록 나머지는 차분하게 둡니다.
- * - brand(밝은 주황)는 면(버튼·선택 표시)에만 쓰고, 그 위 글자는 진한 ink(대비 7.5:1).
- * - 흰 바탕 위 주황 글자·아이콘은 primary(#C2410C, 대비 5.2:1).
- * 모든 글자 색은 WCAG AA(4.5:1) 이상입니다.
+ * 색상: 에디토리얼(잡지) 톤. 밝은 회색 바탕 + 형광 라임 + 먹색.
+ * - 라임은 글자색으로 쓰지 않고 항상 "바탕"으로만 씁니다 (라임 위 먹색 글자 대비 16:1).
+ * - faint(연회색)는 24px 이상 큰 장식 숫자에만 씁니다 (대비 3:1 이상).
+ * - green/greenSoft는 이제 라임 계열: 덜어내기 표시가 자동으로 라임이 됩니다.
+ * 본문 글자는 모두 WCAG AA(4.5:1) 이상입니다.
  */
 export const colors = {
-  brand: '#FF8A00',
-  ink: '#241500',
-  primary: '#C2410C',
-  primarySoft: '#FFF1D6',
-  yellow: '#FFC93C',
-  accent: '#FF8A00',
-  bg: '#FFFFFF',
-  surface: '#FFF8EE',
+  lime: '#D4FF4F',
+  limeSoft: '#EEFFB8',
+  limeInk: '#3E5200',
+  brand: '#D4FF4F',
+  ink: '#111111',
+  primary: '#111111',
+  primarySoft: '#F4F4F1',
+  yellow: '#D4FF4F',
+  accent: '#D4FF4F',
+  bg: '#E9E9E6',
+  surface: '#F4F4F1',
   card: '#FFFFFF',
-  text: '#1F1A17',
-  muted: '#6B625B',
-  line: '#F1EAE2',
-  green: '#1F7A52',
-  greenSoft: '#E5F4EC',
+  text: '#111111',
+  muted: '#5C5C57',
+  faint: '#7C7C76',
+  line: '#D6D6D1',
+  green: '#3E5200',
+  greenSoft: '#EEFFB8',
   warn: '#B23A1E',
   warnSoft: '#FDECE7',
 };
 
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
-export const radius = { sm: 10, md: 16, lg: 24 };
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 28 };
+export const radius = { sm: 6, md: 8, lg: 10 };
+
+/** 제목용 명조체. 웹은 글꼴을 불러오기 전에도 명조 계열로 보이게 대체 글꼴을 이어 둡니다. */
+export const SERIF = Platform.select({
+  web: "NanumMyeongjo_400Regular, 'Nanum Myeongjo', 'AppleMyungjo', serif",
+  default: 'NanumMyeongjo_400Regular',
+}) as string;
 
 export const type = StyleSheet.create({
-  display: { fontSize: 26, lineHeight: 32, fontWeight: '800', letterSpacing: -0.6, color: colors.text },
-  title: { fontSize: 18, lineHeight: 24, fontWeight: '800', letterSpacing: -0.3, color: colors.text },
+  /** 화면 제목: 크고 가는 명조, 촘촘한 줄간격 */
+  display: { fontFamily: SERIF, fontSize: 38, lineHeight: 44, fontWeight: '400', letterSpacing: -1.2, color: colors.text },
+  /** 메뉴 이름·구역 제목 */
+  title: { fontFamily: SERIF, fontSize: 22, lineHeight: 28, fontWeight: '400', letterSpacing: -0.5, color: colors.text },
+  /** 큰 장식 숫자 (날짜 등) */
+  numeral: { fontFamily: SERIF, fontSize: 44, lineHeight: 48, fontWeight: '400', letterSpacing: -1.5, color: colors.faint },
   body: { fontSize: 15, lineHeight: 22, color: colors.text },
   label: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.text },
   caption: { fontSize: 13, lineHeight: 18, color: colors.muted },
@@ -171,10 +187,10 @@ export function WebGlobalStyle() {
     const el = document.createElement('style');
     el.id = id;
     el.textContent = `
-      ::selection { background: ${'#FFE2A8'}; color: ${'#1F1A17'}; }
-      * { caret-color: ${'#C2410C'}; -webkit-tap-highlight-color: transparent; }
+      ::selection { background: ${'#D4FF4F'}; color: ${'#111111'}; }
+      * { caret-color: ${'#111111'}; -webkit-tap-highlight-color: transparent; }
       :focus { outline: none; }
-      :focus-visible { outline: 2px solid ${'#C2410C'}; outline-offset: 2px; border-radius: 12px; }
+      :focus-visible { outline: 2px solid ${'#111111'}; outline-offset: 2px; border-radius: 12px; }
       input::placeholder { color: ${'#8A7A6D'}; }
     `;
     document.head.appendChild(el);
@@ -256,7 +272,7 @@ export function Snackbar({
         accessibilityRole="button"
         style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }, pressed && { opacity: 0.6 }]}
       >
-        <Text style={{ color: '#FFB08A', fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
+        <Text style={{ color: colors.lime, fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -268,7 +284,7 @@ export function Title({ children, sub }: { children: React.ReactNode; sub?: stri
       <Text style={type.display} accessibilityRole="header">
         {children}
       </Text>
-      {sub ? <Text style={[type.body, { color: colors.muted, marginTop: 6 }]}>{sub}</Text> : null}
+      {sub ? <Text style={[type.body, { color: colors.muted, marginTop: 8 }]}>{sub}</Text> : null}
     </View>
   );
 }
@@ -283,13 +299,11 @@ export function SectionTitle({
   action?: { label: string; icon?: IconName; onPress: () => void };
 }) {
   return (
+    // 에디토리얼: 아이콘 대신 위쪽 가는 선과 명조 제목으로 구역을 나눕니다. (icon은 호환용으로만 받습니다)
     <View style={styles.sectionRow}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        {icon ? <Icon name={icon} size={18} color={colors.primary} /> : null}
-        <Text style={type.title} accessibilityRole="header">
-          {children}
-        </Text>
-      </View>
+      <Text style={[type.title, { flexShrink: 1 }]} accessibilityRole="header">
+        {children}
+      </Text>
       {action ? <TextButton {...action} /> : null}
     </View>
   );
@@ -304,7 +318,7 @@ export function TextButton({ label, icon, onPress }: { label: string; icon?: Ico
       style={({ pressed }) => [styles.textButton, pressed && { opacity: 0.6 }]}
     >
       {icon ? <Icon name={icon} size={16} color={colors.primary} /> : null}
-      <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 14 }}>{label}</Text>
+      <Text style={styles.textButtonLabel}>{label}</Text>
     </Pressable>
   );
 }
@@ -417,13 +431,13 @@ export function Badge({
   tone?: 'neutral' | 'green' | 'brand' | 'warn';
 }) {
   const [fg, bg] = {
-    neutral: [colors.muted, colors.surface],
-    green: [colors.green, colors.greenSoft],
-    brand: ['#7A4B00', colors.primarySoft],
+    neutral: [colors.muted, 'transparent'],
+    green: [colors.limeInk, colors.limeSoft],
+    brand: [colors.ink, colors.lime],
     warn: [colors.warn, colors.warnSoft],
   }[tone];
   return (
-    <View style={[styles.badge, { backgroundColor: bg }]}>
+    <View style={[styles.badge, { backgroundColor: bg }, tone === 'neutral' && { borderWidth: 1, borderColor: colors.line }]}>
       {icon ? <Icon name={icon} size={13} color={fg} /> : null}
       <Text style={{ color: fg, fontSize: 12, fontWeight: '700' }}>{label}</Text>
     </View>
@@ -462,11 +476,11 @@ export function DateStrip({
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${d.day}일 ${d.weekday}요일${d.isToday ? ', 오늘' : ''}`}
-            style={({ pressed }) => [styles.dateCell, on && { backgroundColor: colors.brand }, pressed && !on && { backgroundColor: colors.surface }]}
+            style={({ pressed }) => [styles.dateCell, on && { backgroundColor: colors.lime }, pressed && !on && { backgroundColor: colors.surface }]}
           >
             <Text style={{ fontSize: 12, fontWeight: '600', color: on ? colors.ink : colors.muted }}>{d.weekday}</Text>
-            <Text style={{ fontSize: 17, fontWeight: '800', color: on ? colors.ink : colors.text }}>{d.day}</Text>
-            <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: d.isToday ? (on ? colors.ink : colors.brand) : 'transparent' }} />
+            <Text style={{ fontFamily: SERIF, fontSize: 22, lineHeight: 26, color: colors.ink }}>{d.day}</Text>
+            <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: d.isToday ? colors.ink : 'transparent' }} />
           </Pressable>
         );
       })}
@@ -486,8 +500,8 @@ export function Chip({
   tone?: 'primary' | 'green' | 'warn';
 }) {
   const [fg, bg] = {
-    primary: [colors.primary, colors.primarySoft],
-    green: [colors.green, colors.greenSoft],
+    primary: [colors.ink, colors.surface],
+    green: [colors.limeInk, colors.limeSoft],
     warn: [colors.warn, colors.warnSoft],
   }[tone];
   const interactive = !!onPress;
@@ -502,7 +516,7 @@ export function Chip({
         interactive && { minHeight: 36 },
         selected
           ? tone === 'primary'
-            ? { backgroundColor: colors.brand, borderColor: colors.brand }
+            ? { backgroundColor: colors.lime, borderColor: colors.ink }
             : { backgroundColor: fg, borderColor: fg }
           : interactive
             ? { backgroundColor: colors.card, borderColor: colors.line }
@@ -532,7 +546,7 @@ export function Button({
 }) {
   const solid = variant === 'solid';
   // 비활성: 배경을 옅게 바꾸되 글자 대비(4.5:1)는 유지합니다.
-  const fg = disabled ? colors.muted : solid ? colors.ink : colors.primary;
+  const fg = disabled ? colors.muted : solid ? colors.lime : colors.ink;
   return (
     <PressableScale
       onPress={onPress}
@@ -542,10 +556,10 @@ export function Button({
       style={[
         styles.button,
         disabled
-          ? { backgroundColor: '#F3E9DF' }
+          ? { backgroundColor: '#DCDCD8' }
           : solid
-            ? { backgroundColor: colors.brand }
-            : { borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.card },
+            ? { backgroundColor: colors.ink }
+            : { borderWidth: 1, borderColor: colors.ink, backgroundColor: 'transparent' },
         style,
       ]}
     >
@@ -588,8 +602,8 @@ export function Notice({
   title?: string;
   action?: React.ReactNode;
 }) {
-  const bg = tone === 'warn' ? colors.warnSoft : colors.greenSoft;
-  const fg = tone === 'warn' ? colors.warn : colors.green;
+  const bg = tone === 'warn' ? colors.warnSoft : colors.limeSoft;
+  const fg = tone === 'warn' ? colors.warn : colors.limeInk;
   return (
     <View style={[styles.notice, { backgroundColor: bg }]}>
       {icon ? <Icon name={icon} size={18} color={fg} /> : null}
@@ -599,6 +613,18 @@ export function Notice({
         {action ? <View style={{ flexDirection: 'row', marginTop: 4, marginLeft: -4 }}>{action}</View> : null}
       </View>
     </View>
+  );
+}
+
+/**
+ * 회색에서 라임으로 번지는 바탕 (레퍼런스의 형광 그라데이션).
+ * 아래쪽이 라임이므로 그 위 글자는 먹색만 씁니다.
+ */
+export function Wash({ children, style }: { children?: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <LinearGradient colors={[colors.surface, colors.surface, colors.lime]} locations={[0, 0.42, 1]} style={style}>
+      {children}
+    </LinearGradient>
   );
 }
 
@@ -615,19 +641,19 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: space.xl,
     marginBottom: space.md,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.ink,
   },
   textButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 4 },
+  textButtonLabel: { color: colors.ink, fontWeight: '700', fontSize: 14, textDecorationLine: 'underline' },
   iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  // 에디토리얼: 그림자 없이 평평한 흰 면
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     padding: space.lg,
     marginBottom: space.md,
-    shadowColor: '#7A4B00',
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 2,
   },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
   floating: {
@@ -643,7 +669,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 3,
   },
-  dateCell: { width: 44, minHeight: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  dateCell: { width: 44, minHeight: 68, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 3 },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -654,13 +680,13 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 13, fontWeight: '700' },
   button: {
     minHeight: 52,
-    borderRadius: radius.md,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     gap: 8,
   },
-  buttonText: { fontSize: 16, fontWeight: '800' },
+  buttonText: { fontSize: 16, fontWeight: '700' },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.bg },
   footerInner: { maxWidth: 640, width: '100%', alignSelf: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12, gap: 10 },
   snackbar: {

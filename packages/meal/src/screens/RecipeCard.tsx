@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React from 'react';
 import { Text, View } from 'react-native';
-import { Badge, colors, Icon, Photo, PressableScale, TextButton, type } from '@woorizip/ui';
+import { Badge, colors, Icon, Photo, PressableScale, SERIF, TextButton, type } from '@woorizip/ui';
 import { recipeVisual } from '../images';
 import { serveKind } from '../logic';
 import { useMeal } from '../store';
@@ -44,11 +44,11 @@ export function MiniRecipeCard({ recipe, onPick }: { recipe: Recipe; onPick?: ()
           <Photo {...recipeVisual(recipe.id)} emojiSize={52} style={{ width: 156, height: 118 }} />
           {fav ? (
             <View style={{ position: 'absolute', top: 8, right: 8, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 12, padding: 4 }}>
-              <Icon name="heart" size={14} color={colors.primary} />
+              <Icon name="heart" size={14} color={colors.ink} />
             </View>
           ) : null}
         </View>
-        <Text style={[type.label, { marginTop: 8 }]} numberOfLines={1}>
+        <Text style={{ fontFamily: SERIF, fontSize: 18, lineHeight: 23, color: colors.ink, marginTop: 8 }} numberOfLines={1}>
           {recipe.title}
         </Text>
         <Text style={[type.caption, { marginTop: 2 }]} numberOfLines={1}>

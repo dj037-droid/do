@@ -4,6 +4,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import {
   Badge,
   Card,
+  SERIF,
+  Wash,
   colors,
   DateStrip,
   FadeSwap,
@@ -52,29 +54,26 @@ function MealHero({ recipe, meal }: { recipe: Recipe; meal: MealTime }) {
     <Card
       onPress={() => router.push(recipeHref(recipe.id) as never)}
       accessibilityLabel={`${MEAL_LABEL[meal]} ${recipe.title} 레시피 보기`}
-      style={{ padding: 0, overflow: 'hidden' }}
+      style={{ padding: 0, overflow: 'hidden', marginBottom: 16 }}
     >
-      <View>
-        <Photo {...recipeVisual(recipe.id)} emojiSize={84} radius={0} style={{ width: '100%', aspectRatio: 2 }} />
-        <View style={{ position: 'absolute', top: 12, left: 12, flexDirection: 'row', gap: 6 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.brand, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-            <Icon name={meal === 'breakfast' ? 'sunny' : 'moon'} size={13} color={colors.ink} />
-            <Text style={{ color: colors.ink, fontSize: 13, fontWeight: '800' }}>{MEAL_LABEL[meal]}</Text>
-          </View>
+      {/* 회색→라임 바탕 위에 음식 타일, 그 위로 큰 명조 제목이 겹쳐 지나갑니다 */}
+      <Wash style={{ minHeight: 210, padding: 18, justifyContent: 'flex-end' }}>
+        <View style={{ position: 'absolute', top: 18, right: 18 }}>
+          <Photo {...recipeVisual(recipe.id)} tint="#FFFFFF" emojiSize={72} radius={6} style={{ width: 132, height: 132 }} />
         </View>
         {favorites.includes(recipe.id) ? (
-          <View style={{ position: 'absolute', top: 12, right: 12, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 14, padding: 6 }}>
-            <Icon name="heart" size={16} color={colors.primary} />
+          <View style={{ position: 'absolute', top: 18, left: 18 }}>
+            <Icon name="heart" size={18} color={colors.ink} />
           </View>
         ) : null}
-      </View>
+        <Text style={{ fontFamily: SERIF, fontSize: 22, lineHeight: 26, color: colors.ink }}>
+          {MEAL_LABEL[meal]} —
+        </Text>
+        <Text style={{ fontFamily: SERIF, fontSize: 36, lineHeight: 40, letterSpacing: -1.2, color: colors.ink }} numberOfLines={2}>
+          {recipe.title}
+        </Text>
+      </Wash>
       <View style={{ padding: 16, gap: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={[type.title, { flex: 1, fontSize: 20, lineHeight: 26 }]} numberOfLines={1}>
-            {recipe.title}
-          </Text>
-          <Icon name="chevron-forward" size={18} color={colors.muted} />
-        </View>
         <RecipeMeta recipe={recipe} />
         <FamilyBand recipe={recipe} members={members} />
       </View>
@@ -114,9 +113,7 @@ function MealSection({ meal, date }: { meal: MealTime; date: string }) {
 
       {alternatives.length ? (
         <View style={{ marginBottom: 8 }}>
-          <Text style={[type.label, { color: colors.muted, marginTop: 4, marginBottom: 10 }]}>
-            {MEAL_LABEL[meal]} 다른 메뉴
-          </Text>
+          <Text style={[type.caption, { marginBottom: 10 }]}>{MEAL_LABEL[meal]} 다른 메뉴 — 옆으로 넘겨 보세요</Text>
           <Shelf>
             {alternatives.map((r) => (
               <MiniRecipeCard key={r.id} recipe={r} onPick={() => setMeal(date, meal, r.id)} />
@@ -141,9 +138,12 @@ export function TodayScreen() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
+      {/* 레퍼런스처럼: 연회색 큰 숫자(날짜) 아래 가는 명조 제목 */}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginTop: 4 }}>
         <View style={{ flex: 1 }}>
-          <Muted>{dateLabel(today)}</Muted>
+          <Text style={type.numeral} accessibilityLabel={dateLabel(today)}>
+            {today.slice(5).replace('-', '.')}
+          </Text>
           <Text style={[type.display, { marginTop: 2 }]} accessibilityRole="header">
             오늘 뭐 먹지?
           </Text>
@@ -156,12 +156,14 @@ export function TodayScreen() {
             width: 48,
             height: 48,
             borderRadius: 24,
-            backgroundColor: pressed ? colors.primarySoft : colors.surface,
+            borderWidth: 1,
+            borderColor: colors.ink,
+            backgroundColor: pressed ? colors.lime : 'transparent',
             alignItems: 'center',
             justifyContent: 'center',
           })}
         >
-          <Icon name="people" size={22} color={colors.primary} />
+          <Icon name="people-outline" size={22} color={colors.ink} />
         </Pressable>
       </View>
 
@@ -174,7 +176,7 @@ export function TodayScreen() {
       {isSample ? <Muted style={{ marginTop: 6 }}>샘플 가족이에요. 오른쪽 위 버튼에서 우리 집에 맞게 바꿔 보세요.</Muted> : null}
 
       {/* 이번 주 날짜 줄 */}
-      <View style={{ marginTop: 20, backgroundColor: colors.surface, borderRadius: 24, padding: 10 }}>
+      <View style={{ marginTop: 20, backgroundColor: colors.card, borderRadius: 10, padding: 10 }}>
         <Text style={[type.label, { marginLeft: 6, marginBottom: 6 }]}>{month}월 · 이번 주</Text>
         <DateStrip
           days={plan.map((d) => ({ key: d.date, ...dayParts(d.date), isToday: d.date === today }))}
