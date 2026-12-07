@@ -1,28 +1,23 @@
 import type { ImageSourcePropType } from 'react-native';
+import { recipeById } from './recipes';
 
 /**
- * 메뉴 사진 (Unsplash 무료 라이선스: 상업적 사용 가능, 출처 표시 의무 없음).
- * 사진 출처는 assets/food/SOURCE.md 에 적어 두었습니다. 직접 찍은 사진으로 바꾸려면 같은 이름의 파일을 덮어쓰면 됩니다.
+ * 메뉴 그림. 지금은 사진 없이 이모지와 따뜻한 바탕색으로 보여 줍니다.
+ * 나중에 직접 찍은 사진을 넣으려면 PHOTOS에 `'레시피id': require('../assets/food/레시피id.jpg')` 를 추가하세요.
  */
-const IMAGES: Record<string, ImageSourcePropType> = {
-  'banana-oatmeal': require('../assets/food/banana-oatmeal.jpg'),
-  'beef-radish-soup': require('../assets/food/beef-radish-soup.jpg'),
-  'bulgogi': require('../assets/food/bulgogi.jpg'),
-  'chicken-riceball': require('../assets/food/chicken-riceball.jpg'),
-  'chicken-veg-porridge': require('../assets/food/chicken-veg-porridge.jpg'),
-  'curry-rice': require('../assets/food/curry-rice.jpg'),
-  'doenjang-stew': require('../assets/food/doenjang-stew.jpg'),
-  'egg-gimbap': require('../assets/food/egg-gimbap.jpg'),
-  'egg-toast': require('../assets/food/egg-toast.jpg'),
-  'greek-yogurt-bowl': require('../assets/food/greek-yogurt-bowl.jpg'),
-  'grilled-mackerel': require('../assets/food/grilled-mackerel.jpg'),
-  'hero': require('../assets/food/hero.jpg'),
-  'kimchi-fried-rice': require('../assets/food/kimchi-fried-rice.jpg'),
-  'salmon-potato': require('../assets/food/salmon-potato.jpg'),
-  'seaweed-soup': require('../assets/food/seaweed-soup.jpg'),
-  'steamed-egg': require('../assets/food/steamed-egg.jpg'),
-  'tofu-steak': require('../assets/food/tofu-steak.jpg'),
-};
+const PHOTOS: Record<string, ImageSourcePropType> = {};
 
-export const recipeImage = (id: string): ImageSourcePropType | undefined => IMAGES[id];
-export const HERO_IMAGE = IMAGES.hero;
+const TINTS = ['#FFF1D6', '#FFE7CC', '#FDEFD9', '#EAF5E4', '#FFF4C7'];
+
+export interface RecipeVisual {
+  source?: ImageSourcePropType;
+  emoji?: string;
+  tint: string;
+}
+
+export function recipeVisual(id: string): RecipeVisual {
+  const r = recipeById(id);
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return { source: PHOTOS[id], emoji: r?.emoji, tint: TINTS[h % TINTS.length] };
+}

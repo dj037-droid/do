@@ -8,4 +8,4 @@ export { WeekScreen } from './screens/WeekScreen';
 export { ShoppingScreen } from './screens/ShoppingScreen';
 export { FamilyScreen } from './screens/FamilyScreen';
 export { MiniRecipeCard, RecipeMeta } from './screens/RecipeCard';
-export { recipeImage } from './images';
+export { recipeVisual } from './images';

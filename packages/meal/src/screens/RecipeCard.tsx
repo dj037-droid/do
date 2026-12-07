@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { Badge, colors, Icon, Photo, PressableScale, TextButton, type } from '@woorizip/ui';
-import { recipeImage } from '../images';
+import { recipeVisual } from '../images';
 import { serveKind } from '../logic';
 import { useMeal } from '../store';
 import type { Recipe } from '../types';
@@ -41,7 +41,7 @@ export function MiniRecipeCard({ recipe, onPick }: { recipe: Recipe; onPick?: ()
         scaleTo={0.97}
       >
         <View>
-          <Photo source={recipeImage(recipe.id)} style={{ width: 156, height: 118 }} />
+          <Photo {...recipeVisual(recipe.id)} emojiSize={52} style={{ width: 156, height: 118 }} />
           {fav ? (
             <View style={{ position: 'absolute', top: 8, right: 8, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 12, padding: 4 }}>
               <Icon name="heart" size={14} color={colors.primary} />

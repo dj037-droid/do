@@ -16,7 +16,7 @@ import {
   TextButton,
   type,
 } from '@woorizip/ui';
-import { recipeImage } from '../images';
+import { recipeVisual } from '../images';
 import { ALLERGEN_LABEL, recipeById, RECIPES } from '../recipes';
 import { ageText, dateLabel, dayParts, eatsMeals, familyScore, recommendSafe, toDateKey } from '../logic';
 import { useMeal } from '../store';
@@ -55,7 +55,7 @@ function MealHero({ recipe, meal }: { recipe: Recipe; meal: MealTime }) {
       style={{ padding: 0, overflow: 'hidden' }}
     >
       <View>
-        <Photo source={recipeImage(recipe.id)} radius={0} style={{ width: '100%', aspectRatio: 16 / 10 }} />
+        <Photo {...recipeVisual(recipe.id)} emojiSize={84} radius={0} style={{ width: '100%', aspectRatio: 2 }} />
         <View style={{ position: 'absolute', top: 12, left: 12, flexDirection: 'row', gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.brand, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
             <Icon name={meal === 'breakfast' ? 'sunny' : 'moon'} size={13} color={colors.ink} />

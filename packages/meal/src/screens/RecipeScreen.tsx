@@ -17,7 +17,7 @@ import {
   SectionTitle,
   type,
 } from '@woorizip/ui';
-import { recipeImage } from '../images';
+import { recipeVisual } from '../images';
 import { ALLERGEN_LABEL, recipeById } from '../recipes';
 import { adaptations, ageText, serveKind, type ServeKind } from '../logic';
 import { useMeal } from '../store';
@@ -64,7 +64,7 @@ export function RecipeScreen({ id }: { id: string }) {
       <Stack.Screen options={{ title: recipe.title, headerShown: false }} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 48 }}>
         {/* 사진은 화면 끝까지. 내용은 둥근 시트로 사진 위에 살짝 겹칩니다. */}
-        <Photo source={recipeImage(recipe.id)} label={recipe.title} radius={0} style={{ width: '100%', height: 300 + insets.top }} />
+        <Photo {...recipeVisual(recipe.id)} emojiSize={110} label={recipe.title} radius={0} style={{ width: '100%', height: 240 + insets.top }} />
         <View style={{ marginTop: -28, backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
           <View style={{ padding: 20, paddingTop: 24, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
             <Text style={type.display} accessibilityRole="header">

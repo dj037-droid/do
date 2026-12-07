@@ -360,22 +360,39 @@ export function Card({
 }
 
 /**
- * 음식 사진. 불러오는 동안 따뜻한 크림색 자리를 먼저 잡아 두어 화면이 흔들리지 않습니다.
+ * 음식 사진 자리. 사진이 없으면 따뜻한 색 바탕에 음식 이모지를 보여 줍니다. 불러오는 동안 따뜻한 크림색 자리를 먼저 잡아 두어 화면이 흔들리지 않습니다.
  * 크기는 style(width/height 또는 aspectRatio)로 정합니다.
  */
 export function Photo({
   source,
+  emoji,
+  tint = colors.primarySoft,
+  emojiSize = 56,
   style,
   radius: r = radius.md,
   label,
 }: {
   source?: ImageSourcePropType;
+  /** 사진이 없을 때 가운데 보여 줄 음식 이모지 */
+  emoji?: string;
+  tint?: string;
+  emojiSize?: number;
   style?: StyleProp<ImageStyle>;
   radius?: number;
   label?: string;
 }) {
   return (
-    <View style={[{ borderRadius: r, overflow: 'hidden', backgroundColor: colors.primarySoft }, style as StyleProp<ViewStyle>]}>
+    <View
+      style={[
+        { borderRadius: r, overflow: 'hidden', backgroundColor: tint, alignItems: 'center', justifyContent: 'center' },
+        style as StyleProp<ViewStyle>,
+      ]}
+    >
+      {!source && emoji ? (
+        <Text style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.2 }} accessibilityLabel={label}>
+          {emoji}
+        </Text>
+      ) : null}
       {source ? (
         <Image
           source={source}

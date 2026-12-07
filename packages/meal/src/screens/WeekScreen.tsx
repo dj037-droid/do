@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Badge, Button, Card, colors, Divider, FadeSwap, IconButton, Muted, Photo, Screen, Snackbar, Title, type } from '@woorizip/ui';
-import { recipeImage } from '../images';
+import { recipeVisual } from '../images';
 import { dateLabel } from '../logic';
 import { recipeById } from '../recipes';
 import { useMeal } from '../store';
@@ -26,7 +26,7 @@ export function WeekScreen() {
             accessibilityLabel={r ? `${label} ${r.title} 레시피 보기` : `${label} 맞는 메뉴 없음`}
             disabled={!r}
           >
-            <Photo source={r ? recipeImage(r.id) : undefined} style={{ width: 52, height: 52 }} radius={14} />
+            <Photo {...(r ? recipeVisual(r.id) : {})} emojiSize={28} style={{ width: 52, height: 52 }} radius={14} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[type.caption, { fontWeight: '700' }]}>{label}</Text>
               <Text style={[type.label, !r && { color: colors.muted, fontWeight: '500' }]} numberOfLines={1}>
