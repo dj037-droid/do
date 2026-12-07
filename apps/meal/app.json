@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "우리집 식탁",
+    "slug": "woorizip-meal",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.woorizip.meal"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF8F2",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.woorizip.meal"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "scheme": "woorizip-meal",
+    "plugins": [
+      "expo-router"
+    ]
+  }
+}
