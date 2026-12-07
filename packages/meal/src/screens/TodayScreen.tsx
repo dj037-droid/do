@@ -2,20 +2,17 @@ import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import {
-  Badge,
-  Card,
-  SERIF,
-  Wash,
   colors,
   DateStrip,
   FadeSwap,
   Icon,
+  IconButton,
   Muted,
   Notice,
   Photo,
+  PressableScale,
   Screen,
   SectionTitle,
-  TextButton,
   type,
 } from '@woorizip/ui';
 import { recipeVisual } from '../images';
@@ -47,39 +44,97 @@ function Shelf({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** 그날 확정된 한 끼: 큰 사진 카드. */
+/** 그날 확정된 한 끼: 배달앱의 가게 카드처럼 큰 그림 + 굵은 이름 + 한 줄 정보. */
 function MealHero({ recipe, meal }: { recipe: Recipe; meal: MealTime }) {
   const { members, recipeHref, favorites } = useMeal();
+  const fav = favorites.includes(recipe.id);
   return (
-    <Card
+    <PressableScale
       onPress={() => router.push(recipeHref(recipe.id) as never)}
+      accessibilityRole="link"
       accessibilityLabel={`${MEAL_LABEL[meal]} ${recipe.title} 레시피 보기`}
-      style={{ padding: 0, overflow: 'hidden', marginBottom: 16 }}
+      scaleTo={0.985}
+      style={{ marginBottom: 16 }}
     >
-      {/* 회색→라임 바탕 위에 음식 타일, 그 위로 큰 명조 제목이 겹쳐 지나갑니다 */}
-      <Wash style={{ minHeight: 210, padding: 18, justifyContent: 'flex-end' }}>
-        <View style={{ position: 'absolute', top: 18, right: 18 }}>
-          <Photo {...recipeVisual(recipe.id)} tint="#FFFFFF" emojiSize={72} radius={6} style={{ width: 132, height: 132 }} />
+      <View>
+        <Photo {...recipeVisual(recipe.id)} emojiSize={84} radius={14} label={recipe.title} style={{ width: '100%', height: 184 }} />
+        <View style={{ position: 'absolute', top: 12, left: 12, backgroundColor: colors.ink, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
+          <Text style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>{MEAL_LABEL[meal]}</Text>
         </View>
-        {favorites.includes(recipe.id) ? (
-          <View style={{ position: 'absolute', top: 18, left: 18 }}>
-            <Icon name="heart" size={18} color={colors.ink} />
-          </View>
-        ) : null}
-        <Text style={{ fontFamily: SERIF, fontSize: 22, lineHeight: 26, color: colors.ink }}>
-          {MEAL_LABEL[meal]} —
-        </Text>
-        <Text style={{ fontFamily: SERIF, fontSize: 36, lineHeight: 40, letterSpacing: -1.2, color: colors.ink }} numberOfLines={2}>
+        <View style={{ position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={fav ? 'heart' : 'heart-outline'} size={18} color={fav ? colors.red : colors.ink} />
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, gap: 8 }}>
+        <Text style={[type.title, { flex: 1, fontSize: 19 }]} numberOfLines={1}>
           {recipe.title}
         </Text>
-      </Wash>
-      <View style={{ padding: 16, gap: 10 }}>
+        <Icon name="chevron-forward" size={18} color={colors.muted} />
+      </View>
+      <View style={{ marginTop: 6, gap: 10 }}>
         <RecipeMeta recipe={recipe} />
         <FamilyBand recipe={recipe} members={members} />
       </View>
-    </Card>
+    </PressableScale>
   );
 }
+
+/** 연한 색 띠 위의 안내 + 검은 알약 버튼 (배달앱의 할인 배너 자리) */
+function Promo({
+  tone = 'warm',
+  title,
+  body,
+  action,
+  onPress,
+  emoji,
+}: {
+  tone?: 'warm' | 'green';
+  title: string;
+  body: string;
+  action: string;
+  onPress: () => void;
+  emoji: string;
+}) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        backgroundColor: tone === 'green' ? colors.greenSoft : '#FFF1EC',
+        borderRadius: 14,
+        padding: 16,
+        marginTop: 14,
+      }}
+    >
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={[type.label, { color: tone === 'green' ? colors.green : colors.ink }]}>{title}</Text>
+        <Text style={{ fontSize: 13, lineHeight: 19, color: tone === 'green' ? colors.green : colors.muted }}>{body}</Text>
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          style={({ pressed }) => ({
+            alignSelf: 'flex-start',
+            marginTop: 6,
+            backgroundColor: pressed ? '#333' : colors.ink,
+            borderRadius: 999,
+            paddingHorizontal: 14,
+            minHeight: 36,
+            justifyContent: 'center',
+          })}
+        >
+          <Text style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>{action}</Text>
+        </Pressable>
+      </View>
+      <Text style={{ fontSize: 52, lineHeight: 62 }} accessibilityElementsHidden>
+        {emoji}
+      </Text>
+    </View>
+  );
+}
+
+const memberEmoji = (m: Member) =>
+  m.ageMonths === undefined ? '🧑' : m.ageMonths < 36 ? '👶' : m.ageMonths < 13 * 12 ? '🧒' : '🧑';
 
 function MealSection({ meal, date }: { meal: MealTime; date: string }) {
   const { members, plan, favorites, setMeal } = useMeal();
@@ -113,7 +168,7 @@ function MealSection({ meal, date }: { meal: MealTime; date: string }) {
 
       {alternatives.length ? (
         <View style={{ marginBottom: 8 }}>
-          <Text style={[type.caption, { marginBottom: 10 }]}>{MEAL_LABEL[meal]} 다른 메뉴 — 옆으로 넘겨 보세요</Text>
+          <Text style={[type.label, { marginBottom: 10 }]}>다른 {MEAL_LABEL[meal]} 메뉴</Text>
           <Shelf>
             {alternatives.map((r) => (
               <MiniRecipeCard key={r.id} recipe={r} onPick={() => setMeal(date, meal, r.id)} />
@@ -136,54 +191,52 @@ export function TodayScreen() {
   const favRecipes = RECIPES.filter((r) => favorites.includes(r.id));
   const { month } = dayParts(date);
 
+  const hour = new Date().getHours();
+  const hello = hour < 11 ? '좋은 아침이에요!' : hour < 17 ? '맛있는 하루 보내세요!' : '좋은 저녁이에요!';
   return (
     <Screen>
-      {/* 레퍼런스처럼: 연회색 큰 숫자(날짜) 아래 가는 명조 제목 */}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginTop: 4 }}>
-        <View style={{ flex: 1 }}>
-          <Text style={type.numeral} accessibilityLabel={dateLabel(today)}>
-            {today.slice(5).replace('-', '.')}
-          </Text>
-          <Text style={[type.display, { marginTop: 2 }]} accessibilityRole="header">
-            오늘 뭐 먹지?
-          </Text>
-        </View>
+      {/* 윗줄: 우리 집 + 가족·장보기 버튼 */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
         <Pressable
           onPress={() => router.navigate('/family' as never)}
           accessibilityRole="button"
           accessibilityLabel="우리 가족 편집"
-          style={({ pressed }) => ({
-            width: 48,
-            height: 48,
-            borderRadius: 24,
-            borderWidth: 1,
-            borderColor: colors.ink,
-            backgroundColor: pressed ? colors.lime : 'transparent',
-            alignItems: 'center',
-            justifyContent: 'center',
-          })}
+          style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, flex: 1 }, pressed && { opacity: 0.6 }]}
         >
-          <Icon name="people-outline" size={22} color={colors.ink} />
+          <Text style={{ fontSize: 17, fontWeight: '800', color: colors.ink }}>우리 집</Text>
+          <Icon name="chevron-down" size={16} color={colors.ink} />
         </Pressable>
+        <IconButton name="people-outline" label="우리 가족" color={colors.ink} onPress={() => router.navigate('/family' as never)} />
+        <IconButton name="cart-outline" label="장보기" color={colors.ink} onPress={() => router.navigate('/shopping' as never)} />
       </View>
 
-      {/* 우리 가족 한 줄 요약 */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
+      <Text style={[type.display, { marginTop: 10 }]} accessibilityRole="header">
+        {hello}
+      </Text>
+      <Text style={[type.numeral, { marginTop: 2 }]}>{dateLabel(today)} · 오늘 뭐 먹지?</Text>
+
+      {/* 우리 가족: 회색 알약 칩 */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
         {members.map((m) => (
-          <Badge key={m.id} label={m.ageMonths === undefined ? m.name : `${m.name} ${ageText(m)}`} tone="brand" />
+          <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, minHeight: 36 }}>
+            <Text style={{ fontSize: 16 }}>{memberEmoji(m)}</Text>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.ink }}>
+              {m.name}
+              {m.ageMonths === undefined ? '' : ` ${ageText(m)}`}
+            </Text>
+          </View>
         ))}
       </View>
-      {isSample ? <Muted style={{ marginTop: 6 }}>샘플 가족이에요. 오른쪽 위 버튼에서 우리 집에 맞게 바꿔 보세요.</Muted> : null}
 
-      {/* 이번 주 날짜 줄 */}
-      <View style={{ marginTop: 20, backgroundColor: colors.card, borderRadius: 10, padding: 10 }}>
-        <Text style={[type.label, { marginLeft: 6, marginBottom: 6 }]}>{month}월 · 이번 주</Text>
-        <DateStrip
-          days={plan.map((d) => ({ key: d.date, ...dayParts(d.date), isToday: d.date === today }))}
-          selected={date}
-          onSelect={setSelected}
+      {isSample ? (
+        <Promo
+          emoji="🏠"
+          title="지금은 샘플 가족이에요"
+          body="우리 집 식구와 나이, 알레르기를 넣으면 딱 맞는 식단을 짜 드려요."
+          action="우리 가족으로 바꾸기"
+          onPress={() => router.navigate('/family' as never)}
         />
-      </View>
+      ) : null}
 
       {babies.length ? (
         <View style={{ marginTop: 12 }}>
@@ -194,23 +247,29 @@ export function TodayScreen() {
       ) : null}
 
       {littleOnes.length && !seenSplitIntro ? (
-        <View style={{ marginTop: 12 }}>
-          <Notice
-            tone="green"
-            icon="leaf"
-            title="덜어내기란?"
-            action={<TextButton label="알겠어요" icon="checkmark" onPress={dismissSplitIntro} />}
-          >
-            간을 하기 전에 {littleOnes.map((m) => m.name).join(', ')} 몫을 먼저 덜어 두는 방법이에요. 한 번 요리로 아기 밥과 어른 밥을 같이 준비해요. 레시피의 초록색 단계에서 알려 드려요.
-          </Notice>
-        </View>
+        <Promo
+          tone="green"
+          emoji="🥄"
+          title="덜어내기란?"
+          body={`간을 하기 전에 ${littleOnes.map((m) => m.name).join(', ')} 몫을 먼저 덜어 두는 방법이에요. 한 번 요리로 아기 밥과 어른 밥을 같이 준비해요.`}
+          action="알겠어요"
+          onPress={dismissSplitIntro}
+        />
       ) : null}
+
+      {/* 이번 주 날짜 줄 */}
+      <SectionTitle action={{ label: '주간 식단 보기', onPress: () => router.navigate('/week' as never) }}>{month}월 · 이번 주</SectionTitle>
+      <DateStrip
+        days={plan.map((d) => ({ key: d.date, ...dayParts(d.date), isToday: d.date === today }))}
+        selected={date}
+        onSelect={setSelected}
+      />
 
       <SectionTitle>{date === today ? '오늘의 식단' : `${dateLabel(date)} 식단`}</SectionTitle>
       <MealSection meal="breakfast" date={date} />
       <MealSection meal="dinner" date={date} />
 
-      <SectionTitle icon="heart">즐겨찾기</SectionTitle>
+      <SectionTitle>즐겨찾기</SectionTitle>
       {favRecipes.length ? (
         <Shelf>
           {favRecipes.map((r) => (

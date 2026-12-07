@@ -15,9 +15,7 @@ import {
   Photo,
   Screen,
   SectionTitle,
-  SERIF,
   type,
-  Wash,
 } from '@woorizip/ui';
 import { recipeVisual } from '../images';
 import { ALLERGEN_LABEL, recipeById } from '../recipes';
@@ -65,26 +63,17 @@ export function RecipeScreen({ id }: { id: string }) {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: recipe.title, headerShown: false }} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 48 }}>
-        {/* 레퍼런스처럼: 회색→라임 바탕 위 음식 타일, 큰 명조 제목이 타일 위로 겹쳐 지나갑니다 */}
-        <Wash style={{ paddingTop: insets.top + 72, paddingHorizontal: 20, paddingBottom: 22 }}>
-          <View style={{ maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-            <View style={{ position: 'absolute', right: 0, top: -12 }}>
-              <Photo {...recipeVisual(recipe.id)} tint="#FFFFFF" emojiSize={96} radius={8} label={recipe.title} style={{ width: 176, height: 176 }} />
-            </View>
-            <Text style={{ fontFamily: SERIF, fontSize: 22, lineHeight: 26, color: colors.ink, marginTop: 108 }}>
-              {recipe.minutes}분 —
-            </Text>
-            <Text
-              accessibilityRole="header"
-              style={{ fontFamily: SERIF, fontSize: 48, lineHeight: 52, letterSpacing: -1.8, color: colors.ink }}
-            >
-              {recipe.title}
-            </Text>
-          </View>
-        </Wash>
+        {/* 큰 그림 위에 흰 동그라미 버튼, 아래 흰 바탕에 굵은 이름 (배달앱 가게 화면처럼) */}
+        <Photo {...recipeVisual(recipe.id)} emojiSize={110} radius={0} label={recipe.title} style={{ width: '100%', height: insets.top + 240 }} />
         <View>
           <View style={{ padding: 20, paddingTop: 18, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-            <View style={{ marginTop: 10 }}>
+            <Text accessibilityRole="header" style={[type.display, { fontSize: 26, lineHeight: 32 }]}>
+              {recipe.title}
+            </Text>
+            <Text style={[type.caption, { marginTop: 4, fontSize: 14 }]}>
+              ⏱ {recipe.minutes}분 · 4인 기준{recipe.split ? ' · 아기 몫 덜어내기' : ''}
+            </Text>
+            <View style={{ marginTop: 12 }}>
               <RecipeMeta recipe={recipe} max={3} />
             </View>
 
@@ -97,7 +86,7 @@ export function RecipeScreen({ id }: { id: string }) {
               </Muted>
             ) : null}
 
-            <SectionTitle icon="people">우리 가족은?</SectionTitle>
+            <SectionTitle>우리 가족은?</SectionTitle>
             <Card style={{ paddingVertical: 6 }}>
               {members.map((m, i) => {
                 const kind = serveKind(recipe, m);
@@ -120,7 +109,7 @@ export function RecipeScreen({ id }: { id: string }) {
               })}
             </Card>
 
-            <SectionTitle icon="basket">재료 · 4인 기준</SectionTitle>
+            <SectionTitle>재료 · 4인 기준</SectionTitle>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
               {recipe.ingredients.map((ing) => (
                 <View
@@ -129,7 +118,7 @@ export function RecipeScreen({ id }: { id: string }) {
                   accessibilityLabel={`${ing.name} ${ing.amount}`}
                   style={{ width: '31%', flexGrow: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 6 }}
                 >
-                  <Icon name={CATEGORY_ICON[ing.category]} size={18} color={colors.primary} />
+                  <Icon name={CATEGORY_ICON[ing.category]} size={18} color={colors.red} />
                   <Text style={[type.label, { fontSize: 14 }]} numberOfLines={2}>
                     {ing.name}
                   </Text>
@@ -141,7 +130,7 @@ export function RecipeScreen({ id }: { id: string }) {
               <Muted style={{ marginBottom: 4 }}>알레르기 유발 재료: {recipe.allergens.map((a) => ALLERGEN_LABEL[a]).join(', ')}</Muted>
             ) : null}
 
-            <SectionTitle icon="flame">만드는 법</SectionTitle>
+            <SectionTitle>만드는 법</SectionTitle>
             {recipe.steps.map((step, i) => {
               const last = i === recipe.steps.length - 1;
               const branch = split && split.afterStep === i;
@@ -149,7 +138,9 @@ export function RecipeScreen({ id }: { id: string }) {
                 <React.Fragment key={i}>
                   <View style={{ flexDirection: 'row', gap: 12 }}>
                     <View style={{ width: 28, alignItems: 'center' }}>
-                      <Text style={{ fontFamily: SERIF, fontSize: 30, lineHeight: 32, color: colors.ink }}>{i + 1}</Text>
+                      <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#fff' }}>{i + 1}</Text>
+                      </View>
                       {!last ? <View style={{ width: 1, flex: 1, backgroundColor: colors.line, marginTop: 4 }} /> : null}
                     </View>
                     <Text style={[type.body, { flex: 1, paddingTop: 6, paddingBottom: 22 }]}>{step}</Text>

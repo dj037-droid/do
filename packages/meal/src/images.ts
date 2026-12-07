@@ -7,7 +7,7 @@ import { recipeById } from './recipes';
  */
 const PHOTOS: Record<string, ImageSourcePropType> = {};
 
-const TINTS = ['#EEFFB8', '#E4E4E0', '#F0F0EC', '#E4F8A0', '#DCDCD8'];
+const TINTS = ['#FFEDE6', '#FFF4D6', '#E9F6EC', '#FDEBD3', '#F3EFEA'];
 
 export interface RecipeVisual {
   source?: ImageSourcePropType;

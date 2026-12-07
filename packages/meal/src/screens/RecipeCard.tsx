@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React from 'react';
 import { Text, View } from 'react-native';
-import { Badge, colors, Icon, Photo, PressableScale, SERIF, TextButton, type } from '@woorizip/ui';
+import { Badge, colors, Icon, Photo, PressableScale, TextButton, type } from '@woorizip/ui';
 import { recipeVisual } from '../images';
 import { serveKind } from '../logic';
 import { useMeal } from '../store';
@@ -41,19 +41,22 @@ export function MiniRecipeCard({ recipe, onPick }: { recipe: Recipe; onPick?: ()
         scaleTo={0.97}
       >
         <View>
-          <Photo {...recipeVisual(recipe.id)} emojiSize={52} style={{ width: 156, height: 118 }} />
-          {fav ? (
-            <View style={{ position: 'absolute', top: 8, right: 8, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 12, padding: 4 }}>
-              <Icon name="heart" size={14} color={colors.ink} />
-            </View>
-          ) : null}
+          <Photo {...recipeVisual(recipe.id)} emojiSize={52} radius={12} style={{ width: 156, height: 112 }} />
+          <View style={{ position: 'absolute', top: 8, right: 8, width: 28, height: 28, backgroundColor: '#fff', borderRadius: 14, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name={fav ? 'heart' : 'heart-outline'} size={15} color={fav ? colors.red : colors.ink} />
+          </View>
         </View>
-        <Text style={{ fontFamily: SERIF, fontSize: 18, lineHeight: 23, color: colors.ink, marginTop: 8 }} numberOfLines={1}>
+        <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '800', color: colors.ink, marginTop: 8 }} numberOfLines={1}>
           {recipe.title}
         </Text>
         <Text style={[type.caption, { marginTop: 2 }]} numberOfLines={1}>
-          {recipe.minutes}분{recipe.split ? ' · 덜어내기' : ''}
+          ⏱ {recipe.minutes}분
         </Text>
+        {recipe.split ? (
+          <Text style={{ fontSize: 12, fontWeight: '700', color: colors.green, marginTop: 2 }} numberOfLines={1}>
+            🥄 아기 몫 덜어내기
+          </Text>
+        ) : null}
       </PressableScale>
       {onPick ? (
         <View style={{ alignItems: 'flex-start', marginLeft: -4 }}>

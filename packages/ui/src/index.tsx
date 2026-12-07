@@ -22,53 +22,61 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
- * 색상: 에디토리얼(잡지) 톤. 밝은 회색 바탕 + 형광 라임 + 먹색.
- * - 라임은 글자색으로 쓰지 않고 항상 "바탕"으로만 씁니다 (라임 위 먹색 글자 대비 16:1).
- * - faint(연회색)는 24px 이상 큰 장식 숫자에만 씁니다 (대비 3:1 이상).
- * - green/greenSoft는 이제 라임 계열: 덜어내기 표시가 자동으로 라임이 됩니다.
+ * 색상: 배달앱처럼 밝고 또렷한 톤. 흰 바탕 + 토마토 빨강 + 진한 먹색.
+ * - 빨강(primary/brand)은 주요 버튼·강조 글자에만 씁니다 (흰 글자 대비 4.9:1).
+ * - 선택된 칩·날짜는 먹색 알약 + 흰 글자.
+ * - green/greenSoft는 '덜어내기' 같은 좋은 소식에 쓰는 진짜 초록입니다.
  * 본문 글자는 모두 WCAG AA(4.5:1) 이상입니다.
+ * (lime 이름은 예전 코드 호환용: 이제 '선택됨' 바탕 = 먹색)
  */
 export const colors = {
-  lime: '#D4FF4F',
-  limeSoft: '#EEFFB8',
-  limeInk: '#3E5200',
-  brand: '#D4FF4F',
-  ink: '#111111',
-  primary: '#111111',
-  primarySoft: '#F4F4F1',
-  yellow: '#D4FF4F',
-  accent: '#D4FF4F',
-  bg: '#E9E9E6',
-  surface: '#F4F4F1',
+  red: '#D72B17',
+  redSoft: '#FFEDEA',
+  lime: '#191919',
+  limeSoft: '#E7F6EC',
+  limeInk: '#0B6B35',
+  brand: '#D72B17',
+  ink: '#191919',
+  primary: '#D72B17',
+  primarySoft: '#F4F4F4',
+  yellow: '#FFF4D6',
+  accent: '#D72B17',
+  bg: '#FFFFFF',
+  surface: '#F4F4F4',
   card: '#FFFFFF',
-  text: '#111111',
-  muted: '#5C5C57',
-  faint: '#7C7C76',
-  line: '#D6D6D1',
-  green: '#3E5200',
-  greenSoft: '#EEFFB8',
-  warn: '#B23A1E',
-  warnSoft: '#FDECE7',
+  text: '#191919',
+  muted: '#5E5E5E',
+  faint: '#6B6B6B',
+  line: '#E8E8E8',
+  green: '#0B6B35',
+  greenSoft: '#E7F6EC',
+  warn: '#B3261E',
+  warnSoft: '#FDECEA',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 28 };
-export const radius = { sm: 6, md: 8, lg: 10 };
+export const radius = { sm: 8, md: 10, lg: 14 };
 
-/** 제목용 명조체. 웹은 글꼴을 불러오기 전에도 명조 계열로 보이게 대체 글꼴을 이어 둡니다. */
+/**
+ * 제목 글꼴: 시스템 고딕을 아주 굵게 (SF Pro / Apple SD Gothic Neo / Roboto).
+ * 예전 이름(SERIF)은 호환용으로 남겨 둡니다. 굵기는 HEAVY와 함께 씁니다.
+ */
 export const SERIF = Platform.select({
-  web: "NanumMyeongjo_400Regular, 'Nanum Myeongjo', 'AppleMyungjo', serif",
-  default: 'NanumMyeongjo_400Regular',
+  web: "system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif",
+  ios: 'System',
+  default: 'sans-serif',
 }) as string;
+export const HEAVY = '800' as const;
 
 export const type = StyleSheet.create({
-  /** 화면 제목: 크고 가는 명조, 촘촘한 줄간격 */
-  display: { fontFamily: SERIF, fontSize: 38, lineHeight: 44, fontWeight: '400', letterSpacing: -1.2, color: colors.text },
-  /** 메뉴 이름·구역 제목 */
-  title: { fontFamily: SERIF, fontSize: 22, lineHeight: 28, fontWeight: '400', letterSpacing: -0.5, color: colors.text },
-  /** 큰 장식 숫자 (날짜 등) */
-  numeral: { fontFamily: SERIF, fontSize: 44, lineHeight: 48, fontWeight: '400', letterSpacing: -1.5, color: colors.faint },
+  /** 화면 제목 */
+  display: { fontFamily: SERIF, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, color: colors.text },
+  /** 구역 제목·메뉴 이름 */
+  title: { fontFamily: SERIF, fontSize: 20, lineHeight: 26, fontWeight: '800', letterSpacing: -0.4, color: colors.text },
+  /** 큰 숫자 */
+  numeral: { fontFamily: SERIF, fontSize: 15, lineHeight: 20, fontWeight: '700', color: colors.muted },
   body: { fontSize: 15, lineHeight: 22, color: colors.text },
-  label: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.text },
+  label: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: colors.text },
   caption: { fontSize: 13, lineHeight: 18, color: colors.muted },
 });
 
@@ -187,7 +195,7 @@ export function WebGlobalStyle() {
     const el = document.createElement('style');
     el.id = id;
     el.textContent = `
-      ::selection { background: ${'#D4FF4F'}; color: ${'#111111'}; }
+      ::selection { background: ${'#FFD9D3'}; color: ${'#191919'}; }
       * { caret-color: ${'#111111'}; -webkit-tap-highlight-color: transparent; }
       :focus { outline: none; }
       :focus-visible { outline: 2px solid ${'#111111'}; outline-offset: 2px; border-radius: 12px; }
@@ -272,7 +280,7 @@ export function Snackbar({
         accessibilityRole="button"
         style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }, pressed && { opacity: 0.6 }]}
       >
-        <Text style={{ color: colors.lime, fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
+        <Text style={{ color: '#FF8A7A', fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -299,12 +307,25 @@ export function SectionTitle({
   action?: { label: string; icon?: IconName; onPress: () => void };
 }) {
   return (
-    // 에디토리얼: 아이콘 대신 위쪽 가는 선과 명조 제목으로 구역을 나눕니다. (icon은 호환용으로만 받습니다)
+    // 굵은 제목 + 오른쪽 회색 동그라미 화살표 (더 보기). icon은 호환용으로만 받습니다.
     <View style={styles.sectionRow}>
       <Text style={[type.title, { flexShrink: 1 }]} accessibilityRole="header">
         {children}
       </Text>
-      {action ? <TextButton {...action} /> : null}
+      {action ? (
+        action.icon ? (
+          <TextButton {...action} />
+        ) : (
+          <Pressable
+            onPress={action.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            style={({ pressed }) => [styles.arrowButton, pressed && { backgroundColor: '#E6E6E6' }]}
+          >
+            <Icon name="arrow-forward" size={18} color={colors.ink} />
+          </Pressable>
+        )
+      ) : null}
     </View>
   );
 }
@@ -433,7 +454,7 @@ export function Badge({
   const [fg, bg] = {
     neutral: [colors.muted, 'transparent'],
     green: [colors.limeInk, colors.limeSoft],
-    brand: [colors.ink, colors.lime],
+    brand: [colors.ink, colors.surface],
     warn: [colors.warn, colors.warnSoft],
   }[tone];
   return (
@@ -476,11 +497,11 @@ export function DateStrip({
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${d.day}일 ${d.weekday}요일${d.isToday ? ', 오늘' : ''}`}
-            style={({ pressed }) => [styles.dateCell, on && { backgroundColor: colors.lime }, pressed && !on && { backgroundColor: colors.surface }]}
+            style={({ pressed }) => [styles.dateCell, on && { backgroundColor: colors.ink }, pressed && !on && { backgroundColor: colors.surface }]}
           >
-            <Text style={{ fontSize: 12, fontWeight: '600', color: on ? colors.ink : colors.muted }}>{d.weekday}</Text>
-            <Text style={{ fontFamily: SERIF, fontSize: 22, lineHeight: 26, color: colors.ink }}>{d.day}</Text>
-            <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: d.isToday ? colors.ink : 'transparent' }} />
+            <Text style={{ fontSize: 12, fontWeight: '600', color: on ? '#FFFFFF' : colors.muted }}>{d.weekday}</Text>
+            <Text style={{ fontFamily: SERIF, fontWeight: '800', fontSize: 19, lineHeight: 24, color: on ? '#FFFFFF' : colors.ink }}>{d.day}</Text>
+            <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: d.isToday ? colors.red : 'transparent' }} />
           </Pressable>
         );
       })}
@@ -516,15 +537,15 @@ export function Chip({
         interactive && { minHeight: 36 },
         selected
           ? tone === 'primary'
-            ? { backgroundColor: colors.lime, borderColor: colors.ink }
+            ? { backgroundColor: colors.ink, borderColor: colors.ink }
             : { backgroundColor: fg, borderColor: fg }
           : interactive
-            ? { backgroundColor: colors.card, borderColor: colors.line }
+            ? { backgroundColor: colors.surface, borderColor: colors.surface }
             : { backgroundColor: bg, borderColor: bg },
         pressed && { opacity: 0.75 },
       ]}
     >
-      <Text style={[styles.chipText, { color: selected ? (tone === 'primary' ? colors.ink : '#fff') : interactive ? colors.text : fg }]}>{label}</Text>
+      <Text style={[styles.chipText, { color: selected ? '#fff' : interactive ? colors.text : fg }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -546,7 +567,7 @@ export function Button({
 }) {
   const solid = variant === 'solid';
   // 비활성: 배경을 옅게 바꾸되 글자 대비(4.5:1)는 유지합니다.
-  const fg = disabled ? colors.muted : solid ? colors.lime : colors.ink;
+  const fg = disabled ? colors.muted : solid ? '#FFFFFF' : colors.ink;
   return (
     <PressableScale
       onPress={onPress}
@@ -556,10 +577,10 @@ export function Button({
       style={[
         styles.button,
         disabled
-          ? { backgroundColor: '#DCDCD8' }
+          ? { backgroundColor: '#E4E4E4' }
           : solid
-            ? { backgroundColor: colors.ink }
-            : { borderWidth: 1, borderColor: colors.ink, backgroundColor: 'transparent' },
+            ? { backgroundColor: colors.red }
+            : { backgroundColor: colors.surface },
         style,
       ]}
     >
@@ -622,7 +643,7 @@ export function Notice({
  */
 export function Wash({ children, style }: { children?: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <LinearGradient colors={[colors.surface, colors.surface, colors.lime]} locations={[0, 0.42, 1]} style={style}>
+    <LinearGradient colors={['#FFF6F2', '#FFE7E0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={style}>
       {children}
     </LinearGradient>
   );
@@ -641,19 +662,19 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: space.xl,
     marginBottom: space.md,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: colors.ink,
   },
+  arrowButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   textButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 4 },
-  textButtonLabel: { color: colors.ink, fontWeight: '700', fontSize: 14, textDecorationLine: 'underline' },
+  textButtonLabel: { color: colors.red, fontWeight: '800', fontSize: 14 },
   iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  // 에디토리얼: 그림자 없이 평평한 흰 면
+  // 흰 카드 + 옅은 테두리 (배달앱의 가게 카드처럼)
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     padding: space.lg,
     marginBottom: space.md,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
   floating: {
@@ -671,13 +692,13 @@ const styles = StyleSheet.create({
   },
   dateCell: { width: 44, minHeight: 68, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 3 },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
     borderRadius: 999,
     borderWidth: 1,
     justifyContent: 'center',
   },
-  chipText: { fontSize: 13, fontWeight: '700' },
+  chipText: { fontSize: 14, fontWeight: '700' },
   button: {
     minHeight: 52,
     borderRadius: 999,

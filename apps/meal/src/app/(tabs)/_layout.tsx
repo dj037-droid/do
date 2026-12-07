@@ -11,16 +11,16 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.ink,
+        tabBarActiveTintColor: colors.red,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
           backgroundColor: colors.bg,
-          borderTopColor: colors.ink,
+          borderTopColor: colors.line,
           // 웹에는 하단 안전 영역이 없어 라벨이 화면 끝에 붙으므로 여백을 줍니다.
           ...(Platform.OS === 'web' ? { height: 58, paddingBottom: 6 } : null),
         },
         // 라벨이 아이콘에 밀려 줄어들면(웹) 글자 아래가 잘리므로 줄어들지 않게 고정합니다.
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', flexShrink: 0 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', flexShrink: 0 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: '오늘', tabBarIcon: icon('restaurant', 'restaurant-outline') }} />
