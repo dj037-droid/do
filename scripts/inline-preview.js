@@ -2,9 +2,9 @@ const fs = require('fs'), path = require('path');
 const [dist, out] = process.argv.slice(2);
 const jsFile = fs.readdirSync(path.join(dist, '_expo/static/js/web'))[0];
 let js = fs.readFileSync(path.join(dist, '_expo/static/js/web', jsFile), 'utf8');
-const mime = { '.ttf': 'font/ttf', '.png': 'image/png' };
+const mime = { '.ttf': 'font/ttf', '.png': 'image/png', '.jpg': 'image/jpeg' };
 let n = 0;
-js = js.replace(/"(\/assets\/[^"]+\.(ttf|png))"/g, (m, p) => {
+js = js.replace(/"(\/assets\/[^"]+\.(ttf|png|jpg))"/g, (m, p) => {
   const f = path.join(dist, p);
   if (!fs.existsSync(f)) return m;
   n++;

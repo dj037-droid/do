@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Button, Card, colors, Divider, FadeSwap, Icon, IconButton, Muted, Screen, Snackbar, Title, type } from '@woorizip/ui';
+import { Badge, Button, Card, colors, Divider, FadeSwap, IconButton, Muted, Photo, Screen, Snackbar, Title, type } from '@woorizip/ui';
+import { recipeImage } from '../images';
 import { dateLabel } from '../logic';
 import { recipeById } from '../recipes';
 import { useMeal } from '../store';
@@ -16,21 +17,22 @@ export function WeekScreen() {
     const r = recipeById(id);
     const label = meal === 'breakfast' ? '아침' : '저녁';
     return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
-        <View style={{ width: 56, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Icon name={meal === 'breakfast' ? 'sunny-outline' : 'moon-outline'} size={14} color={colors.muted} />
-          <Muted>{label}</Muted>
-        </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 64, gap: 4 }}>
         <FadeSwap swapKey={id}>
           <Pressable
-            style={({ pressed }) => [{ flex: 1, paddingVertical: 10 }, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }, pressed && { opacity: 0.6 }]}
             onPress={() => r && router.push(recipeHref(r.id) as never)}
             accessibilityRole="link"
+            accessibilityLabel={r ? `${label} ${r.title} 레시피 보기` : `${label} 맞는 메뉴 없음`}
             disabled={!r}
           >
-            <Text style={[type.body, !r && { color: colors.muted }]} numberOfLines={1}>
-              {r ? `${r.emoji}  ${r.title}` : '맞는 메뉴 없음 · 우리 가족 설정 확인'}
-            </Text>
+            <Photo source={r ? recipeImage(r.id) : undefined} style={{ width: 52, height: 52 }} radius={14} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[type.caption, { fontWeight: '700' }]}>{label}</Text>
+              <Text style={[type.label, !r && { color: colors.muted, fontWeight: '500' }]} numberOfLines={1}>
+                {r ? r.title : '맞는 메뉴 없음 · 우리 가족 설정 확인'}
+              </Text>
+            </View>
           </Pressable>
         </FadeSwap>
         <IconButton name="swap-horizontal" label={`${label} 메뉴 바꾸기`} onPress={() => swapMeal(date, meal)} />
@@ -56,14 +58,10 @@ export function WeekScreen() {
     >
       <Title sub="메뉴를 누르면 레시피를 볼 수 있어요">이번 주 식단</Title>
       {plan.map((day, i) => (
-        <Card key={day.date} style={{ paddingVertical: 10 }}>
+        <Card key={day.date} style={{ paddingVertical: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2, marginTop: 4 }}>
-            <Text style={[type.label, { color: i === 0 ? colors.primary : colors.text }]}>{dateLabel(day.date)}</Text>
-            {i === 0 ? (
-              <View style={{ backgroundColor: colors.primarySoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
-                <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>오늘</Text>
-              </View>
-            ) : null}
+            <Text style={[type.title, { fontSize: 16 }]}>{dateLabel(day.date)}</Text>
+            {i === 0 ? <Badge label="오늘" tone="brand" /> : null}
           </View>
           {row(day.date, 'breakfast', day.breakfast)}
           <Divider />

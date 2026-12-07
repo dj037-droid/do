@@ -214,3 +214,10 @@ export function totalAmount(amounts: string[]): string {
   if (Number.isInteger(Math.round(sum * 1000) / 1000)) return `${Math.round(sum)}${unit}`;
   return `약 ${Math.ceil(sum * 2) / 2}${unit}`;
 }
+
+/** 날짜 줄에 쓰는 조각: 요일 한 글자, 날짜 숫자, 월 */
+export function dayParts(key: string): { weekday: string; day: string; month: number } {
+  const [y, m, d] = key.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return { weekday: ['일', '월', '화', '수', '목', '금', '토'][date.getDay()], day: String(d), month: m };
+}

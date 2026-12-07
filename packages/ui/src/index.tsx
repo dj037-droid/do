@@ -4,12 +4,15 @@ import {
   AccessibilityInfo,
   Animated,
   Easing,
+  Image,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  type ImageSourcePropType,
+  type ImageStyle,
   type PressableProps,
   type StyleProp,
   type TextStyle,
@@ -18,18 +21,24 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
- * 색상: 모든 글자 색은 배경 대비 4.5:1 이상(WCAG AA)을 맞췄습니다.
- * accent(밝은 주황)는 장식용 면적에만 쓰고 글자·버튼에는 primary를 씁니다.
+ * 색상: 흰 바탕에 밝은 주황·노랑. 음식 사진이 주인공이 되도록 나머지는 차분하게 둡니다.
+ * - brand(밝은 주황)는 면(버튼·선택 표시)에만 쓰고, 그 위 글자는 진한 ink(대비 7.5:1).
+ * - 흰 바탕 위 주황 글자·아이콘은 primary(#C2410C, 대비 5.2:1).
+ * 모든 글자 색은 WCAG AA(4.5:1) 이상입니다.
  */
 export const colors = {
-  primary: '#C24A15',
-  primarySoft: '#FFF0E8',
-  accent: '#FF7A45',
-  bg: '#FFF8F2',
+  brand: '#FF8A00',
+  ink: '#241500',
+  primary: '#C2410C',
+  primarySoft: '#FFF1D6',
+  yellow: '#FFC93C',
+  accent: '#FF8A00',
+  bg: '#FFFFFF',
+  surface: '#FFF8EE',
   card: '#FFFFFF',
-  text: '#2B2118',
-  muted: '#6E5F53',
-  line: '#EFE3D7',
+  text: '#1F1A17',
+  muted: '#6B625B',
+  line: '#F1EAE2',
   green: '#1F7A52',
   greenSoft: '#E5F4EC',
   warn: '#B23A1E',
@@ -37,11 +46,11 @@ export const colors = {
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
-export const radius = { sm: 10, md: 14, lg: 20 };
+export const radius = { sm: 10, md: 16, lg: 24 };
 
 export const type = StyleSheet.create({
-  display: { fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, color: colors.text },
-  title: { fontSize: 19, lineHeight: 25, fontWeight: '700', letterSpacing: -0.3, color: colors.text },
+  display: { fontSize: 26, lineHeight: 32, fontWeight: '800', letterSpacing: -0.6, color: colors.text },
+  title: { fontSize: 18, lineHeight: 24, fontWeight: '800', letterSpacing: -0.3, color: colors.text },
   body: { fontSize: 15, lineHeight: 22, color: colors.text },
   label: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.text },
   caption: { fontSize: 13, lineHeight: 18, color: colors.muted },
@@ -162,10 +171,10 @@ export function WebGlobalStyle() {
     const el = document.createElement('style');
     el.id = id;
     el.textContent = `
-      ::selection { background: ${'#FFD9C4'}; color: ${'#2B2118'}; }
-      * { caret-color: ${'#C24A15'}; -webkit-tap-highlight-color: transparent; }
+      ::selection { background: ${'#FFE2A8'}; color: ${'#1F1A17'}; }
+      * { caret-color: ${'#C2410C'}; -webkit-tap-highlight-color: transparent; }
       :focus { outline: none; }
-      :focus-visible { outline: 2px solid ${'#C24A15'}; outline-offset: 2px; border-radius: 12px; }
+      :focus-visible { outline: 2px solid ${'#C2410C'}; outline-offset: 2px; border-radius: 12px; }
       input::placeholder { color: ${'#8A7A6D'}; }
     `;
     document.head.appendChild(el);
@@ -350,20 +359,100 @@ export function Card({
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-/** 음식 이모지를 부드러운 색 타일 위에 올려 아이콘처럼 보이게 합니다. */
-export function Thumb({ emoji, size = 52 }: { emoji: string; size?: number }) {
+/**
+ * 음식 사진. 불러오는 동안 따뜻한 크림색 자리를 먼저 잡아 두어 화면이 흔들리지 않습니다.
+ * 크기는 style(width/height 또는 aspectRatio)로 정합니다.
+ */
+export function Photo({
+  source,
+  style,
+  radius: r = radius.md,
+  label,
+}: {
+  source?: ImageSourcePropType;
+  style?: StyleProp<ImageStyle>;
+  radius?: number;
+  label?: string;
+}) {
   return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.3,
-        backgroundColor: colors.primarySoft,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text style={{ fontSize: size * 0.52 }}>{emoji}</Text>
+    <View style={[{ borderRadius: r, overflow: 'hidden', backgroundColor: colors.primarySoft }, style as StyleProp<ViewStyle>]}>
+      {source ? (
+        <Image
+          source={source}
+          resizeMode="cover"
+          accessibilityLabel={label}
+          accessibilityIgnoresInvertColors
+          style={{ width: '100%', height: '100%' }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** 작은 알약 모양 표시 (예: 10분, 덜어내기). 누를 수 없습니다. */
+export function Badge({
+  label,
+  icon,
+  tone = 'neutral',
+}: {
+  label: string;
+  icon?: IconName;
+  tone?: 'neutral' | 'green' | 'brand' | 'warn';
+}) {
+  const [fg, bg] = {
+    neutral: [colors.muted, colors.surface],
+    green: [colors.green, colors.greenSoft],
+    brand: ['#7A4B00', colors.primarySoft],
+    warn: [colors.warn, colors.warnSoft],
+  }[tone];
+  return (
+    <View style={[styles.badge, { backgroundColor: bg }]}>
+      {icon ? <Icon name={icon} size={13} color={fg} /> : null}
+      <Text style={{ color: fg, fontSize: 12, fontWeight: '700' }}>{label}</Text>
+    </View>
+  );
+}
+
+/** 사진 위에 띄우는 흰 동그라미 버튼 (뒤로, 하트). */
+export function FloatingButton({ name, label, onPress, color = colors.text }: { name: IconName; label: string; onPress: () => void; color?: string }) {
+  return (
+    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.floating}>
+      <Icon name={name} size={20} color={color} />
+    </PressableScale>
+  );
+}
+
+/**
+ * 가로 날짜 줄. 선택한 날은 밝은 주황 동그라미, 오늘은 점으로 표시합니다.
+ */
+export function DateStrip({
+  days,
+  selected,
+  onSelect,
+}: {
+  days: { key: string; weekday: string; day: string; isToday?: boolean }[];
+  selected: string;
+  onSelect: (key: string) => void;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessibilityRole="tablist">
+      {days.map((d) => {
+        const on = d.key === selected;
+        return (
+          <Pressable
+            key={d.key}
+            onPress={() => onSelect(d.key)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={`${d.day}일 ${d.weekday}요일${d.isToday ? ', 오늘' : ''}`}
+            style={({ pressed }) => [styles.dateCell, on && { backgroundColor: colors.brand }, pressed && !on && { backgroundColor: colors.surface }]}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '600', color: on ? colors.ink : colors.muted }}>{d.weekday}</Text>
+            <Text style={{ fontSize: 17, fontWeight: '800', color: on ? colors.ink : colors.text }}>{d.day}</Text>
+            <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: d.isToday ? (on ? colors.ink : colors.brand) : 'transparent' }} />
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -395,14 +484,16 @@ export function Chip({
         styles.chip,
         interactive && { minHeight: 36 },
         selected
-          ? { backgroundColor: fg, borderColor: fg }
+          ? tone === 'primary'
+            ? { backgroundColor: colors.brand, borderColor: colors.brand }
+            : { backgroundColor: fg, borderColor: fg }
           : interactive
             ? { backgroundColor: colors.card, borderColor: colors.line }
             : { backgroundColor: bg, borderColor: bg },
         pressed && { opacity: 0.75 },
       ]}
     >
-      <Text style={[styles.chipText, { color: selected ? '#fff' : interactive ? colors.text : fg }]}>{label}</Text>
+      <Text style={[styles.chipText, { color: selected ? (tone === 'primary' ? colors.ink : '#fff') : interactive ? colors.text : fg }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -424,7 +515,7 @@ export function Button({
 }) {
   const solid = variant === 'solid';
   // 비활성: 배경을 옅게 바꾸되 글자 대비(4.5:1)는 유지합니다.
-  const fg = disabled ? colors.muted : solid ? '#fff' : colors.primary;
+  const fg = disabled ? colors.muted : solid ? colors.ink : colors.primary;
   return (
     <PressableScale
       onPress={onPress}
@@ -436,7 +527,7 @@ export function Button({
         disabled
           ? { backgroundColor: '#F3E9DF' }
           : solid
-            ? { backgroundColor: colors.primary }
+            ? { backgroundColor: colors.brand }
             : { borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.card },
         style,
       ]}
@@ -515,12 +606,27 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: space.lg,
     marginBottom: space.md,
-    shadowColor: '#5A3A1E',
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 1,
+    shadowColor: '#7A4B00',
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 2,
   },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+  floating: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.94)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  dateCell: { width: 44, minHeight: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 3 },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -528,7 +634,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'center',
   },
-  chipText: { fontSize: 13, fontWeight: '600' },
+  chipText: { fontSize: 13, fontWeight: '700' },
   button: {
     minHeight: 52,
     borderRadius: radius.md,
@@ -537,7 +643,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
   },
-  buttonText: { fontSize: 16, fontWeight: '700' },
+  buttonText: { fontSize: 16, fontWeight: '800' },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.bg },
   footerInner: { maxWidth: 640, width: '100%', alignSelf: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12, gap: 10 },
   snackbar: {

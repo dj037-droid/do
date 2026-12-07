@@ -62,13 +62,13 @@ export function ShoppingScreen() {
                         height: 22,
                         borderRadius: 6,
                         borderWidth: 2,
-                        borderColor: on ? colors.green : '#CDBFB2',
-                        backgroundColor: on ? colors.green : 'transparent',
+                        borderColor: on ? colors.brand : '#CDBFB2',
+                        backgroundColor: on ? colors.brand : 'transparent',
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
                     >
-                      {on ? <Icon name="checkmark" size={15} color="#fff" /> : null}
+                      {on ? <Icon name="checkmark" size={15} color={colors.ink} /> : null}
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>

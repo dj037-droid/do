@@ -12,8 +12,10 @@ import type { Member, Recipe } from '../types';
 export function FamilyBand({ recipe, members }: { recipe: Recipe; members: Member[] }) {
   const splitters = members.filter((m) => serveKind(recipe, m) === 'split');
   const separate = members.filter((m) => serveKind(recipe, m) === 'allergy');
+  // 덜어내도 아직 이른 아기 (예: 9개월부터인 메뉴에 8개월 아기)
+  const tooEarly = members.filter((m) => serveKind(recipe, m) === 'not-suitable');
   const adapts = members.flatMap((m) => adaptations(recipe, m).map((a) => ({ m, a })));
-  const allTogether = separate.length === 0;
+  const allTogether = separate.length === 0 && tooEarly.length === 0;
 
   const lines: { icon: 'leaf' | 'swap-horizontal' | 'alert-circle'; text: string; tone: string }[] = [];
   if (splitters.length && recipe.split) {
@@ -28,6 +30,13 @@ export function FamilyBand({ recipe, members }: { recipe: Recipe; members: Membe
     if (seen.has(a.allergen)) continue;
     seen.add(a.allergen);
     lines.push({ icon: 'swap-horizontal', text: `${ALLERGEN_LABEL[a.allergen]} 알레르기: ${a.how}`, tone: colors.green });
+  }
+  if (tooEarly.length) {
+    lines.push({
+      icon: 'alert-circle',
+      text: `${tooEarly.map((m) => m.name).join(', ')}에게는 아직 이른 메뉴예요${recipe.split?.babyFromMonths ? ` (생후 ${recipe.split.babyFromMonths}개월부터)` : ''}. 따로 준비해 주세요`,
+      tone: colors.warn,
+    });
   }
   if (separate.length) {
     lines.push({
