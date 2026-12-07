@@ -10,3 +10,5 @@ export { FamilyScreen } from './screens/FamilyScreen';
 export { MiniRecipeCard, RecipeMeta } from './screens/RecipeCard';
 export { recipeVisual } from './images';
 export * from './nutrition';
+export { SearchScreen } from './screens/SearchScreen';
+export * from './search';

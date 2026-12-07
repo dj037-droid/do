@@ -217,6 +217,28 @@ export function TodayScreen() {
       </Text>
       <Text style={[type.numeral, { marginTop: 2 }]}>{dateLabel(today)} · 오늘 뭐 먹지?</Text>
 
+      {/* 메뉴 검색: 배달앱처럼 회색 알약 검색창 (누르면 검색 화면) */}
+      <Pressable
+        onPress={() => router.push('/search' as never)}
+        accessibilityRole="search"
+        accessibilityLabel={`메뉴 검색, 전체 ${RECIPES.length}개`}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          backgroundColor: pressed ? '#EBEBEB' : colors.surface,
+          borderRadius: 999,
+          paddingHorizontal: 16,
+          minHeight: 48,
+          marginTop: 14,
+        })}
+      >
+        <Icon name="search" size={18} color={colors.ink} />
+        <Text style={{ flex: 1, fontSize: 15, color: colors.faint }} numberOfLines={1}>
+          메뉴 {RECIPES.length}개 중에서 찾기 · 두부, 연어…
+        </Text>
+      </Pressable>
+
       {/* 우리 가족: 회색 알약 칩 */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
         {members.map((m) => (

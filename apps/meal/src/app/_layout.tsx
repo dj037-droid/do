@@ -20,6 +20,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="recipe/[id]" options={{ title: '레시피' }} />
+        <Stack.Screen name="search" options={{ headerShown: false, title: '메뉴 찾기' }} />
       </Stack>
     </MealProvider>
   );
