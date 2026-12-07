@@ -1,0 +1,199 @@
+import { router } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Button, Card, Chip, colors, Divider, Icon, IconButton, Muted, Row, Screen, SectionTitle, Title, type } from '@woorizip/ui';
+import { notificationPermission } from '../notify';
+import { useKids } from '../store';
+import { daysLabel, KIND_LABEL, toMin } from '../time';
+import type { Item } from '../types';
+
+/** 부모님 확인: 아이가 설정을 바꾸지 않도록 간단한 덧셈을 물어봅니다. */
+function ParentGate({ onPass }: { onPass: () => void }) {
+  const [a, b] = useMemo(() => [6 + Math.floor(Math.random() * 7), 5 + Math.floor(Math.random() * 8)], []);
+  const [v, setV] = useState('');
+  const [wrong, setWrong] = useState(false);
+  return (
+    <Card style={{ gap: 12 }}>
+      <Text style={type.title}>부모님 확인</Text>
+      <Text style={type.body}>
+        {a} + {b} = ?
+      </Text>
+      <TextInput
+        value={v}
+        onChangeText={(t) => (setV(t.replace(/[^0-9]/g, '')), setWrong(false))}
+        keyboardType="number-pad"
+        accessibilityLabel="덧셈 답"
+        style={{ minHeight: 48, borderWidth: 1, borderColor: wrong ? colors.warn : colors.ink, borderRadius: 8, paddingHorizontal: 14, fontSize: 18, color: colors.ink }}
+      />
+      {wrong ? <Text style={{ color: colors.warn, fontSize: 13 }}>다시 계산해 주세요.</Text> : null}
+      <Button label="확인" onPress={() => (Number(v) === a + b ? onPass() : setWrong(true))} />
+    </Card>
+  );
+}
+
+function ItemRow({ item }: { item: Item }) {
+  const s = item.shuttle;
+  return (
+    <Pressable
+      onPress={() => router.push(`/item/${item.id}` as never)}
+      accessibilityRole="link"
+      accessibilityLabel={`${item.title} 고치기`}
+      style={({ pressed }) => [{ paddingVertical: 12, gap: 3 }, pressed && { opacity: 0.6 }]}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={[type.title, { fontSize: 19, flex: 1 }]}>{item.title}</Text>
+        <Icon name="chevron-forward" size={16} color={colors.muted} />
+      </View>
+      <Text style={type.body}>
+        {item.days.length ? daysLabel(item.days) : item.date} · {item.start}
+        {item.end ? `~${item.end}` : ''}
+        {item.place ? ` · ${item.place}` : ''}
+      </Text>
+      {item.memo ? <Muted>{item.memo}</Muted> : null}
+      {s && (s.pickupTime || s.dropTime) ? (
+        <Muted>
+          🚌 {s.pickupTime ? `승차 ${s.pickupTime} ${s.pickupPlace ?? ''}` : ''}
+          {s.dropTime ? ` · 하차 ${s.dropTime} ${s.dropPlace ?? ''}` : ''}
+          {s.bus ? ` · ${s.bus}` : ''}
+          {s.phone ? ` · ${s.phone}` : ''}
+        </Muted>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function ListCard({ items }: { items: Item[] }) {
+  if (!items.length) return <Muted>아직 없어요.</Muted>;
+  return (
+    <Card style={{ paddingVertical: 4 }}>
+      {items.map((it, i) => (
+        <React.Fragment key={it.id}>
+          {i > 0 ? <Divider /> : null}
+          <ItemRow item={it} />
+        </React.Fragment>
+      ))}
+    </Card>
+  );
+}
+
+function WishEditor({ label, list, onChange }: { label: string; list: string[]; onChange: (l: string[]) => void }) {
+  const [v, setV] = useState('');
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={type.label}>{label}</Text>
+      {list.map((w, i) => (
+        <View key={`${w}${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={[type.body, { flex: 1 }]}>{w}</Text>
+          <IconButton name="close" label={`${w} 지우기`} onPress={() => onChange(list.filter((_, j) => j !== i))} />
+        </View>
+      ))}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <TextInput
+          value={v}
+          onChangeText={setV}
+          placeholder="소원 추가"
+          placeholderTextColor={colors.muted}
+          accessibilityLabel={`${label} 추가`}
+          style={{ flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 12, fontSize: 15, color: colors.ink, backgroundColor: colors.card }}
+        />
+        <Button label="추가" variant="outline" onPress={() => v.trim() && (onChange([...list, v.trim()]), setV(''))} style={{ minHeight: 44, paddingHorizontal: 16 }} />
+      </View>
+    </View>
+  );
+}
+
+export function ManageScreen() {
+  const { child, setChild, items, wishes, setWishes, settings, setSettings } = useKids();
+  const [unlocked, setUnlocked] = useState(false);
+  const [perm, setPerm] = useState<string | null>(null);
+  const byStart = (a: Item, b: Item) => toMin(a.start) - toMin(b.start);
+  const academies = items.filter((i) => i.kind === 'academy').sort(byStart);
+  const studyAm = items.filter((i) => i.kind === 'study' && toMin(i.start) < 720).sort(byStart);
+  const studyPm = items.filter((i) => i.kind === 'study' && toMin(i.start) >= 720).sort(byStart);
+  const others = items.filter((i) => i.kind === 'kinder' || i.kind === 'other').sort(byStart);
+
+  if (!unlocked) {
+    return (
+      <Screen>
+        <Title sub="학원·셔틀·학습 일정과 소원, 용돈을 정하는 곳이에요">관리</Title>
+        <ParentGate onPass={() => setUnlocked(true)} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <Title sub="눌러서 고치고, 아래 버튼으로 새 일정을 넣어요">관리</Title>
+      <Button label="일정 추가" icon="add" onPress={() => router.push('/item/new' as never)} />
+
+      <SectionTitle>아이</SectionTitle>
+      <Card style={{ gap: 10 }}>
+        <TextInput
+          value={child.name}
+          onChangeText={(name) => setChild({ ...child, name })}
+          accessibilityLabel="아이 이름"
+          style={{ fontSize: 20, fontWeight: '700', color: colors.ink, paddingVertical: 4 }}
+        />
+        <Row>
+          {[4, 5, 6, 7, 8].map((y) => (
+            <Chip key={y} label={`${y}세`} selected={child.ageYears === y} onPress={() => setChild({ ...child, ageYears: y })} />
+          ))}
+        </Row>
+      </Card>
+
+      <SectionTitle>유치원 · 기타</SectionTitle>
+      <ListCard items={others} />
+      <SectionTitle>학원 · 셔틀</SectionTitle>
+      <ListCard items={academies} />
+      <SectionTitle>오전 학습</SectionTitle>
+      <ListCard items={studyAm} />
+      <SectionTitle>오후 학습</SectionTitle>
+      <ListCard items={studyPm} />
+
+      <SectionTitle>칭찬 규칙</SectionTitle>
+      <Card style={{ gap: 10 }}>
+        <Text style={type.label}>⭐ 며칠 모으면 🏅 주간 스티커?</Text>
+        <Row>
+          {[3, 4, 5, 6, 7].map((n) => (
+            <Chip key={n} label={`${n}일`} selected={settings.goals.weekGoal === n} onPress={() => setSettings({ ...settings, goals: { ...settings.goals, weekGoal: n } })} />
+          ))}
+        </Row>
+        <Text style={type.label}>🏅 몇 개 모으면 🏆 한 달 스티커?</Text>
+        <Row>
+          {[2, 3, 4].map((n) => (
+            <Chip key={n} label={`${n}개`} selected={settings.goals.monthGoal === n} onPress={() => setSettings({ ...settings, goals: { ...settings.goals, monthGoal: n } })} />
+          ))}
+        </Row>
+        <Text style={type.label}>투자의 날 용돈</Text>
+        <Row>
+          {[5000, 10000, 20000, 30000].map((n) => (
+            <Chip key={n} label={`${n.toLocaleString('ko-KR')}원`} selected={settings.allowance === n} onPress={() => setSettings({ ...settings, allowance: n })} />
+          ))}
+        </Row>
+      </Card>
+
+      <SectionTitle>소원 목록</SectionTitle>
+      <Card style={{ gap: 16 }}>
+        <WishEditor label="🏅 작은 소원 (주간)" list={wishes.small} onChange={(small) => setWishes({ ...wishes, small })} />
+        <Divider />
+        <WishEditor label="🏆 큰 소원 (한 달)" list={wishes.big} onChange={(big) => setWishes({ ...wishes, big })} />
+      </Card>
+
+      <SectionTitle>알림 · 소리</SectionTitle>
+      <Card style={{ gap: 10 }}>
+        <Row>
+          <Chip label="음성으로 읽어 주기" selected={settings.speak} onPress={() => setSettings({ ...settings, speak: !settings.speak })} />
+        </Row>
+        {Platform.OS === 'web' ? (
+          <Muted>웹 미리보기에서는 앱이 열려 있을 때만 화면으로 알려 드려요. 휴대폰 앱에서는 꺼져 있어도 알람이 울려요.</Muted>
+        ) : (
+          <>
+            <Button label="알림 허용하기" variant="outline" onPress={async () => setPerm(await notificationPermission(true))} />
+            {perm ? <Muted>{perm === 'granted' ? '알림이 켜졌어요. 셔틀·학습 전에 알려 드려요.' : '알림이 꺼져 있어요. 휴대폰 설정에서 켜 주세요.'}</Muted> : null}
+          </>
+        )}
+      </Card>
+      <Muted style={{ marginTop: 12 }}>{KIND_LABEL.academy}·학습 일정은 모두 이 기기에 저장돼요.</Muted>
+    </Screen>
+  );
+}

@@ -1,8 +1,11 @@
 {
   "name": "woorizip",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "typecheck": "tsc -p apps/meal --noEmit"
+    "typecheck": "tsc -p apps/meal --noEmit && tsc -p apps/schedule --noEmit"
   }
 }

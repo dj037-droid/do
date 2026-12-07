@@ -1,0 +1,164 @@
+import { router, Stack } from 'expo-router';
+import React, { useState } from 'react';
+import { Text, TextInput, View } from 'react-native';
+import { Button, Card, Chip, colors, Muted, Row, Screen, SectionTitle, Title, type } from '@woorizip/ui';
+import { uid, useKids } from '../store';
+import { KIND_LABEL, toDateKey, WEEKDAY } from '../time';
+import type { Item, Kind, Shuttle } from '../types';
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const KINDS: Kind[] = ['kinder', 'academy', 'study', 'other'];
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+function Field({
+  label,
+  value,
+  onChange,
+  placeholder,
+  error,
+  keyboard,
+}: {
+  label: string;
+  value?: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  error?: boolean;
+  keyboard?: 'default' | 'phone-pad' | 'numbers-and-punctuation';
+}) {
+  return (
+    <View style={{ gap: 4, flex: 1, minWidth: 140 }}>
+      <Text style={type.caption}>{label}</Text>
+      <TextInput
+        value={value ?? ''}
+        onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={colors.muted}
+        keyboardType={keyboard ?? 'default'}
+        accessibilityLabel={label}
+        style={{
+          minHeight: 46,
+          borderWidth: 1,
+          borderColor: error ? colors.warn : colors.line,
+          borderRadius: 8,
+          paddingHorizontal: 12,
+          fontSize: 16,
+          color: colors.ink,
+          backgroundColor: colors.card,
+        }}
+      />
+    </View>
+  );
+}
+
+/** 한 일정 자세히 고치기 (학원 정보, 셔틀, 학습 내용까지) */
+export function ItemScreen({ id }: { id: string }) {
+  const { items, saveItem, removeItem } = useKids();
+  const existing = items.find((i) => i.id === id);
+  const [it, setIt] = useState<Item>(
+    existing ?? { id: '', kind: 'academy', title: '', days: [], date: toDateKey(new Date()), start: '15:00', remindMins: 10, alarm: true },
+  );
+  const [tried, setTried] = useState(false);
+  const set = (p: Partial<Item>) => setIt((x) => ({ ...x, ...p }));
+  const setS = (p: Partial<Shuttle>) => setIt((x) => ({ ...x, shuttle: { ...x.shuttle, ...p } }));
+  const s = it.shuttle ?? {};
+
+  const badTime = (v?: string) => !!v && !HHMM.test(v);
+  const errors = [
+    !it.title.trim() && '이름을 적어 주세요',
+    !HHMM.test(it.start) && '시작 시간은 15:30처럼 적어 주세요',
+    badTime(it.end) && '끝 시간은 16:30처럼 적어 주세요',
+    badTime(s.pickupTime) && '승차 시간은 14:40처럼 적어 주세요',
+    badTime(s.dropTime) && '하차 시간은 16:10처럼 적어 주세요',
+    !it.days.length && !it.date && '요일이나 날짜를 골라 주세요',
+  ].filter(Boolean) as string[];
+
+  const save = () => {
+    setTried(true);
+    if (errors.length) return;
+    const clean = Object.fromEntries(Object.entries(s).filter(([, v]) => v)) as Shuttle;
+    saveItem({ ...it, id: it.id || uid(), title: it.title.trim(), date: it.days.length ? undefined : it.date, shuttle: Object.keys(clean).length ? clean : undefined, end: it.end || undefined });
+    router.back();
+  };
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: existing ? existing.title : '새 일정' }} />
+      <Title>{existing ? '일정 고치기' : '새 일정'}</Title>
+
+      <Card style={{ gap: 12 }}>
+        <Row>
+          {KINDS.map((k) => (
+            <Chip key={k} label={KIND_LABEL[k]} selected={it.kind === k} onPress={() => set({ kind: k })} />
+          ))}
+        </Row>
+        <Field label="이름" value={it.title} onChange={(title) => set({ title })} placeholder="예: 태권도, 한글 쓰기" error={tried && !it.title.trim()} />
+        <Text style={type.caption}>매주 반복 (안 고르면 하루만)</Text>
+        <Row>
+          {DAY_ORDER.map((d) => (
+            <Chip
+              key={d}
+              label={WEEKDAY[d]}
+              selected={it.days.includes(d)}
+              onPress={() => set({ days: it.days.includes(d) ? it.days.filter((x) => x !== d) : [...it.days, d] })}
+            />
+          ))}
+        </Row>
+        {!it.days.length ? <Field label="날짜 (YYYY-MM-DD)" value={it.date} onChange={(date) => set({ date })} keyboard="numbers-and-punctuation" /> : null}
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          <Field label="시작" value={it.start} onChange={(start) => set({ start })} placeholder="15:00" error={tried && !HHMM.test(it.start)} keyboard="numbers-and-punctuation" />
+          <Field label="끝" value={it.end} onChange={(end) => set({ end })} placeholder="16:00" error={tried && badTime(it.end)} keyboard="numbers-and-punctuation" />
+        </View>
+        <Field label="장소 · 학원 이름" value={it.place} onChange={(place) => set({ place })} />
+        <Field label="연락처" value={it.phone} onChange={(phone) => set({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />
+        <Field label={it.kind === 'study' ? '공부 내용' : '메모'} value={it.memo} onChange={(memo) => set({ memo })} placeholder={it.kind === 'study' ? '예: 학습지 1장' : '준비물 등'} />
+      </Card>
+
+      <SectionTitle>셔틀</SectionTitle>
+      <Card style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          <Field label="승차 시간" value={s.pickupTime} onChange={(pickupTime) => setS({ pickupTime })} placeholder="14:40" error={tried && badTime(s.pickupTime)} keyboard="numbers-and-punctuation" />
+          <Field label="승차 장소" value={s.pickupPlace} onChange={(pickupPlace) => setS({ pickupPlace })} placeholder="아파트 정문" />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          <Field label="하차 시간" value={s.dropTime} onChange={(dropTime) => setS({ dropTime })} placeholder="16:10" error={tried && badTime(s.dropTime)} keyboard="numbers-and-punctuation" />
+          <Field label="하차 장소" value={s.dropPlace} onChange={(dropPlace) => setS({ dropPlace })} placeholder="놀이터 앞" />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          <Field label="차량" value={s.bus} onChange={(bus) => setS({ bus })} placeholder="노란 버스 3호차" />
+          <Field label="기사님 연락처" value={s.phone} onChange={(phone) => setS({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />
+        </View>
+        <Muted>셔틀이 없으면 비워 두세요. 승차 시간이 있으면 그 전에 알려 드려요.</Muted>
+      </Card>
+
+      <SectionTitle>알림</SectionTitle>
+      <Row>
+        <Chip label="알림 끄기" selected={!it.alarm} onPress={() => set({ alarm: !it.alarm })} />
+        {[0, 5, 10, 20, 30].map((m) => (
+          <Chip key={m} label={m ? `${m}분 전` : '정각'} selected={it.alarm && it.remindMins === m} onPress={() => set({ remindMins: m, alarm: true })} />
+        ))}
+      </Row>
+
+      {tried && errors.length ? (
+        <View style={{ marginTop: 14, gap: 2 }}>
+          {errors.map((e) => (
+            <Text key={e} style={{ color: colors.warn, fontSize: 14 }}>
+              · {e}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+      <Button label="저장" icon="checkmark" onPress={save} style={{ marginTop: 18 }} />
+      {existing ? (
+        <Button
+          label="이 일정 지우기"
+          variant="outline"
+          onPress={() => {
+            removeItem(existing.id);
+            router.back();
+          }}
+          style={{ marginTop: 10 }}
+        />
+      ) : null}
+    </Screen>
+  );
+}

@@ -1,0 +1,152 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { syncAlarms } from './notify';
+import { SAMPLE_CHILD, SAMPLE_ITEMS, SAMPLE_WISHES } from './sample';
+import type { Child, Item } from './types';
+import type { DoneMap, Goals } from './rewards';
+
+const STORAGE_KEY = 'woorizip.kids.v1';
+
+/** 받은 소원 쿠폰. period는 주(월요일 dateKey) 또는 달('YYYY-MM') */
+export interface Coupon {
+  id: string;
+  kind: 'week' | 'month';
+  period: string;
+  wish: string;
+  earnedAt: string;
+  usedAt?: string;
+}
+
+/** 투자 기록 (실제 거래는 부모님 계좌에서. 앱은 기록장입니다) */
+export interface Investment {
+  id: string;
+  date: string;
+  company: string;
+  amount: number;
+  why?: string;
+}
+
+export interface Settings {
+  goals: Goals;
+  allowance: number;
+  speak: boolean;
+}
+
+interface Persisted {
+  child: Child;
+  items: Item[];
+  done: DoneMap;
+  wishes: { small: string[]; big: string[] };
+  coupons: Coupon[];
+  investments: Investment[];
+  settings: Settings;
+  isSample: boolean;
+}
+
+interface Store extends Persisted {
+  ready: boolean;
+  saveItem: (item: Item) => void;
+  removeItem: (id: string) => Item | undefined;
+  restoreItem: (item: Item) => void;
+  toggleDone: (dateKey: string, itemId: string) => void;
+  setChild: (c: Child) => void;
+  setWishes: (w: { small: string[]; big: string[] }) => void;
+  claimCoupon: (c: Omit<Coupon, 'id' | 'earnedAt'>) => void;
+  markCouponUsed: (id: string) => void;
+  addInvestment: (inv: Omit<Investment, 'id'>) => void;
+  setSettings: (s: Settings) => void;
+}
+
+const DEFAULTS: Persisted = {
+  child: SAMPLE_CHILD,
+  items: SAMPLE_ITEMS,
+  done: {},
+  wishes: SAMPLE_WISHES,
+  coupons: [],
+  investments: [],
+  settings: { goals: { weekGoal: 5, monthGoal: 4 }, allowance: 10000, speak: true },
+  isSample: true,
+};
+
+const Ctx = createContext<Store | null>(null);
+const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+export function KidsProvider({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [state, setState] = useState<Persisted>(DEFAULTS);
+  const lastItems = useRef<string>('');
+
+  useEffect(() => {
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((raw) => raw && setState({ ...DEFAULTS, ...(JSON.parse(raw) as Persisted) }))
+      .catch(() => {})
+      .finally(() => setReady(true));
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
+    // 일정이 바뀌었을 때만 알람을 다시 맞춥니다.
+    const sig = JSON.stringify(state.items);
+    if (sig !== lastItems.current) {
+      lastItems.current = sig;
+      syncAlarms(state.items, state.child.name).catch(() => {});
+    }
+  }, [state, ready]);
+
+  const saveItem = useCallback((item: Item) => {
+    setState((s) => {
+      const exists = s.items.some((i) => i.id === item.id);
+      return { ...s, isSample: false, items: exists ? s.items.map((i) => (i.id === item.id ? item : i)) : [...s.items, { ...item, id: item.id || uid() }] };
+    });
+  }, []);
+
+  const removeItem = useCallback((id: string) => {
+    let removed: Item | undefined;
+    setState((s) => {
+      removed = s.items.find((i) => i.id === id);
+      return { ...s, items: s.items.filter((i) => i.id !== id) };
+    });
+    return removed;
+  }, []);
+
+  const restoreItem = useCallback((item: Item) => setState((s) => ({ ...s, items: [...s.items, item] })), []);
+
+  const toggleDone = useCallback((dateKey: string, itemId: string) => {
+    setState((s) => {
+      const d = s.done[dateKey] ?? [];
+      return { ...s, done: { ...s.done, [dateKey]: d.includes(itemId) ? d.filter((x) => x !== itemId) : [...d, itemId] } };
+    });
+  }, []);
+
+  const setChild = useCallback((child: Child) => setState((s) => ({ ...s, child, isSample: false })), []);
+  const setWishes = useCallback((wishes: Persisted['wishes']) => setState((s) => ({ ...s, wishes })), []);
+  const claimCoupon = useCallback((c: Omit<Coupon, 'id' | 'earnedAt'>) => {
+    setState((s) =>
+      s.coupons.some((x) => x.kind === c.kind && x.period === c.period)
+        ? s
+        : { ...s, coupons: [...s.coupons, { ...c, id: uid(), earnedAt: new Date().toISOString() }] },
+    );
+  }, []);
+  const markCouponUsed = useCallback((id: string) => {
+    setState((s) => ({ ...s, coupons: s.coupons.map((c) => (c.id === id ? { ...c, usedAt: new Date().toISOString() } : c)) }));
+  }, []);
+  const addInvestment = useCallback((inv: Omit<Investment, 'id'>) => {
+    setState((s) => ({ ...s, investments: [...s.investments, { ...inv, id: uid() }] }));
+  }, []);
+  const setSettings = useCallback((settings: Settings) => setState((s) => ({ ...s, settings })), []);
+
+  const value = useMemo<Store>(
+    () => ({ ...state, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings }),
+    [state, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useKids(): Store {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useKids는 KidsProvider 안에서 사용해야 합니다.');
+  return v;
+}
+
+export { uid };

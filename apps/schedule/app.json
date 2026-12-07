@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "우리아이 하루",
+    "slug": "woorizip-schedule",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.woorizip.schedule",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "말로 일정을 등록하려고 마이크를 사용해요.",
+        "NSSpeechRecognitionUsageDescription": "말한 내용을 글자로 바꿔 일정으로 만들려고 음성 인식을 사용해요."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF8F2",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.woorizip.schedule",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "scheme": "woorizip-schedule",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "color": "#111111"
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "말로 일정을 등록하려고 마이크를 사용해요.",
+          "speechRecognitionPermission": "말한 내용을 글자로 바꿔 일정으로 만들려고 음성 인식을 사용해요."
+        }
+      ]
+    ]
+  }
+}
