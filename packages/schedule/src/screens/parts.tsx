@@ -14,10 +14,13 @@ export function EntryRow({
   entry,
   checked,
   onToggle,
+  leading,
 }: {
   entry: Entry;
   checked?: boolean;
   onToggle?: () => void;
+  /** 줄 맨 앞에 붙는 것 (끌기 손잡이) */
+  leading?: React.ReactNode;
 }) {
   const { item, role, time } = entry;
   const s = item.shuttle;
@@ -31,6 +34,7 @@ export function EntryRow({
   const isShuttle = role !== 'main';
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 6 }}>
+      {leading}
       <Text style={{ fontFamily: DISPLAY, fontSize: 19, width: 58, color: isShuttle ? colors.faint : colors.ink }}>{time}</Text>
       <Pressable
         style={({ pressed }) => [{ flex: 1, gap: 2 }, pressed && { opacity: 0.6 }]}

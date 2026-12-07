@@ -74,7 +74,18 @@ const glow = (color: string, r = 24, o = 0.55): ViewStyle =>
     : { shadowColor: color, shadowOpacity: o, shadowRadius: r / 2, shadowOffset: { width: 0, height: 0 }, elevation: 6 }) as ViewStyle;
 
 /** 화면 틀. 위쪽에 보랏빛 오로라가 번지고, 아래는 떠 있는 탭 막대만큼 비워 둡니다. */
-export function Screen({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) {
+export function Screen({
+  children,
+  footer,
+  scrollEnabled = true,
+  stickyHeaderIndices,
+}: {
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  scrollEnabled?: boolean;
+  /** 스크롤해도 위에 붙어 있을 자식 순서 (예: 요일 줄) */
+  stickyHeaderIndices?: number[];
+}) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <LinearGradient
@@ -82,7 +93,7 @@ export function Screen({ children, footer }: { children: React.ReactNode; footer
         colors={[colors.glowTop, colors.bg]}
         style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 360 }}
       />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled} stickyHeaderIndices={stickyHeaderIndices}>
         {children}
       </ScrollView>
       {footer ? (
@@ -344,10 +355,16 @@ export function DateStrip({
   days,
   selected,
   onSelect,
+  registerCell,
+  hoverKey,
 }: {
   days: { key: string; weekday: string; day: string; isToday?: boolean }[];
   selected: string;
   onSelect: (key: string) => void;
+  /** 끌어다 놓기: 각 날짜 칸의 위치를 알려 줍니다 */
+  registerCell?: (key: string, view: unknown) => void;
+  /** 끌고 있는 일정이 올라가 있는 날짜 (테두리로 표시) */
+  hoverKey?: string;
 }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessibilityRole="tablist">
@@ -356,6 +373,7 @@ export function DateStrip({
         return (
           <Pressable
             key={d.key}
+            ref={(v) => registerCell?.(d.key, v)}
             onPress={() => onSelect(d.key)}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
@@ -364,6 +382,7 @@ export function DateStrip({
               { width: 44, minHeight: 70, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 3 },
               on && [{ backgroundColor: colors.primary }, glow(colors.primary, 18, 0.6)],
               pressed && !on && { backgroundColor: colors.surface },
+              hoverKey === d.key && { borderWidth: 2, borderColor: colors.pink, borderStyle: 'dashed', backgroundColor: on ? colors.primary : '#FFE9FA' },
             ]}
           >
             <Text style={{ fontSize: 12, fontWeight: '700', color: on ? '#fff' : colors.muted }}>{d.weekday}</Text>
