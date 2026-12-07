@@ -187,3 +187,30 @@ export function shoppingList(plan: DayPlan[], recipes: Recipe[] = RECIPES): Shop
     (a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) || a.name.localeCompare(b.name, 'ko'),
   );
 }
+
+/** 받침에 맞춰 조사를 고릅니다. josa('아빠', '을', '를') → '아빠를' */
+export function josa(word: string, withBatchim: string, without: string): string {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  if (code < 0 || code > 11171) return `${word}${withBatchim}(${without})`;
+  return word + (code % 28 ? withBatchim : without);
+}
+
+/**
+ * 장보기용 총량. 단위가 같고 숫자로 읽히면 더해서 하나로 보여 주고,
+ * 분수 합은 넉넉하게 0.5 단위로 올립니다 (1/3개 + 1/2개 → 약 1개).
+ * 단위가 섞이거나 "약간"처럼 숫자가 아니면 그대로 나열합니다.
+ */
+export function totalAmount(amounts: string[]): string {
+  const parsed = amounts.map((a) => {
+    const m = a.trim().match(/^(\d+(?:\.\d+)?)(?:\/(\d+))?\s*(\D+)$/);
+    return m ? { n: m[2] ? Number(m[1]) / Number(m[2]) : Number(m[1]), unit: m[3].trim() } : null;
+  });
+  if (parsed.some((p) => !p) && new Set(amounts).size === 1) return amounts[0];
+  if (amounts.length < 2 || parsed.some((p) => !p) || new Set(parsed.map((p) => p!.unit)).size > 1) {
+    return amounts.join(' + ');
+  }
+  const sum = parsed.reduce((s, p) => s + p!.n, 0);
+  const unit = parsed[0]!.unit;
+  if (Number.isInteger(Math.round(sum * 1000) / 1000)) return `${Math.round(sum)}${unit}`;
+  return `약 ${Math.ceil(sum * 2) / 2}${unit}`;
+}

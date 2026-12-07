@@ -32,7 +32,8 @@ export function RecipeScreen({ id }: { id: string }) {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: recipe.title }} />
+      {/* 본문에 큰 제목이 있으니 상단 바는 비워 둡니다. title은 웹 탭 이름용. */}
+      <Stack.Screen options={{ title: recipe.title, headerTitle: '' }} />
       <View style={{ alignItems: 'center', marginTop: 8, marginBottom: 8 }}>
         <Thumb emoji={recipe.emoji} size={88} />
         <Text style={[type.display, { marginTop: 14, textAlign: 'center' }]}>{recipe.title}</Text>

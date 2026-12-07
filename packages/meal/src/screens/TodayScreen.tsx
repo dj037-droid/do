@@ -152,7 +152,9 @@ function MealSection({ meal, icon }: { meal: MealTime; icon: 'sunny' | 'moon' })
 }
 
 export function TodayScreen() {
-  const { members, isSample, favorites, recipeHref } = useMeal();
+  const { members, isSample, favorites, recipeHref, seenSplitIntro, dismissSplitIntro } = useMeal();
+  // 이유식~유아기 가족이 있으면 덜어내기를 처음 한 번 설명합니다.
+  const littleOnes = members.filter((m) => eatsMeals(m) && m.ageMonths !== undefined && m.ageMonths < 36);
   const today = toDateKey(new Date());
   const babies = members.filter((m) => !eatsMeals(m));
   const favRecipes = RECIPES.filter((r) => favorites.includes(r.id));
@@ -179,6 +181,19 @@ export function TodayScreen() {
         <View style={{ marginTop: 12 }}>
           <Notice tone="green" icon="information-circle">
             {babies.map((b) => b.name).join(', ')}은(는) 아직 6개월 전이라 식단에서 뺐어요. 이유식은 보통 6개월 무렵 시작해요.
+          </Notice>
+        </View>
+      ) : null}
+
+      {littleOnes.length && !seenSplitIntro ? (
+        <View style={{ marginTop: 12 }}>
+          <Notice
+            tone="green"
+            icon="leaf"
+            title="덜어내기란?"
+            action={<TextButton label="알겠어요" icon="checkmark" onPress={dismissSplitIntro} />}
+          >
+            간을 하기 전에 {littleOnes.map((m) => m.name).join(', ')} 몫을 먼저 덜어 두는 방법이에요. 한 번 요리로 아기 밥과 어른 밥을 같이 준비해요. 레시피의 초록색 단계에서 알려 드려요.
           </Notice>
         </View>
       ) : null}

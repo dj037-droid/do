@@ -18,6 +18,8 @@ interface Persisted {
   checked: string[];
   favorites: string[];
   isSample: boolean;
+  /** 덜어내기 첫 안내를 닫았는지 */
+  seenSplitIntro?: boolean;
 }
 
 interface MealStore extends Persisted {
@@ -26,6 +28,9 @@ interface MealStore extends Persisted {
   recipeHref: (id: string) => string;
   setMembers: (members: Member[]) => void;
   regeneratePlan: () => void;
+  /** 되돌리기: 이전 식단과 장보기 체크 상태를 그대로 복원 */
+  restorePlan: (plan: DayPlan[], checked: string[]) => void;
+  dismissSplitIntro: () => void;
   swapMeal: (date: string, meal: MealTime) => void;
   setMeal: (date: string, meal: MealTime, recipeId: string) => void;
   toggleChecked: (key: string) => void;
@@ -82,6 +87,12 @@ export function MealProvider({
     setState((s) => ({ ...s, plan: buildWeekPlan(s.members, new Date(), String(Date.now())), checked: [] }));
   }, []);
 
+  const restorePlan = useCallback((plan: DayPlan[], checked: string[]) => {
+    setState((s) => ({ ...s, plan, checked }));
+  }, []);
+
+  const dismissSplitIntro = useCallback(() => setState((s) => ({ ...s, seenSplitIntro: true })), []);
+
   const swapMeal = useCallback((date: string, meal: MealTime) => {
     setState((s) => {
       const day = s.plan.find((d) => d.date === date);
@@ -124,13 +135,15 @@ export function MealProvider({
       recipeHref,
       setMembers,
       regeneratePlan,
+      restorePlan,
+      dismissSplitIntro,
       swapMeal,
       setMeal,
       toggleChecked,
       clearChecked,
       toggleFavorite,
     }),
-    [state, ready, recipeHref, setMembers, regeneratePlan, swapMeal, setMeal, toggleChecked, clearChecked, toggleFavorite],
+    [state, ready, recipeHref, setMembers, regeneratePlan, restorePlan, dismissSplitIntro, swapMeal, setMeal, toggleChecked, clearChecked, toggleFavorite],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

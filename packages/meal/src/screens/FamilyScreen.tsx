@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { Button, Card, Chip, colors, IconButton, Muted, Row, Screen, Title } from '@woorizip/ui';
+import { Button, Card, Chip, colors, IconButton, Muted, Row, Screen, Snackbar, TextButton, Title } from '@woorizip/ui';
 import { ALLERGEN_LABEL } from '../recipes';
-import { ageText, GROUP_LABEL, ageGroup } from '../logic';
+import { ageText, GROUP_LABEL, ageGroup, josa } from '../logic';
 import { useMeal } from '../store';
 import type { Allergen, Member } from '../types';
 
 const ALLERGENS = Object.keys(ALLERGEN_LABEL) as Allergen[];
 
 type AgeUnit = 'adult' | 'months' | 'years';
+
+const MAX_MONTHS = 35;
+const MAX_YEARS = 19;
 
 function unitOf(m: Member): AgeUnit {
   if (m.ageMonths === undefined) return 'adult';
@@ -24,16 +27,21 @@ function MemberEditor({
   onChange: (m: Member) => void;
   onRemove: () => void;
 }) {
-  const unit = unitOf(member);
+  // 단위는 입력하는 동안 고정합니다. (나이 칸에 "12"를 치다가 "1"에서 개월로 바뀌지 않도록)
+  const [unit, setUnitState] = useState<AgeUnit>(() => unitOf(member));
   const ageValue =
     member.ageMonths === undefined ? '' : String(unit === 'months' ? member.ageMonths : Math.floor(member.ageMonths / 12));
   // 입력 중에는 빈 칸도 허용하고, 숫자가 들어오면 반영합니다.
   const [ageInput, setAgeInput] = useState(ageValue);
+  const [hint, setHint] = useState<string | null>(null);
+  const [allergyOpen, setAllergyOpen] = useState(false);
   useEffect(() => setAgeInput(ageValue), [ageValue]);
 
   const setUnit = (u: AgeUnit) => {
+    setUnitState(u);
+    setHint(null);
     if (u === 'adult') onChange({ ...member, ageMonths: undefined });
-    else if (u === 'months') onChange({ ...member, ageMonths: Math.min(member.ageMonths ?? 12, 35) });
+    else if (u === 'months') onChange({ ...member, ageMonths: Math.min(member.ageMonths ?? 12, MAX_MONTHS) });
     else onChange({ ...member, ageMonths: Math.max(member.ageMonths ?? 7 * 12, 36) });
   };
 
@@ -41,8 +49,20 @@ function MemberEditor({
     const digits = text.replace(/[^0-9]/g, '');
     setAgeInput(digits);
     const n = parseInt(digits, 10);
-    if (Number.isNaN(n)) return;
-    onChange({ ...member, ageMonths: unit === 'months' ? Math.min(n, 35) : Math.min(n, 19) * 12 });
+    if (Number.isNaN(n)) return setHint(null);
+    if (unit === 'months') {
+      setHint(n > MAX_MONTHS ? `${MAX_MONTHS}개월까지 입력돼요. 3살부터는 '아이 (나이)'를 골라 주세요.` : null);
+      onChange({ ...member, ageMonths: Math.min(n, MAX_MONTHS) });
+    } else {
+      setHint(
+        n > MAX_YEARS
+          ? `${MAX_YEARS}세까지 입력돼요. 성인이면 '어른'을 골라 주세요.`
+          : n < 3
+            ? "3살 전이면 '아기 (개월)'로 입력하는 게 더 정확해요."
+            : null,
+      );
+      onChange({ ...member, ageMonths: Math.min(n, MAX_YEARS) * 12 });
+    }
   };
 
   const toggleAllergy = (a: Allergen) =>
@@ -51,6 +71,9 @@ function MemberEditor({
       allergies: member.allergies.includes(a) ? member.allergies.filter((x) => x !== a) : [...member.allergies, a],
     });
 
+  const unitWord = unit === 'months' ? '개월' : '세';
+  const shownAllergens = allergyOpen ? ALLERGENS : ALLERGENS.filter((a) => member.allergies.includes(a));
+
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -58,10 +81,11 @@ function MemberEditor({
           value={member.name}
           onChangeText={(name) => onChange({ ...member, name })}
           placeholder="이름 또는 호칭"
+          placeholderTextColor="#8A7A6D"
           accessibilityLabel="이름"
           style={{ fontSize: 18, fontWeight: '700', color: colors.text, flex: 1, minWidth: 0, paddingVertical: 6 }}
         />
-        <IconButton name="trash-outline" label={`${member.name} 삭제`} onPress={onRemove} />
+        <IconButton name="trash-outline" label={`${member.name || '이 가족'} 삭제`} onPress={onRemove} />
       </View>
       <Muted style={{ marginTop: 4 }}>
         {unit === 'adult' ? '어른' : `${ageText(member)} · ${GROUP_LABEL[ageGroup(member)]}`}
@@ -77,59 +101,119 @@ function MemberEditor({
               value={ageInput}
               onChangeText={setAge}
               keyboardType="number-pad"
+              maxLength={2}
+              accessibilityLabel={`${member.name || '가족'} 나이 (${unitWord})`}
               style={{
                 borderWidth: 1,
-                borderColor: colors.line,
+                borderColor: hint ? colors.warn : colors.line,
                 borderRadius: 8,
                 width: 56,
+                minHeight: 40,
                 paddingVertical: 6,
                 paddingHorizontal: 8,
                 textAlign: 'center',
+                fontSize: 15,
                 color: colors.text,
               }}
             />
-            <Text style={{ color: colors.text }}>{unit === 'months' ? '개월' : '세'}</Text>
+            <Text style={{ color: colors.text }}>{unitWord}</Text>
           </View>
         ) : null}
       </Row>
+      {hint ? (
+        <Text accessibilityLiveRegion="polite" style={{ color: colors.warn, fontSize: 13, lineHeight: 18, marginTop: 8 }}>
+          {hint}
+        </Text>
+      ) : null}
 
-      <Text style={{ marginTop: 14, marginBottom: 8, fontWeight: '600', color: colors.text }}>알레르기</Text>
-      <Row>
-        {ALLERGENS.map((a) => (
-          <Chip
-            key={a}
-            label={ALLERGEN_LABEL[a]}
-            tone="warn"
-            selected={member.allergies.includes(a)}
-            onPress={() => toggleAllergy(a)}
-          />
-        ))}
-      </Row>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+        <Text style={{ fontWeight: '600', color: colors.text }}>
+          알레르기{' '}
+          {!allergyOpen && member.allergies.length === 0 ? <Text style={{ color: colors.muted, fontWeight: '400' }}>없음</Text> : null}
+        </Text>
+        <TextButton
+          label={allergyOpen ? '접기' : member.allergies.length ? '고치기' : '추가'}
+          icon={allergyOpen ? 'chevron-up' : 'add'}
+          onPress={() => setAllergyOpen((o) => !o)}
+        />
+      </View>
+      {shownAllergens.length ? (
+        <Row style={{ marginTop: 2 }}>
+          {shownAllergens.map((a) => (
+            <Chip
+              key={a}
+              label={ALLERGEN_LABEL[a]}
+              tone="warn"
+              selected={member.allergies.includes(a)}
+              onPress={() => toggleAllergy(a)}
+            />
+          ))}
+        </Row>
+      ) : null}
     </Card>
   );
 }
 
+const same = (a: Member[], b: Member[]) => JSON.stringify(a) === JSON.stringify(b);
+
 export function FamilyScreen() {
   const { members, setMembers } = useMeal();
   const [draft, setDraft] = useState<Member[]>(members);
-  const [saved, setSaved] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+  const [removed, setRemoved] = useState<{ member: Member; index: number } | null>(null);
 
   useEffect(() => setDraft(members), [members]);
 
   const update = (next: Member[]) => {
     setDraft(next);
-    setSaved(false);
+    setJustSaved(false);
   };
 
+  const named = draft.filter((m) => m.name.trim());
+  const dirty = !same(named, members);
+  const canSave = dirty && named.length > 0;
+  const saveLabel = named.length === 0 ? '가족을 한 명 이상 넣어 주세요' : dirty ? '저장하고 식단 다시 만들기' : justSaved ? '저장했어요' : '모두 저장됨';
+
   return (
-    <Screen>
+    <Screen
+      footer={
+        <>
+          {removed ? (
+            <Snackbar
+              message={`${josa(removed.member.name.trim() || '가족', '을', '를')} 뺐어요`}
+              actionLabel="되돌리기"
+              onAction={() => {
+                const next = [...draft];
+                next.splice(Math.min(removed.index, next.length), 0, removed.member);
+                update(next);
+                setRemoved(null);
+              }}
+              onTimeout={() => setRemoved(null)}
+            />
+          ) : null}
+          <Button
+            label={saveLabel}
+            icon={!dirty && justSaved ? 'checkmark-circle' : undefined}
+            disabled={!canSave}
+            onPress={() => {
+              setMembers(named);
+              setJustSaved(true);
+              setRemoved(null);
+            }}
+          />
+        </>
+      }
+    >
       <Title sub="나이와 알레르기에 맞춰 메뉴를 추천해요">우리 가족</Title>
       {draft.map((m, i) => (
         <MemberEditor
           key={m.id}
           member={m}
           onChange={(nm) => update(draft.map((x, j) => (j === i ? nm : x)))}
-          onRemove={() => update(draft.filter((_, j) => j !== i))}
+          onRemove={() => {
+            setRemoved({ member: m, index: i });
+            update(draft.filter((_, j) => j !== i));
+          }}
         />
       ))}
       <Button
@@ -139,15 +223,6 @@ export function FamilyScreen() {
         onPress={() =>
           update([...draft, { id: `m${Date.now()}`, name: `가족 ${draft.length + 1}`, ageMonths: 7 * 12, allergies: [] }])
         }
-      />
-      <Button
-        label={saved ? '저장했어요' : '저장하고 식단 다시 만들기'}
-        icon={saved ? 'checkmark-circle' : undefined}
-        onPress={() => {
-          setMembers(draft.filter((m) => m.name.trim()));
-          setSaved(true);
-        }}
-        style={{ marginTop: 12 }}
       />
     </Screen>
   );

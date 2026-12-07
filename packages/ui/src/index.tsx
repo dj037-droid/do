@@ -173,7 +173,18 @@ export function WebGlobalStyle() {
   return null;
 }
 
-export function Screen({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
+/**
+ * 화면 틀. footer는 스크롤과 상관없이 아래에 고정됩니다 (저장 버튼, 되돌리기 알림).
+ */
+export function Screen({
+  children,
+  scroll = true,
+  footer,
+}: {
+  children: React.ReactNode;
+  scroll?: boolean;
+  footer?: React.ReactNode;
+}) {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       {scroll ? (
@@ -183,7 +194,62 @@ export function Screen({ children, scroll = true }: { children: React.ReactNode;
       ) : (
         <View style={[styles.screenContent, { flex: 1 }]}>{children}</View>
       )}
+      {footer ? (
+        <View style={styles.footer}>
+          <View style={styles.footerInner}>{footer}</View>
+        </View>
+      ) : null}
     </SafeAreaView>
+  );
+}
+
+/**
+ * 되돌릴 수 있는 작업 뒤에 잠깐 뜨는 알림. 확인 창 대신 "일단 하고, 되돌릴 수 있게" 합니다.
+ * - 나타날 때 200ms ease-out으로 8px 올라오며 선명해집니다 (동작 줄이기면 즉시 표시).
+ * - duration이 지나면 onTimeout으로 스스로 사라집니다.
+ */
+export function Snackbar({
+  message,
+  actionLabel,
+  onAction,
+  onTimeout,
+  duration = 6000,
+}: {
+  message: string;
+  actionLabel: string;
+  onAction: () => void;
+  onTimeout: () => void;
+  duration?: number;
+}) {
+  const reduced = useReducedMotion();
+  const enter = useRef(new Animated.Value(0)).current;
+  const timeoutRef = useRef(onTimeout);
+  timeoutRef.current = onTimeout;
+
+  useEffect(() => {
+    enter.setValue(reduced ? 1 : 0);
+    if (!reduced) Animated.timing(enter, { toValue: 1, duration: 200, easing: easeOut, useNativeDriver: !isWeb }).start();
+    const t = setTimeout(() => timeoutRef.current(), duration);
+    return () => clearTimeout(t);
+  }, [message, duration, reduced, enter]);
+
+  return (
+    <Animated.View
+      accessibilityLiveRegion="polite"
+      style={[
+        styles.snackbar,
+        { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] },
+      ]}
+    >
+      <Text style={{ flex: 1, color: '#fff', fontSize: 14, lineHeight: 20 }}>{message}</Text>
+      <Pressable
+        onPress={onAction}
+        accessibilityRole="button"
+        style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }, pressed && { opacity: 0.6 }]}
+      >
+        <Text style={{ color: '#FFB08A', fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -347,22 +413,31 @@ export function Button({
   variant = 'solid',
   icon,
   style,
+  disabled = false,
 }: {
   label: string;
   onPress: () => void;
   variant?: 'solid' | 'outline';
   icon?: IconName;
   style?: StyleProp<ViewStyle>;
+  disabled?: boolean;
 }) {
   const solid = variant === 'solid';
-  const fg = solid ? '#fff' : colors.primary;
+  // 비활성: 배경을 옅게 바꾸되 글자 대비(4.5:1)는 유지합니다.
+  const fg = disabled ? colors.muted : solid ? '#fff' : colors.primary;
   return (
     <PressableScale
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       style={[
         styles.button,
-        solid ? { backgroundColor: colors.primary } : { borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.card },
+        disabled
+          ? { backgroundColor: '#F3E9DF' }
+          : solid
+            ? { backgroundColor: colors.primary }
+            : { borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.card },
         style,
       ]}
     >
@@ -397,11 +472,13 @@ export function Notice({
   tone = 'warn',
   icon,
   title,
+  action,
 }: {
   children: React.ReactNode;
   tone?: 'warn' | 'green';
   icon?: IconName;
   title?: string;
+  action?: React.ReactNode;
 }) {
   const bg = tone === 'warn' ? colors.warnSoft : colors.greenSoft;
   const fg = tone === 'warn' ? colors.warn : colors.green;
@@ -411,6 +488,7 @@ export function Notice({
       <View style={{ flex: 1 }}>
         {title ? <Text style={{ color: fg, fontWeight: '700', fontSize: 14, marginBottom: 2 }}>{title}</Text> : null}
         <Text style={{ color: fg, fontSize: 14, lineHeight: 20 }}>{children}</Text>
+        {action ? <View style={{ flexDirection: 'row', marginTop: 4, marginLeft: -4 }}>{action}</View> : null}
       </View>
     </View>
   );
@@ -460,5 +538,22 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   buttonText: { fontSize: 16, fontWeight: '700' },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.bg },
+  footerInner: { maxWidth: 640, width: '100%', alignSelf: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12, gap: 10 },
+  snackbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.text,
+    borderRadius: radius.md,
+    paddingLeft: 16,
+    paddingRight: 8,
+    minHeight: 52,
+    shadowColor: '#2B2118',
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
   notice: { flexDirection: 'row', gap: 10, borderRadius: radius.md, padding: 14, marginBottom: space.md },
 });
