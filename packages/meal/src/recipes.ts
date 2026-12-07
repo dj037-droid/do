@@ -1,4 +1,6 @@
 import { MORE_RECIPES } from './recipes-more';
+import { BREAKFAST_RECIPES } from './recipes-breakfast';
+import { DINNER_RECIPES } from './recipes-dinner';
 import type { Allergen, Recipe } from './types';
 
 export const ALLERGEN_LABEL: Record<Allergen, string> = {
@@ -196,7 +198,8 @@ const BASE_RECIPES: Recipe[] = [
       babyFromMonths: 9,
       note: '된장을 풀기 전에 두부·애호박·감자를 덜어 으깨 주세요. 두부(대두)를 처음 먹는다면 소량부터 시작하세요.',
     },
-    allergens: ['soy'],
+    allergens: ['soy', 'fish'],
+    adaptable: [{ allergen: 'fish', how: '멸치 육수 대신 다시마 육수' }],
     ingredients: [
       { name: '두부', amount: '1/2모', category: '기타' },
       { name: '애호박', amount: '1/3개', category: '채소' },
@@ -334,7 +337,8 @@ const BASE_RECIPES: Recipe[] = [
     meals: ['breakfast'],
     minutes: 5,
     groups: ['toddler', 'child', 'teen', 'adult'],
-    allergens: ['milk'],
+    allergens: ['milk', 'wheat'],
+    adaptable: [{ allergen: 'wheat', how: '그래놀라 대신 볶은 쌀 시리얼이나 과일 더 올리기' }],
     ingredients: [
       { name: '플레인 그릭요거트', amount: '400g', category: '달걀·유제품' },
       { name: '블루베리', amount: '1컵', category: '과일' },
@@ -502,6 +506,6 @@ const BASE_RECIPES: Recipe[] = [
 ];
 
 /** 전체 메뉴: 기본 + 추가 메뉴 */
-export const RECIPES: Recipe[] = [...BASE_RECIPES, ...MORE_RECIPES];
+export const RECIPES: Recipe[] = [...BASE_RECIPES, ...MORE_RECIPES, ...BREAKFAST_RECIPES, ...DINNER_RECIPES];
 
 export const recipeById = (id: string) => RECIPES.find((r) => r.id === id);

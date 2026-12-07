@@ -25,7 +25,7 @@ interface Persisted {
   planVersion?: number;
 }
 
-const PLAN_VERSION = 2;
+const PLAN_VERSION = 3;
 
 interface MealStore extends Persisted {
   ready: boolean;
