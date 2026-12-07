@@ -11,7 +11,7 @@ export function ShoppingScreen() {
 
   return (
     <Screen>
-      <Title sub={`이번 주 식단 기준 · ${done}/${items.length}개 담음`}>장보기 목록 🛒</Title>
+      <Title sub={`이번 주 식단 기준 · ${done}/${items.length}개 담음`}>장보기 목록</Title>
       {CATEGORY_ORDER.map((cat) => {
         const list = items.filter((i) => i.category === cat);
         if (!list.length) return null;
@@ -25,7 +25,7 @@ export function ShoppingScreen() {
                   <Pressable
                     key={item.key}
                     onPress={() => toggleChecked(item.key)}
-                    style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 12 }}
+                    style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 8, gap: 12 }, pressed && { opacity: 0.6 }]}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: on }}
                   >
@@ -35,7 +35,7 @@ export function ShoppingScreen() {
                         height: 22,
                         borderRadius: 6,
                         borderWidth: 2,
-                        borderColor: on ? colors.green : colors.line,
+                        borderColor: on ? colors.green : '#CDBFB2',
                         backgroundColor: on ? colors.green : 'transparent',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -64,7 +64,7 @@ export function ShoppingScreen() {
           </View>
         );
       })}
-      {done > 0 ? <Button label="체크 모두 해제" variant="outline" onPress={clearChecked} style={{ marginTop: 8 }} /> : null}
+      {done > 0 ? <Button label="체크 모두 해제" icon="close-circle-outline" variant="outline" onPress={clearChecked} style={{ marginTop: 8 }} /> : null}
     </Screen>
   );
 }

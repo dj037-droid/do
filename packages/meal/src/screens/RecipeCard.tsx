@@ -1,38 +1,47 @@
 import { router } from 'expo-router';
 import React from 'react';
 import { Text, View } from 'react-native';
-import { Card, Chip, colors, Muted, Row } from '@woorizip/ui';
+import { Card, colors, Icon, Muted, Thumb, type } from '@woorizip/ui';
 import { ALLERGEN_LABEL } from '../recipes';
 import { serveKind } from '../logic';
 import { useMeal } from '../store';
 import type { Recipe } from '../types';
 
-export function RecipeCard({ recipe, compact }: { recipe: Recipe; compact?: boolean }) {
+export const visibleTags = (r: Recipe) => r.tags.filter((t) => !t.endsWith('분'));
+
+export function RecipeCard({ recipe }: { recipe: Recipe }) {
   const { members, recipeHref, favorites } = useMeal();
   const hasSplit = members.some((m) => serveKind(recipe, m) === 'split');
   const fav = favorites.includes(recipe.id);
+  const allergens = recipe.allergens.map((a) => ALLERGEN_LABEL[a]).join(' · ');
 
   return (
-    <Card onPress={() => router.push(recipeHref(recipe.id) as never)} style={compact && { padding: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Text style={{ fontSize: compact ? 28 : 36 }}>{recipe.emoji}</Text>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>
-            {recipe.title} {fav ? '❤️' : ''}
-          </Text>
-          <Muted style={{ marginTop: 2 }}>
-            ⏱ {recipe.minutes}분 · {recipe.tags.filter((t) => !t.endsWith('분')).slice(0, 2).join(' · ')}
+    <Card
+      onPress={() => router.push(recipeHref(recipe.id) as never)}
+      accessibilityLabel={`${recipe.title}, ${recipe.minutes}분`}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Thumb emoji={recipe.emoji} />
+        <View style={{ flex: 1, gap: 3 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={type.label} numberOfLines={1}>
+              {recipe.title}
+            </Text>
+            {fav ? <Icon name="heart" size={14} color={colors.primary} /> : null}
+          </View>
+          <Muted>
+            {recipe.minutes}분 · {visibleTags(recipe).slice(0, 2).join(' · ')}
           </Muted>
+          {hasSplit ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+              <Icon name="leaf" size={13} color={colors.green} />
+              <Text style={{ fontSize: 13, color: colors.green, fontWeight: '600' }}>아기 몫 덜어내기 가능</Text>
+            </View>
+          ) : null}
+          {allergens ? <Muted numberOfLines={1}>알레르기 {allergens}</Muted> : null}
         </View>
+        <Icon name="chevron-forward" size={18} color={colors.line} />
       </View>
-      {!compact && (hasSplit || recipe.allergens.length > 0) ? (
-        <Row style={{ marginTop: 10 }}>
-          {hasSplit ? <Chip label="👶 아기 몫 덜어내기" tone="green" /> : null}
-          {recipe.allergens.slice(0, 3).map((a) => (
-            <Chip key={a} label={ALLERGEN_LABEL[a]} tone="warn" />
-          ))}
-        </Row>
-      ) : null}
     </Card>
   );
 }

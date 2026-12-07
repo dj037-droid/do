@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
-import { Button, Card, Chip, colors, Muted, Row, Screen, Title } from '@woorizip/ui';
+import { Text, TextInput, View } from 'react-native';
+import { Button, Card, Chip, colors, IconButton, Muted, Row, Screen, Title } from '@woorizip/ui';
 import { ALLERGEN_LABEL } from '../recipes';
 import { ageText, GROUP_LABEL, ageGroup } from '../logic';
 import { useMeal } from '../store';
@@ -53,17 +53,16 @@ function MemberEditor({
 
   return (
     <Card>
-      <Row style={{ justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <TextInput
           value={member.name}
           onChangeText={(name) => onChange({ ...member, name })}
           placeholder="이름 또는 호칭"
-          style={{ fontSize: 17, fontWeight: '700', color: colors.text, flex: 1, paddingVertical: 4 }}
+          accessibilityLabel="이름"
+          style={{ fontSize: 18, fontWeight: '700', color: colors.text, flex: 1, minWidth: 0, paddingVertical: 6 }}
         />
-        <Pressable onPress={onRemove} hitSlop={8}>
-          <Text style={{ color: colors.muted }}>삭제</Text>
-        </Pressable>
-      </Row>
+        <IconButton name="trash-outline" label={`${member.name} 삭제`} onPress={onRemove} />
+      </View>
       <Muted style={{ marginTop: 4 }}>
         {unit === 'adult' ? '어른' : `${ageText(member)} · ${GROUP_LABEL[ageGroup(member)]}`}
       </Muted>
@@ -124,7 +123,7 @@ export function FamilyScreen() {
 
   return (
     <Screen>
-      <Title sub="나이와 알레르기에 맞춰 메뉴를 추천해요">우리 가족 👨‍👩‍👧‍👦</Title>
+      <Title sub="나이와 알레르기에 맞춰 메뉴를 추천해요">우리 가족</Title>
       {draft.map((m, i) => (
         <MemberEditor
           key={m.id}
@@ -134,14 +133,16 @@ export function FamilyScreen() {
         />
       ))}
       <Button
-        label="+ 가족 추가"
+        label="가족 추가"
+        icon="person-add-outline"
         variant="outline"
         onPress={() =>
           update([...draft, { id: `m${Date.now()}`, name: `가족 ${draft.length + 1}`, ageMonths: 7 * 12, allergies: [] }])
         }
       />
       <Button
-        label={saved ? '저장했어요 ✓' : '저장하고 식단 다시 만들기'}
+        label={saved ? '저장했어요' : '저장하고 식단 다시 만들기'}
+        icon={saved ? 'checkmark-circle' : undefined}
         onPress={() => {
           setMembers(draft.filter((m) => m.name.trim()));
           setSaved(true);

@@ -1,10 +1,11 @@
 import { Stack } from 'expo-router';
 import React from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Chip, colors, Muted, Notice, Row, Screen, SectionTitle } from '@woorizip/ui';
+import { Button, Card, Chip, colors, Divider, Muted, Notice, Screen, SectionTitle, Thumb, type } from '@woorizip/ui';
 import { ALLERGEN_LABEL, recipeById } from '../recipes';
 import { ageText, serveKind, type ServeKind } from '../logic';
 import { useMeal } from '../store';
+import { visibleTags } from './RecipeCard';
 
 const KIND_LABEL: Record<ServeKind, { text: string; tone: 'primary' | 'green' | 'warn' }> = {
   direct: { text: '그대로 OK', tone: 'primary' },
@@ -31,65 +32,80 @@ export function RecipeScreen({ id }: { id: string }) {
   return (
     <Screen>
       <Stack.Screen options={{ title: recipe.title }} />
-      <View style={{ alignItems: 'center', marginBottom: 16 }}>
-        <Text style={{ fontSize: 64 }}>{recipe.emoji}</Text>
-        <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text, marginTop: 4 }}>{recipe.title}</Text>
-        <Muted style={{ marginTop: 4 }}>
-          ⏱ {recipe.minutes}분 · {recipe.tags.filter((t) => !t.endsWith('분')).join(' · ')}
+      <View style={{ alignItems: 'center', marginTop: 8, marginBottom: 8 }}>
+        <Thumb emoji={recipe.emoji} size={88} />
+        <Text style={[type.display, { marginTop: 14, textAlign: 'center' }]}>{recipe.title}</Text>
+        <Muted style={{ marginTop: 6 }}>
+          {recipe.minutes}분 · {visibleTags(recipe).join(' · ')}
         </Muted>
       </View>
 
       {allergic.length ? (
-        <Notice>⚠️ {allergic.map((m) => m.name).join(', ')}의 알레르기 재료가 들어 있어요.</Notice>
+        <Notice icon="warning" title="알레르기 주의">
+          {allergic.map((m) => m.name).join(', ')}의 알레르기 재료가 들어 있어요.
+        </Notice>
       ) : null}
 
-      <SectionTitle>우리 가족은?</SectionTitle>
-      <Card>
-        {members.map((m) => {
+      <SectionTitle icon="people-outline">우리 가족은?</SectionTitle>
+      <Card style={{ paddingVertical: 6 }}>
+        {members.map((m, i) => {
           const k = KIND_LABEL[serveKind(recipe, m)];
           return (
-            <Row key={m.id} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-              <Text style={{ color: colors.text, fontSize: 15 }}>
-                {m.name} <Muted>({ageText(m)})</Muted>
-              </Text>
-              <Chip label={k.text} tone={k.tone} />
-            </Row>
+            <React.Fragment key={m.id}>
+              {i > 0 ? <Divider /> : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }}>
+                <Text style={type.body}>
+                  {m.name} <Muted>{ageText(m)}</Muted>
+                </Text>
+                <Chip label={k.text} tone={k.tone} />
+              </View>
+            </React.Fragment>
           );
         })}
       </Card>
 
-      {recipe.allergens.length ? (
-        <>
-          <SectionTitle>알레르기 유발 재료</SectionTitle>
-          <Row>
-            {recipe.allergens.map((a) => (
-              <Chip key={a} label={ALLERGEN_LABEL[a]} tone="warn" />
-            ))}
-          </Row>
-        </>
-      ) : null}
-
-      <SectionTitle>재료 (4인 기준)</SectionTitle>
-      <Card>
-        {recipe.ingredients.map((ing) => (
-          <Row key={ing.name} style={{ justifyContent: 'space-between', paddingVertical: 5 }}>
-            <Text style={{ color: colors.text, fontSize: 15 }}>{ing.name}</Text>
-            <Muted>{ing.amount}</Muted>
-          </Row>
+      <SectionTitle icon="basket-outline">재료 · 4인 기준</SectionTitle>
+      <Card style={{ paddingVertical: 6 }}>
+        {recipe.ingredients.map((ing, i) => (
+          <React.Fragment key={ing.name}>
+            {i > 0 ? <Divider /> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+              <Text style={type.body}>{ing.name}</Text>
+              <Text style={[type.body, { color: colors.muted }]}>{ing.amount}</Text>
+            </View>
+          </React.Fragment>
         ))}
       </Card>
+      {recipe.allergens.length ? (
+        <Muted style={{ marginTop: -4, marginBottom: 4 }}>
+          알레르기 유발 재료: {recipe.allergens.map((a) => ALLERGEN_LABEL[a]).join(', ')}
+        </Muted>
+      ) : null}
 
-      <SectionTitle>만드는 법</SectionTitle>
+      <SectionTitle icon="flame-outline">만드는 법</SectionTitle>
       {recipe.steps.map((step, i) => (
         <React.Fragment key={i}>
-          <Card style={{ flexDirection: 'row', gap: 12 }}>
-            <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 16 }}>{i + 1}</Text>
-            <Text style={{ flex: 1, color: colors.text, fontSize: 15, lineHeight: 22 }}>{step}</Text>
-          </Card>
+          <View style={{ flexDirection: 'row', gap: 14, marginBottom: 16 }}>
+            <View
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 14,
+                backgroundColor: colors.primary,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{i + 1}</Text>
+            </View>
+            <Text style={[type.body, { flex: 1, paddingTop: 3 }]}>{step}</Text>
+          </View>
           {split && split.afterStep === i ? (
-            <Notice tone="green">
-              👶 여기서 덜어내기{split.babyFromMonths ? ` (생후 ${split.babyFromMonths}개월 이후)` : ''}
-              {'\n'}
+            <Notice
+              tone="green"
+              icon="leaf"
+              title={`여기서 아기 몫 덜어내기${split.babyFromMonths ? ` · 생후 ${split.babyFromMonths}개월부터` : ''}`}
+            >
               {split.note}
             </Notice>
           ) : null}
@@ -97,13 +113,14 @@ export function RecipeScreen({ id }: { id: string }) {
       ))}
 
       <Button
-        label={fav ? '❤️ 즐겨찾기 해제' : '🤍 즐겨찾기'}
+        label={fav ? '즐겨찾기에 저장됨' : '즐겨찾기에 저장'}
+        icon={fav ? 'heart' : 'heart-outline'}
         variant={fav ? 'outline' : 'solid'}
         onPress={() => toggleFavorite(recipe.id)}
         style={{ marginTop: 8 }}
       />
-      <Muted style={{ marginTop: 16, lineHeight: 18 }}>
-        이 레시피는 일반적인 가정식 정보이며 의료·영양 상담을 대신하지 않아요. 아기에게 새로운 재료를 줄 때는 소량부터 시작하고, 알레르기나 질환이 있다면 소아과 전문의와 상담하세요.
+      <Muted style={{ marginTop: 20 }}>
+        일반적인 가정식 정보이며 의료·영양 상담을 대신하지 않아요. 아기에게 새 재료를 줄 때는 소량부터 시작하고, 알레르기나 질환이 있다면 소아청소년과 전문의와 상담하세요.
       </Muted>
     </Screen>
   );
