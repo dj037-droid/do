@@ -181,7 +181,7 @@ export function StickerScreen() {
                     <Text style={{ fontSize: 28 }}>{KIND_EMOJI[it.kind]}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: DISPLAY, fontSize: 22, lineHeight: 28, color: '#fff' }}>{it.title}</Text>
+                    <Text style={{ fontFamily: DISPLAY, fontSize: 22, lineHeight: 28, color: on ? '#fff' : colors.text }}>{it.title}</Text>
                     <Text style={[type.caption, on && { color: '#fff' }]}>{it.start}</Text>
                   </View>
                   {on ? <Text style={{ fontSize: 30 }}>⭐</Text> : <Pill>눌러요</Pill>}
@@ -207,14 +207,14 @@ export function StickerScreen() {
                     borderRadius: 20,
                     borderWidth: 2,
                     borderColor: star ? colors.gold : k === today ? colors.primary : colors.line,
-                    backgroundColor: star ? 'rgba(255,201,60,0.18)' : colors.surface,
+                    backgroundColor: star ? '#FFF4D1' : colors.surface,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
                   <Text style={{ fontSize: 20 }}>{star ? '⭐' : ''}</Text>
                 </View>
-                <Text style={[type.caption, k === today && { color: '#fff', fontWeight: '800' }]}>{WEEKDAY[fromDateKey(k).getDay()]}</Text>
+                <Text style={[type.caption, k === today && { color: colors.primary, fontWeight: '800' }]}>{WEEKDAY[fromDateKey(k).getDay()]}</Text>
               </View>
             );
           })}
@@ -262,7 +262,7 @@ export function StickerScreen() {
             return (
               <View
                 key={w}
-                style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, backgroundColor: got ? 'rgba(255,201,60,0.15)' : colors.card, borderWidth: 1, borderColor: got ? colors.gold : colors.line }}
+                style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, backgroundColor: got ? '#FFF4D1' : colors.card, borderWidth: 1, borderColor: got ? colors.gold : colors.line }}
               >
                 <Text style={{ fontSize: 22, opacity: got ? 1 : 0.3 }}>🏅</Text>
                 <Text style={type.caption}>{i + 1}주</Text>
@@ -293,7 +293,7 @@ export function StickerScreen() {
         <SectionTitle>나의 주식 통장</SectionTitle>
         <Card style={{ alignItems: 'center', gap: 4, paddingVertical: 22 }}>
           <Text style={{ fontSize: 68, lineHeight: 80 }}>{tree.emoji}</Text>
-          <Text style={{ fontFamily: DISPLAY, fontSize: 24, color: '#fff' }}>{tree.name}</Text>
+          <Text style={{ fontFamily: DISPLAY, fontSize: 24, color: colors.text }}>{tree.name}</Text>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
             <Pill>모은 돈 {won(total)}</Pill>
             <Pill>투자 {investments.length}번</Pill>

@@ -26,11 +26,11 @@ export { PressableScale, useReducedMotion, type IconName };
  * - 예전 화면 코드가 그대로 돌도록 lime(선택·완료 바탕), ink(글자), card(면) 이름을 유지합니다.
  */
 export const colors = {
-  bg: '#0F0C29',
-  glowTop: '#33249A',
-  card: '#1C1844',
-  surface: '#262158',
-  line: '#332D6B',
+  bg: '#F4F1FF',
+  glowTop: '#DDD5FF',
+  card: '#FFFFFF',
+  surface: '#EFEBFF',
+  line: '#E0DAFB',
   primary: '#6D5BFF',
   primarySoft: '#2E2870',
   lime: '#6D5BFF',
@@ -38,11 +38,11 @@ export const colors = {
   cyan: '#3FE0FF',
   gold: '#FFC93C',
   mint: '#3DFFB5',
-  ink: '#FFFFFF',
-  text: '#FFFFFF',
-  muted: '#B9B4E6',
-  faint: '#8F89C9',
-  warn: '#FF8A8A',
+  ink: '#1E1650',
+  text: '#1E1650',
+  muted: '#575089',
+  faint: '#6E67A3',
+  warn: '#C2263B',
 };
 
 /** 굵고 각진 제목 글꼴 (검은고딕). 웹은 불러오기 전에도 굵은 고딕으로 보이게 이어 둡니다. */
@@ -123,7 +123,7 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
 const GLOWS = {
   violet: ['#7B4DFF', '#C04BEA'],
   blue: ['#3B5BFF', '#27B4F5'],
-  night: ['#2A2470', '#4A2B8F'],
+  night: ['#E6E0FF', '#F8DDF6'],
 } as const;
 
 /** 보라→분홍 / 파랑→하늘 그라데이션 판. 칭찬·소원·다음 셔틀처럼 눈에 띄어야 하는 곳에만 씁니다. */
@@ -276,20 +276,21 @@ export function Button({
 }: {
   label: string;
   onPress: () => void;
-  variant?: 'solid' | 'outline' | 'light';
+  variant?: 'solid' | 'outline' | 'light' | 'ghost';
   icon?: IconName;
   style?: StyleProp<ViewStyle>;
   disabled?: boolean;
 }) {
-  const fg = disabled ? colors.faint : variant === 'light' ? '#4B39E0' : '#fff';
-  const bg = disabled ? colors.surface : variant === 'solid' ? colors.primary : variant === 'light' ? '#fff' : colors.surface;
+  const fg = disabled ? colors.faint : variant === 'light' ? '#4B39E0' : variant === 'outline' ? colors.text : '#fff';
+  const bg =
+    disabled ? colors.surface : variant === 'solid' ? colors.primary : variant === 'light' ? '#fff' : variant === 'ghost' ? 'rgba(255,255,255,0.14)' : colors.card;
   return (
     <PressableScale
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      style={[styles.button, { backgroundColor: bg }, variant === 'outline' && { borderWidth: 1, borderColor: colors.line }, style]}
+      style={[styles.button, { backgroundColor: bg }, variant === 'outline' && { borderWidth: 1, borderColor: colors.line }, variant === 'ghost' && { borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' }, style]}
     >
       {icon ? <Icon name={icon} size={18} color={fg} /> : null}
       <Text style={{ fontSize: 16, fontWeight: '800', color: fg }}>{label}</Text>
@@ -366,7 +367,7 @@ export function DateStrip({
             ]}
           >
             <Text style={{ fontSize: 12, fontWeight: '700', color: on ? '#fff' : colors.muted }}>{d.weekday}</Text>
-            <Text style={{ fontFamily: DISPLAY, fontSize: 21, lineHeight: 26, color: '#fff' }}>{d.day}</Text>
+            <Text style={{ fontFamily: DISPLAY, fontSize: 21, lineHeight: 26, color: on ? '#fff' : colors.text }}>{d.day}</Text>
             <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: d.isToday ? (on ? '#fff' : colors.pink) : 'transparent' }} />
           </Pressable>
         );
@@ -438,7 +439,7 @@ export function Celebration({
   }, [visible, reduced, v]);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <LinearGradient colors={['#2B1C8F', '#120C3A', '#07051A']} style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', padding: 28 }]}>
+      <LinearGradient colors={['#8A6BFF', '#6A4DF2', '#4B2FCF']} style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', padding: 28 }]}>
         <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" style={{ position: 'absolute', top: 48, right: 20, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="close" size={28} color="#fff" />
         </Pressable>
@@ -448,9 +449,9 @@ export function Celebration({
         <Text accessibilityLiveRegion="assertive" style={{ fontFamily: DISPLAY, fontSize: 30, lineHeight: 38, color: '#fff', textAlign: 'center', marginTop: 36 }}>
           {title}
         </Text>
-        {body ? <Text style={[type.body, { color: colors.muted, textAlign: 'center', marginTop: 10, maxWidth: 320 }]}>{body}</Text> : null}
+        {body ? <Text style={[type.body, { color: '#fff', textAlign: 'center', marginTop: 10, maxWidth: 320 }]}>{body}</Text> : null}
         <View style={{ marginTop: 40, width: '100%', maxWidth: 420 }}>
-          <Button label={actionLabel} onPress={onClose} />
+          <Button label={actionLabel} variant="light" onPress={onClose} />
         </View>
       </LinearGradient>
     </Modal>
@@ -459,7 +460,18 @@ export function Celebration({
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 120, maxWidth: 640, width: '100%', alignSelf: 'center' },
-  card: { backgroundColor: colors.card, borderRadius: 18, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: colors.line },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: colors.line,
+    shadowColor: '#4B39E0',
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
   chip: { paddingHorizontal: 14, minHeight: 38, borderRadius: 999, borderWidth: 1, justifyContent: 'center' },
   button: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 18 },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 96 },
@@ -468,9 +480,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
+    backgroundColor: colors.text,
     borderRadius: 16,
     paddingLeft: 16,
     paddingRight: 8,

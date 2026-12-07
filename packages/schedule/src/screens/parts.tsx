@@ -39,7 +39,7 @@ export function EntryRow({
         accessibilityLabel={`${time} ${title} 자세히`}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          {isShuttle ? <Icon name="bus-outline" size={15} color={colors.cyan} /> : null}
+          {isShuttle ? <Icon name="bus-outline" size={15} color={colors.primary} /> : null}
           <Text style={[type.label, isShuttle && { fontWeight: '500', color: colors.muted }]}>{title}</Text>
           {!isShuttle ? <Badge label={KIND_LABEL[item.kind]} tone={item.kind === 'study' ? 'green' : 'neutral'} /> : null}
         </View>
@@ -66,7 +66,7 @@ export function EntryRow({
             justifyContent: 'center',
           }}
         >
-          {checked ? <Icon name="checkmark" size={20} color={colors.ink} /> : null}
+          {checked ? <Icon name="checkmark" size={20} color="#fff" /> : null}
         </Pressable>
       ) : (
         <View style={{ width: 36 }} />
@@ -229,18 +229,18 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
             value={title}
             onChangeText={setTitle}
             accessibilityLabel="일정 이름"
-            style={{ fontFamily: DISPLAY, fontSize: 30, lineHeight: 36, color: colors.ink, paddingVertical: 2 }}
+            style={{ fontFamily: DISPLAY, fontSize: 30, lineHeight: 36, color: '#fff', paddingVertical: 2 }}
           />
-          <Text style={type.label}>
+          <Text style={[type.label, { color: "#fff" }]}>
             {d.days.length ? `매주 ${daysLabel(d.days)}` : d.date ? dateLabel(d.date) : ''} · {timeLabel(d.start)}
             {d.end ? ` ~ ${timeLabel(d.end)}` : ''}
           </Text>
-          {d.place ? <Text style={type.body}>장소 · {d.place}</Text> : null}
+          {d.place ? <Text style={[type.body, { color: "#fff" }]}>장소 · {d.place}</Text> : null}
           {d.shuttle && (d.shuttle.pickupTime || d.shuttle.dropTime || d.shuttle.bus) ? (
             <View style={{ gap: 2 }}>
-              {d.shuttle.pickupTime ? <Text style={type.body}>🚌 승차 {d.shuttle.pickupTime} {d.shuttle.pickupPlace ?? ''}</Text> : null}
-              {d.shuttle.dropTime ? <Text style={type.body}>🚌 하차 {d.shuttle.dropTime} {d.shuttle.dropPlace ?? ''}</Text> : null}
-              {d.shuttle.bus ? <Text style={type.body}>차량 · {d.shuttle.bus}</Text> : null}
+              {d.shuttle.pickupTime ? <Text style={[type.body, { color: "#fff" }]}>🚌 승차 {d.shuttle.pickupTime} {d.shuttle.pickupPlace ?? ''}</Text> : null}
+              {d.shuttle.dropTime ? <Text style={[type.body, { color: "#fff" }]}>🚌 하차 {d.shuttle.dropTime} {d.shuttle.dropPlace ?? ''}</Text> : null}
+              {d.shuttle.bus ? <Text style={[type.body, { color: "#fff" }]}>차량 · {d.shuttle.bus}</Text> : null}
             </View>
           ) : null}
           <Text style={[type.caption, { marginTop: 4, color: '#fff' }]}>알림</Text>
@@ -256,7 +256,7 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
           ))}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
             <Button label="저장" icon="checkmark" variant="light" onPress={save} style={{ flex: 1 }} />
-            <Button label="다시" variant="outline" onPress={() => setResult(null)} style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.14)', borderColor: 'rgba(255,255,255,0.35)' }} />
+            <Button label="다시" variant="ghost" onPress={() => setResult(null)} style={{ flex: 1 }} />
           </View>
           <Muted style={{ color: '#fff' }}>저장한 뒤에도 일정을 눌러 자세히 고칠 수 있어요.</Muted>
         </Wash>

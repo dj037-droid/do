@@ -19,7 +19,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.bg },
-        tabBarActiveTintColor: '#fff',
+        tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.faint,
         tabBarStyle: {
           position: 'absolute',
@@ -33,10 +33,10 @@ export default function TabsLayout() {
           borderTopWidth: 0,
           borderWidth: 1,
           borderColor: colors.line,
-          backgroundColor: 'rgba(28,24,68,0.97)',
+          backgroundColor: 'rgba(255,255,255,0.97)',
           elevation: 8,
-          shadowColor: '#000',
-          shadowOpacity: 0.4,
+          shadowColor: '#4B39E0',
+          shadowOpacity: 0.12,
           shadowRadius: 16,
           shadowOffset: { width: 0, height: 6 },
         },

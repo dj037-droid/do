@@ -14,9 +14,9 @@ function useWebTheme() {
     el.textContent = `
       html, body { background: ${colors.bg}; }
       ::selection { background: ${colors.primary}; color: #fff; }
-      * { caret-color: #fff; -webkit-tap-highlight-color: transparent; }
+      * { caret-color: ${colors.primary}; -webkit-tap-highlight-color: transparent; }
       :focus { outline: none; }
-      :focus-visible { outline: 2px solid ${colors.cyan}; outline-offset: 2px; border-radius: 14px; }
+      :focus-visible { outline: 2px solid ${colors.primary}; outline-offset: 2px; border-radius: 14px; }
     `;
     document.head.appendChild(el);
     return () => el.remove();
@@ -29,12 +29,12 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
   return (
     <KidsProvider>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          headerTintColor: '#fff',
+          headerTintColor: colors.text,
           headerStyle: { backgroundColor: colors.bg },
-          headerTitleStyle: { color: '#fff', fontFamily: KIDS_DISPLAY },
+          headerTitleStyle: { color: colors.text, fontFamily: KIDS_DISPLAY },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.bg },
           headerBackTitle: '뒤로',
