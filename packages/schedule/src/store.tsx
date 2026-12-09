@@ -17,13 +17,15 @@ export interface Coupon {
   usedAt?: string;
 }
 
-/** 투자 기록 (실제 거래는 부모님 계좌에서. 앱은 기록장입니다) */
+/** 투자해 보기 기록. 앱은 거래하지 않고 기록만 합니다 (실제로 샀다면 real) */
 export interface Investment {
   id: string;
   date: string;
   company: string;
   amount: number;
   why?: string;
+  /** 부모님과 실제로 샀어요 (아니면 연습 기록) */
+  real?: boolean;
 }
 
 export interface Settings {
@@ -80,7 +82,7 @@ const DEFAULTS: Persisted = {
     goals: { weekGoal: 5, monthGoal: 4 },
     allowance: 10000,
     speak: true,
-    pay: { perStar: 500, perMedal: 2000, monthBonus: 10000, investPct: 50 },
+    pay: { perStar: 500, perMedal: 2000, monthBonus: 10000, savePct: 40, investPct: 20 },
   },
   caregivers: SAMPLE_CAREGIVERS,
   duty: SAMPLE_DUTY,
@@ -106,7 +108,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       .then((raw) => {
         if (!raw) return;
         const saved = JSON.parse(raw) as Partial<Persisted>;
-        setState({ ...DEFAULTS, ...saved, settings: { ...DEFAULTS.settings, ...saved.settings } });
+        setState({ ...DEFAULTS, ...saved, settings: { ...DEFAULTS.settings, ...saved.settings, pay: { ...DEFAULTS.settings.pay, ...saved.settings?.pay } } });
       })
       .catch(() => {})
       .finally(() => setReady(true));

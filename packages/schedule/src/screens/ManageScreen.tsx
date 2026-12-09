@@ -553,16 +553,22 @@ export function ManageScreen() {
           onPick={(monthBonus) => setPay({ monthBonus })}
         />
         <MoneyChips
-          label="📈 월급 중 주식에 넣는 비율"
+          label="🐷 월급 중 모으기(저금)"
+          value={settings.pay.savePct}
+          options={[30, 40, 50, 60]}
+          unit="%"
+          onPick={(savePct) => setPay({ savePct, investPct: Math.min(settings.pay.investPct, 100 - savePct) })}
+        />
+        <MoneyChips
+          label="🌱 월급 중 투자해 보기"
           value={settings.pay.investPct}
-          options={[30, 50, 70, 100]}
+          options={[0, 10, 20, 30].filter((n) => n <= 100 - settings.pay.savePct)}
           unit="%"
           onPick={(investPct) => setPay({ investPct })}
         />
         <Muted>
-          매달 1일이 월급날이에요. 실제 돈과 주식은 부모님이 자녀 명의 증권
-          계좌에서 아이와 함께 사 주세요. 미성년 자녀는 10년 동안 2천만 원까지
-          증여세 없이 받을 수 있어요(2026년 기준, 자세한 건 국세청 확인).
+          나머지 {100 - settings.pay.savePct - settings.pay.investPct}%는 🍭 쓰기예요. 매달 1일이 월급날이고, 실제 돈은 부모님이 주세요.
+          ‘투자해 보기’는 좋아하는 회사를 골라 이유를 적는 연습이에요. 실제로 주식을 사는 것은 선택이고, 원금보다 줄어들 수 있어요.
         </Muted>
       </Card>
 

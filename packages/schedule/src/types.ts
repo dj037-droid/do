@@ -73,7 +73,9 @@ export interface PayRule {
   perMedal: number;
   /** 한 달 트로피 보너스 */
   monthBonus: number;
-  /** 월급 중 주식에 넣는 비율 (%) */
+  /** 월급 중 모으기(저금) 비율 (%) */
+  savePct: number;
+  /** 월급 중 투자해 보기 비율 (%). 나머지는 쓰기 */
   investPct: number;
 }
 
@@ -82,6 +84,7 @@ export interface Payday {
   month: string; // 'YYYY-MM' (일한 달)
   total: number;
   invest: number;
+  save?: number;
   paidAt: string;
   invested?: boolean;
 }
