@@ -44,7 +44,7 @@
  {
   "id": "pork-soy-bulgogi",
   "title": "돼지고기 간장불고기",
-  "emoji": "🥓",
+  "emoji": "🥩",
   "minutes": 30,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#E9F6EC",
@@ -127,7 +127,7 @@
  {
   "id": "banana-oatmeal",
   "title": "바나나 오트밀",
-  "emoji": "🍌",
+  "emoji": "🥣",
   "minutes": 10,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFF4D6",
@@ -201,7 +201,7 @@
  {
   "id": "bean-sprout-egg-soup",
   "title": "콩나물 달걀국",
-  "emoji": "🥬",
+  "emoji": "🍲",
   "minutes": 15,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#E9F6EC",
@@ -321,7 +321,7 @@
  {
   "id": "corn-egg-scramble",
   "title": "옥수수 달걀 스크램블",
-  "emoji": "🌽",
+  "emoji": "🍳",
   "minutes": 10,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#F3EFEA",
@@ -480,7 +480,7 @@
  {
   "id": "spinach-doenjang-soup",
   "title": "시금치 두부 된장국",
-  "emoji": "🥬",
+  "emoji": "🍲",
   "minutes": 15,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFF4D6",
@@ -673,7 +673,7 @@
  {
   "id": "veg-egg-roll",
   "title": "채소 달걀말이",
-  "emoji": "🥚",
+  "emoji": "🍳",
   "minutes": 15,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFEDE6",
@@ -878,7 +878,7 @@
  {
   "id": "beef-broccoli",
   "title": "소고기 브로콜리 볶음",
-  "emoji": "🥦",
+  "emoji": "🥘",
   "minutes": 20,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#E9F6EC",
@@ -1131,7 +1131,7 @@
  {
   "id": "braised-tofu",
   "title": "두부조림과 콩나물무침",
-  "emoji": "🫘",
+  "emoji": "🥘",
   "minutes": 25,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#F3EFEA",
@@ -1174,7 +1174,7 @@
  {
   "id": "cabbage-doenjang-soup",
   "title": "배추 된장국과 두부구이",
-  "emoji": "🥬",
+  "emoji": "🍲",
   "minutes": 25,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FDEBD3",
@@ -1213,7 +1213,7 @@
  {
   "id": "chicken-cream-stew",
   "title": "닭고기 크림 스튜",
-  "emoji": "🥘",
+  "emoji": "🍲",
   "minutes": 35,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#F3EFEA",
@@ -1254,7 +1254,7 @@
  {
   "id": "chicken-gomtang",
   "title": "닭곰탕",
-  "emoji": "🍗",
+  "emoji": "🍲",
   "minutes": 60,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFF4D6",
@@ -1616,7 +1616,7 @@
  {
   "id": "doenjang-stew",
   "title": "순한 된장찌개",
-  "emoji": "🫕",
+  "emoji": "🍲",
   "minutes": 25,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#F3EFEA",
@@ -1700,7 +1700,7 @@
  {
   "id": "gondre-rice",
   "title": "곤드레밥",
-  "emoji": "🌿",
+  "emoji": "🍚",
   "minutes": 40,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#E9F6EC",
@@ -1777,7 +1777,7 @@
  {
   "id": "hamburg-steak",
   "title": "함박스테이크",
-  "emoji": "🍔",
+  "emoji": "🥩",
   "minutes": 35,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FDEBD3",
@@ -2030,7 +2030,7 @@
  {
   "id": "mild-chicken-stew",
   "title": "순한 간장 닭볶음탕",
-  "emoji": "🍗",
+  "emoji": "🥘",
   "minutes": 45,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FDEBD3",
@@ -2111,7 +2111,7 @@
  {
   "id": "mushroom-egg-porridge",
   "title": "버섯 달걀죽",
-  "emoji": "🍄",
+  "emoji": "🥣",
   "minutes": 25,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#E9F6EC",
@@ -2149,7 +2149,7 @@
  {
   "id": "omurice",
   "title": "채소 오므라이스",
-  "emoji": "🍛",
+  "emoji": "🍳",
   "minutes": 25,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FDEBD3",
@@ -2188,7 +2188,7 @@
  {
   "id": "pollock-soup",
   "title": "북엇국",
-  "emoji": "🐟",
+  "emoji": "🍲",
   "minutes": 20,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#F3EFEA",
@@ -2231,7 +2231,7 @@
  {
   "id": "pollock-stew",
   "title": "순한 동태탕",
-  "emoji": "🐟",
+  "emoji": "🍲",
   "minutes": 30,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFEDE6",
@@ -2273,7 +2273,7 @@
  {
   "id": "pork-cabbage-stirfry",
   "title": "돼지고기 양배추 볶음",
-  "emoji": "🥬",
+  "emoji": "🥘",
   "minutes": 20,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFEDE6",
@@ -2314,7 +2314,7 @@
  {
   "id": "pork-ginger",
   "title": "돼지고기 생강구이",
-  "emoji": "🫚",
+  "emoji": "🥩",
   "minutes": 20,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FDEBD3",
@@ -2396,7 +2396,7 @@
  {
   "id": "potato-cheese-jeon",
   "title": "감자 치즈전",
-  "emoji": "🧀",
+  "emoji": "🥞",
   "minutes": 20,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#F3EFEA",
@@ -2433,7 +2433,7 @@
  {
   "id": "potato-soup",
   "title": "감자 수프와 빵",
-  "emoji": "🥔",
+  "emoji": "🥣",
   "minutes": 25,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FDEBD3",
@@ -2473,7 +2473,7 @@
  {
   "id": "pumpkin-chicken-risotto",
   "title": "단호박 닭고기 리소토",
-  "emoji": "🎃",
+  "emoji": "🍚",
   "minutes": 30,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFF4D6",
@@ -2511,7 +2511,7 @@
  {
   "id": "pumpkin-porridge",
   "title": "단호박죽",
-  "emoji": "🎃",
+  "emoji": "🥣",
   "minutes": 25,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFEDE6",
@@ -2585,7 +2585,7 @@
  {
   "id": "salmon-potato",
   "title": "연어 스테이크와 감자구이",
-  "emoji": "🍣",
+  "emoji": "🐟",
   "minutes": 25,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#F3EFEA",
@@ -2624,7 +2624,7 @@
  {
   "id": "salmon-veg-bowl",
   "title": "연어 채소 덮밥",
-  "emoji": "🍣",
+  "emoji": "🍚",
   "minutes": 20,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FDEBD3",
@@ -2708,7 +2708,7 @@
  {
   "id": "samgyetang",
   "title": "영계 삼계탕",
-  "emoji": "🐔",
+  "emoji": "🍲",
   "minutes": 70,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFEDE6",
@@ -2750,7 +2750,7 @@
  {
   "id": "seaweed-soup",
   "title": "소고기 미역국",
-  "emoji": "🥘",
+  "emoji": "🍲",
   "minutes": 30,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFF4D6",
@@ -2792,7 +2792,7 @@
  {
   "id": "shrimp-fried-rice",
   "title": "새우 볶음밥",
-  "emoji": "🍤",
+  "emoji": "🦐",
   "minutes": 20,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFF4D6",
@@ -2914,7 +2914,7 @@
  {
   "id": "soy-dakgalbi",
   "title": "간장 닭갈비",
-  "emoji": "🍗",
+  "emoji": "🥘",
   "minutes": 30,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FDEBD3",
@@ -2996,7 +2996,7 @@
  {
   "id": "sweet-potato-milk-soup",
   "title": "고구마 우유 수프",
-  "emoji": "🍠",
+  "emoji": "🥣",
   "minutes": 20,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FDEBD3",
@@ -3033,7 +3033,7 @@
  {
   "id": "sweet-potato-yogurt-salad",
   "title": "고구마 요거트 샐러드",
-  "emoji": "🍠",
+  "emoji": "🥗",
   "minutes": 20,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#E9F6EC",
@@ -3071,7 +3071,7 @@
  {
   "id": "tofu-mushroom-hotpot",
   "title": "두부 버섯 전골",
-  "emoji": "🍄",
+  "emoji": "🍲",
   "minutes": 30,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFF4D6",
@@ -3111,7 +3111,7 @@
  {
   "id": "tofu-patties",
   "title": "두부 동그랑땡",
-  "emoji": "🟡",
+  "emoji": "🧆",
   "minutes": 30,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFF4D6",
@@ -3151,7 +3151,7 @@
  {
   "id": "tomato-meatballs",
   "title": "토마토 미트볼",
-  "emoji": "🍅",
+  "emoji": "🧆",
   "minutes": 40,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#F3EFEA",
@@ -3192,7 +3192,7 @@
  {
   "id": "tteokgalbi",
   "title": "떡갈비",
-  "emoji": "🍢",
+  "emoji": "🥩",
   "minutes": 35,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FFF4D6",
@@ -3274,7 +3274,7 @@
  {
   "id": "zucchini-jeon",
   "title": "애호박전",
-  "emoji": "🥒",
+  "emoji": "🥞",
   "minutes": 20,
   "hook": "이유식 따로 안 만들어요",
   "tint": "#FDEBD3",
@@ -3348,7 +3348,7 @@
  {
   "id": "berry-smoothie-egg",
   "title": "딸기 바나나 스무디와 삶은 달걀",
-  "emoji": "🍓",
+  "emoji": "🥤",
   "minutes": 10,
   "hook": "10분이면 끝",
   "tint": "#FFF4D6",
@@ -3522,7 +3522,7 @@
  {
   "id": "granola-milk-apple",
   "title": "그래놀라 우유와 사과",
-  "emoji": "🥛",
+  "emoji": "🥣",
   "minutes": 5,
   "hook": "5분이면 끝",
   "tint": "#FFEDE6",
@@ -3555,7 +3555,7 @@
  {
   "id": "greek-yogurt-bowl",
   "title": "그릭요거트 과일볼",
-  "emoji": "🥛",
+  "emoji": "🥣",
   "minutes": 5,
   "hook": "5분이면 끝",
   "tint": "#E9F6EC",
@@ -3660,7 +3660,7 @@
  {
   "id": "shrimp-broccoli",
   "title": "새우 브로콜리 볶음",
-  "emoji": "🍤",
+  "emoji": "🦐",
   "minutes": 15,
   "hook": "아이랑 같이 먹는 저녁",
   "tint": "#FFF4D6",
@@ -3802,7 +3802,7 @@
  {
   "id": "corn-soup",
   "title": "옥수수 크림수프",
-  "emoji": "🌽",
+  "emoji": "🥣",
   "minutes": 20,
   "hook": "아이랑 같이 먹는 아침",
   "tint": "#FFEDE6",
@@ -3872,7 +3872,7 @@
  {
   "id": "fish-cutlet",
   "title": "생선가스",
-  "emoji": "🐠",
+  "emoji": "🐟",
   "minutes": 30,
   "hook": "생선 싫어하는 아이도",
   "tint": "#FDEBD3",
@@ -3950,7 +3950,7 @@
  {
   "id": "mussel-soup",
   "title": "홍합탕",
-  "emoji": "🦪",
+  "emoji": "🍲",
   "minutes": 20,
   "hook": "아이랑 같이 먹는 저녁",
   "tint": "#FFEDE6",
@@ -3984,7 +3984,7 @@
  {
   "id": "pork-cutlet",
   "title": "돈가스와 양배추 샐러드",
-  "emoji": "🍛",
+  "emoji": "🥩",
   "minutes": 35,
   "hook": "아이랑 같이 먹는 저녁",
   "tint": "#F3EFEA",
@@ -4061,7 +4061,7 @@
  {
   "id": "sweet-sour-pork",
   "title": "탕수육",
-  "emoji": "🍖",
+  "emoji": "🥩",
   "minutes": 40,
   "hook": "아이랑 같이 먹는 저녁",
   "tint": "#FFEDE6",
@@ -4136,7 +4136,7 @@
  {
   "id": "tteokguk",
   "title": "소고기 떡국",
-  "emoji": "🥢",
+  "emoji": "🍲",
   "minutes": 25,
   "hook": "아이랑 같이 먹는 아침",
   "tint": "#FFF4D6",

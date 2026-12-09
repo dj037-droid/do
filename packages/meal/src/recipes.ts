@@ -122,7 +122,7 @@ const BASE_RECIPES: Recipe[] = [
   {
     id: 'banana-oatmeal',
     title: '바나나 오트밀',
-    emoji: '🍌',
+    emoji: '🥣',
     meals: ['breakfast'],
     minutes: 10,
     groups: ['toddler', 'child', 'teen', 'adult'],
@@ -188,7 +188,7 @@ const BASE_RECIPES: Recipe[] = [
   {
     id: 'doenjang-stew',
     title: '순한 된장찌개',
-    emoji: '🫕',
+    emoji: '🍲',
     meals: ['dinner'],
     minutes: 25,
     groups: ['toddler', 'child', 'teen', 'adult'],
@@ -333,7 +333,7 @@ const BASE_RECIPES: Recipe[] = [
   {
     id: 'greek-yogurt-bowl',
     title: '그릭요거트 과일볼',
-    emoji: '🥛',
+    emoji: '🥣',
     meals: ['breakfast'],
     minutes: 5,
     groups: ['toddler', 'child', 'teen', 'adult'],
@@ -414,7 +414,7 @@ const BASE_RECIPES: Recipe[] = [
   {
     id: 'seaweed-soup',
     title: '소고기 미역국',
-    emoji: '🥘',
+    emoji: '🍲',
     meals: ['breakfast', 'dinner'],
     minutes: 30,
     groups: ['toddler', 'child', 'teen', 'adult'],
@@ -474,7 +474,7 @@ const BASE_RECIPES: Recipe[] = [
   {
     id: 'salmon-potato',
     title: '연어 스테이크와 감자구이',
-    emoji: '🍣',
+    emoji: '🐟',
     meals: ['dinner'],
     minutes: 25,
     groups: ['toddler', 'child', 'teen', 'adult'],
