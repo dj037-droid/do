@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Avatar, Card, colors, DISPLAY, Divider, Glow, Icon, Muted, Pill, Screen, SectionTitle, Snackbar, type } from '../ui';
+import { dayText } from '../share';
+import { Avatar, Button, Card, colors, DISPLAY, Divider, Glow, Icon, Muted, Pill, PressableScale, Screen, SectionTitle, Snackbar, type } from '../ui';
 import { useKids } from '../store';
 import { dateLabel, entriesOn, leftLabel, nextShuttle, toDateKey, WEEKDAY } from '../time';
 import { dayComplete, itemsToCheck, monthBadges, monthKey, weekDays, weekKey } from '../rewards';
 import { describe } from '../parse';
 import type { Item } from '../types';
-import { EntryRow, VoicePanel } from './parts';
+import { EntryRow, SharePreview, VoicePanel } from './parts';
 
 /** 30초마다 화면 시계를 갱신 (다음 셔틀 남은 시간) */
 function useNow() {
@@ -20,7 +21,7 @@ function useNow() {
 }
 
 export function TodayScreen() {
-  const { child, items, done, toggleDone, removeItem, isSample, settings } = useKids();
+  const { child, items, done, toggleDone, removeItem, isSample, settings, duty, caregivers } = useKids();
   const now = useNow();
   const today = toDateKey(now);
   const entries = entriesOn(items, today);
@@ -31,6 +32,7 @@ export function TodayScreen() {
   const weekStars = weekDays(weekKey(today)).filter((k) => dayComplete(items, done, k)).length;
   const badges = monthBadges(items, done, monthKey(today), settings.goals);
   const [saved, setSaved] = useState<Item | null>(null);
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
   const status = complete ? '오늘 다 했어! ⭐' : left ? `할 일 ${left}개 남았어` : '오늘은 쉬는 날';
 
   return (
@@ -105,6 +107,22 @@ export function TodayScreen() {
         </Glow>
       ) : null}
 
+      {/* 엄마 아빠가 없는 날: 아이 혼자 보는 화면 */}
+      <PressableScale
+        onPress={() => router.push('/solo' as never)}
+        accessibilityRole="link"
+        accessibilityLabel="혼자서도 척척 모드 열기"
+        scaleTo={0.98}
+        style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 16 }}
+      >
+        <Text style={{ fontSize: 34 }}>🦸</Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={type.label}>혼자서도 척척</Text>
+          <Text style={type.caption}>엄마 아빠가 없는 날에도 지금 할 일과 챙길 것을 크게 보고 혼자 하나씩 해요</Text>
+        </View>
+        <Icon name="chevron-forward" size={18} color={colors.muted} />
+      </PressableScale>
+
       <SectionTitle>말로 등록하기</SectionTitle>
       <VoicePanel onSaved={setSaved} />
 
@@ -114,14 +132,18 @@ export function TodayScreen() {
           {entries.map((e, i) => (
             <React.Fragment key={e.key}>
               {i > 0 ? <Divider /> : null}
-              <EntryRow entry={e} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(today, e.item.id)} />
+              <EntryRow entry={e} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(today, e.item.id)} dateKey={today} />
             </React.Fragment>
           ))}
         </Card>
       ) : (
         <Muted>오늘은 정해진 일정이 없어요. 위에서 말로 추가해 보세요.</Muted>
       )}
-      <Muted style={{ marginTop: 4 }}>동그라미를 누르면 완료 체크. 아이는 ‘칭찬’ 탭에서 큰 버튼으로 체크할 수 있어요.</Muted>
+      <Muted style={{ marginTop: 4 }}>동그라미를 누르면 완료 체크. 노란 이름표를 누르면 배웅·마중 담당을 바꿀 수 있어요.</Muted>
+      {entries.length ? (
+        <Button label="오늘 일정 가족에게 보내기" icon="share-social" variant="outline" onPress={() => setShareMsg(dayText(items, duty, caregivers, child, today))} style={{ marginTop: 12 }} />
+      ) : null}
+      <SharePreview text={shareMsg} title="오늘 일정 보내기" onClose={() => setShareMsg(null)} />
     </Screen>
   );
 }

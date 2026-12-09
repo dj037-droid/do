@@ -1,5 +1,5 @@
 import { addDays, fromDateKey, occursOn, toDateKey } from './time';
-import type { Item } from './types';
+import type { Item, PayRule } from './types';
 
 /**
  * 칭찬 스티커 규칙
@@ -73,4 +73,50 @@ export function treeStage(count: number): { emoji: string; name: string; next: n
   if (count >= 3) return { emoji: '🌿', name: '쑥쑥 새싹', next: 6 };
   if (count >= 1) return { emoji: '🌱', name: '작은 새싹', next: 3 };
   return { emoji: '🫘', name: '씨앗', next: 1 };
+}
+
+/** 그 달의 날짜들 */
+export function daysOfMonth(mk: string): string[] {
+  const [y, m] = mk.split('-').map(Number);
+  const n = new Date(y, m, 0).getDate();
+  return Array.from({ length: n }, (_, i) => `${mk}-${String(i + 1).padStart(2, '0')}`);
+}
+
+export interface PayLine {
+  label: string;
+  count: number;
+  unit: number;
+  amount: number;
+}
+
+export interface Payslip {
+  month: string;
+  stars: number;
+  medals: number;
+  trophy: boolean;
+  lines: PayLine[];
+  total: number;
+  invest: number;
+  keep: number;
+}
+
+/** 칭찬 월급 명세서: 별·메달·트로피를 돈으로 바꾸고, 정한 비율만큼 주식에 넣습니다. */
+export function payslip(items: Item[], done: DoneMap, mk: string, goals: Goals, pay: PayRule): Payslip {
+  const stars = daysOfMonth(mk).filter((k) => dayComplete(items, done, k)).length;
+  const medals = monthBadges(items, done, mk, goals);
+  const trophy = medals >= goals.monthGoal;
+  const lines: PayLine[] = [
+    { label: '⭐ 다 한 날', count: stars, unit: pay.perStar, amount: stars * pay.perStar },
+    { label: '🏅 주간 메달', count: medals, unit: pay.perMedal, amount: medals * pay.perMedal },
+    { label: '🏆 한 달 보너스', count: trophy ? 1 : 0, unit: pay.monthBonus, amount: trophy ? pay.monthBonus : 0 },
+  ];
+  const total = lines.reduce((s, l) => s + l.amount, 0);
+  const invest = Math.round((total * pay.investPct) / 100 / 100) * 100;
+  return { month: mk, stars, medals, trophy, lines, total, invest, keep: total - invest };
+}
+
+/** 'YYYY-MM' 의 지난달 */
+export function prevMonth(mk: string): string {
+  const [y, m] = mk.split('-').map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
 }

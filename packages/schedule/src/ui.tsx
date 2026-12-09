@@ -404,8 +404,8 @@ export function Snackbar({
   duration = 6000,
 }: {
   message: string;
-  actionLabel: string;
-  onAction: () => void;
+  actionLabel?: string;
+  onAction?: () => void;
   onTimeout: () => void;
   duration?: number;
 }) {
@@ -425,9 +425,11 @@ export function Snackbar({
       style={[styles.snackbar, { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}
     >
       <Text style={{ flex: 1, color: '#fff', fontSize: 14, lineHeight: 20 }}>{message}</Text>
-      <Pressable onPress={onAction} accessibilityRole="button" style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }, pressed && { opacity: 0.6 }]}>
-        <Text style={{ color: colors.gold, fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
-      </Pressable>
+      {actionLabel && onAction ? (
+        <Pressable onPress={onAction} accessibilityRole="button" style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }, pressed && { opacity: 0.6 }]}>
+          <Text style={{ color: colors.gold, fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
+        </Pressable>
+      ) : null}
     </Animated.View>
   );
 }

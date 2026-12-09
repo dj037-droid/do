@@ -29,6 +29,8 @@ export interface Item {
   /** 학습: 과목·내용 (예: 한글 쓰기 15분) */
   memo?: string;
   shuttle?: Shuttle;
+  /** 챙길 것 (예: 도복, 물병) */
+  bring?: string[];
   /** 몇 분 전에 알릴지 (0 = 정각) */
   remindMins: number;
   alarm: boolean;
@@ -47,4 +49,39 @@ export interface Entry {
   item: Item;
   time: string; // 'HH:MM'
   role: 'main' | 'pickup' | 'drop';
+}
+
+/** 아이를 함께 돌보는 사람 (엄마, 아빠, 할머니, 이모님…) */
+export interface Caregiver {
+  id: string;
+  name: string;
+  emoji: string;
+  phone?: string;
+}
+
+/**
+ * 셔틀 배웅·마중 담당. 키는 `${itemId}:${role}:w${요일}` (매주) 또는 `${itemId}:${role}:${dateKey}` (그날만).
+ * 값은 Caregiver id.
+ */
+export type DutyMap = Record<string, string>;
+
+/** 칭찬 월급 규칙 */
+export interface PayRule {
+  /** 별(다 한 날) 하나에 */
+  perStar: number;
+  /** 주간 메달 하나에 */
+  perMedal: number;
+  /** 한 달 트로피 보너스 */
+  monthBonus: number;
+  /** 월급 중 주식에 넣는 비율 (%) */
+  investPct: number;
+}
+
+/** 받은 월급 */
+export interface Payday {
+  month: string; // 'YYYY-MM' (일한 달)
+  total: number;
+  invest: number;
+  paidAt: string;
+  invested?: boolean;
 }

@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { syncAlarms } from './notify';
-import { SAMPLE_CHILD, SAMPLE_ITEMS, SAMPLE_WISHES } from './sample';
-import type { Child, Item } from './types';
+import { SAMPLE_CAREGIVERS, SAMPLE_CHILD, SAMPLE_DUTY, SAMPLE_ITEMS, SAMPLE_WISHES, sampleDone } from './sample';
+import type { Caregiver, Child, DutyMap, Item, Payday, PayRule } from './types';
 import type { DoneMap, Goals } from './rewards';
 
 const STORAGE_KEY = 'woorizip.kids.v1';
@@ -32,6 +32,8 @@ export interface Settings {
   speak: boolean;
   /** 학원 찾기에 쓰는 동네 (예: 마포구 망원동) */
   area?: string;
+  /** 칭찬 월급 규칙 */
+  pay: PayRule;
 }
 
 interface Persisted {
@@ -42,6 +44,9 @@ interface Persisted {
   coupons: Coupon[];
   investments: Investment[];
   settings: Settings;
+  caregivers: Caregiver[];
+  duty: DutyMap;
+  paydays: Payday[];
   isSample: boolean;
 }
 
@@ -57,20 +62,38 @@ interface Store extends Persisted {
   markCouponUsed: (id: string) => void;
   addInvestment: (inv: Omit<Investment, 'id'>) => void;
   setSettings: (s: Settings) => void;
+  setCaregivers: (c: Caregiver[]) => void;
+  /** 담당 정하기. who가 없으면 그 칸을 비웁니다 */
+  setDuty: (key: string, who?: string) => void;
+  receivePay: (p: Omit<Payday, 'paidAt'>) => void;
+  markPaydayInvested: (month: string) => void;
 }
 
 const DEFAULTS: Persisted = {
   child: SAMPLE_CHILD,
   items: SAMPLE_ITEMS,
-  done: {},
+  done: sampleDone(SAMPLE_ITEMS),
   wishes: SAMPLE_WISHES,
   coupons: [],
   investments: [],
-  settings: { goals: { weekGoal: 5, monthGoal: 4 }, allowance: 10000, speak: true },
+  settings: {
+    goals: { weekGoal: 5, monthGoal: 4 },
+    allowance: 10000,
+    speak: true,
+    pay: { perStar: 500, perMedal: 2000, monthBonus: 10000, investPct: 50 },
+  },
+  caregivers: SAMPLE_CAREGIVERS,
+  duty: SAMPLE_DUTY,
+  paydays: [],
   isSample: true,
 };
 
 const Ctx = createContext<Store | null>(null);
+
+/** 샘플에서 우리 아이 것으로 바꾸는 순간, 샘플로 보여 주던 지난 기록은 지웁니다. */
+function leaveSample(s: Persisted): Persisted {
+  return s.isSample ? { ...s, isSample: false, done: {}, coupons: [], investments: [], paydays: [] } : s;
+}
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 export function KidsProvider({ children }: { children: React.ReactNode }) {
@@ -80,7 +103,11 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => raw && setState({ ...DEFAULTS, ...(JSON.parse(raw) as Persisted) }))
+      .then((raw) => {
+        if (!raw) return;
+        const saved = JSON.parse(raw) as Partial<Persisted>;
+        setState({ ...DEFAULTS, ...saved, settings: { ...DEFAULTS.settings, ...saved.settings } });
+      })
       .catch(() => {})
       .finally(() => setReady(true));
   }, []);
@@ -99,7 +126,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
   const saveItem = useCallback((item: Item) => {
     setState((s) => {
       const exists = s.items.some((i) => i.id === item.id);
-      return { ...s, isSample: false, items: exists ? s.items.map((i) => (i.id === item.id ? item : i)) : [...s.items, { ...item, id: item.id || uid() }] };
+      return { ...leaveSample(s), items: exists ? s.items.map((i) => (i.id === item.id ? item : i)) : [...s.items, { ...item, id: item.id || uid() }] };
     });
   }, []);
 
@@ -121,7 +148,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const setChild = useCallback((child: Child) => setState((s) => ({ ...s, child, isSample: false })), []);
+  const setChild = useCallback((child: Child) => setState((s) => ({ ...leaveSample(s), child })), []);
   const setWishes = useCallback((wishes: Persisted['wishes']) => setState((s) => ({ ...s, wishes })), []);
   const claimCoupon = useCallback((c: Omit<Coupon, 'id' | 'earnedAt'>) => {
     setState((s) =>
@@ -137,10 +164,42 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, investments: [...s.investments, { ...inv, id: uid() }] }));
   }, []);
   const setSettings = useCallback((settings: Settings) => setState((s) => ({ ...s, settings })), []);
+  const setCaregivers = useCallback((caregivers: Caregiver[]) => setState((s) => ({ ...s, caregivers })), []);
+  const setDuty = useCallback((key: string, who?: string) => {
+    setState((s) => {
+      const duty = { ...s.duty };
+      if (who) duty[key] = who;
+      else delete duty[key];
+      return { ...s, duty };
+    });
+  }, []);
+  const receivePay = useCallback((p: Omit<Payday, 'paidAt'>) => {
+    setState((s) => (s.paydays.some((x) => x.month === p.month) ? s : { ...s, paydays: [...s.paydays, { ...p, paidAt: new Date().toISOString() }] }));
+  }, []);
+  const markPaydayInvested = useCallback((month: string) => {
+    setState((s) => ({ ...s, paydays: s.paydays.map((x) => (x.month === month ? { ...x, invested: true } : x)) }));
+  }, []);
 
   const value = useMemo<Store>(
-    () => ({ ...state, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings }),
-    [state, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings],
+    () => ({
+      ...state,
+      ready,
+      saveItem,
+      removeItem,
+      restoreItem,
+      toggleDone,
+      setChild,
+      setWishes,
+      claimCoupon,
+      markCouponUsed,
+      addInvestment,
+      setSettings,
+      setCaregivers,
+      setDuty,
+      receivePay,
+      markPaydayInvested,
+    }),
+    [state, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

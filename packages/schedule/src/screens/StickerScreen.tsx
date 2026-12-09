@@ -8,7 +8,10 @@ import {
   monthBadges,
   monthEarned,
   monthKey,
+  payslip,
+  prevMonth,
   treeStage,
+  type Payslip,
   weekDays,
   weekEarned,
   weekKey,
@@ -27,6 +30,40 @@ function Progress({ value, max }: { value: number; max: number }) {
   return (
     <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' }}>
       <View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: '#fff' }} />
+    </View>
+  );
+}
+
+/** 월급 명세서 표 */
+function SlipTable({ slip, light = false }: { slip: Payslip; light?: boolean }) {
+  const fg = light ? '#fff' : colors.text;
+  const sub = light ? 'rgba(255,255,255,0.85)' : colors.muted;
+  return (
+    <View style={{ gap: 6 }}>
+      {slip.lines.map((l) => (
+        <View key={l.label} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+          <Text style={{ color: fg, fontSize: 15, fontWeight: '700', flex: 1 }}>{l.label}</Text>
+          <Text style={{ color: sub, fontSize: 13 }}>
+            {l.count} × {won(l.unit)}
+          </Text>
+          <Text style={{ color: fg, fontSize: 15, fontWeight: '800', minWidth: 76, textAlign: 'right' }}>{won(l.amount)}</Text>
+        </View>
+      ))}
+      <View style={{ height: 1, backgroundColor: light ? 'rgba(255,255,255,0.4)' : colors.line, marginVertical: 2 }} />
+      <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+        <Text style={{ color: fg, fontFamily: DISPLAY, fontSize: 20, flex: 1 }}>합계</Text>
+        <Text style={{ color: fg, fontFamily: DISPLAY, fontSize: 24 }}>{won(slip.total)}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1, borderRadius: 12, padding: 10, backgroundColor: light ? 'rgba(255,255,255,0.18)' : '#EAF0FF' }}>
+          <Text style={{ color: sub, fontSize: 12, fontWeight: '700' }}>📈 주식 통장</Text>
+          <Text style={{ color: fg, fontSize: 17, fontWeight: '800' }}>{won(slip.invest)}</Text>
+        </View>
+        <View style={{ flex: 1, borderRadius: 12, padding: 10, backgroundColor: light ? 'rgba(255,255,255,0.18)' : '#FFF4D1' }}>
+          <Text style={{ color: sub, fontSize: 12, fontWeight: '700' }}>🐷 저금·쓰기</Text>
+          <Text style={{ color: fg, fontSize: 17, fontWeight: '800' }}>{won(slip.keep)}</Text>
+        </View>
+      </View>
     </View>
   );
 }
@@ -96,7 +133,7 @@ function WishPlan({
 }
 
 export function StickerScreen() {
-  const { child, items, done, toggleDone, settings, wishes, coupons, claimCoupon, markCouponUsed, investments, addInvestment } = useKids();
+  const { child, items, done, toggleDone, settings, wishes, coupons, claimCoupon, markCouponUsed, investments, addInvestment, paydays, receivePay, markPaydayInvested } = useKids();
   const today = toDateKey(new Date());
   const todays = itemsToCheck(items, today).sort((a, b) => a.start.localeCompare(b.start));
   const checked = done[today] ?? [];
@@ -113,7 +150,11 @@ export function StickerScreen() {
   const badges = monthBadges(items, done, mk, goals);
   const monthWon = monthEarned(items, done, mk, goals);
   const monthCoupon = coupons.find((c) => c.kind === 'month' && c.period === mk);
-  const investedThisMonth = investments.some((i) => i.date.slice(0, 7) === mk);
+  const slip = payslip(items, done, mk, goals, settings.pay);
+  const lastMonth = prevMonth(mk);
+  const lastSlip = payslip(items, done, lastMonth, goals, settings.pay);
+  const lastPaid = paydays.some((p) => p.month === lastMonth);
+  const pending = paydays.find((p) => !p.invested && p.invest > 0);
 
   const [party, setParty] = useState<{ title: string; body: string } | null>(null);
 
@@ -129,7 +170,10 @@ export function StickerScreen() {
 
   const [company, setCompany] = useState('');
   const [why, setWhy] = useState('');
-  const [amount, setAmount] = useState(String(settings.allowance));
+  const [amount, setAmount] = useState('');
+  useEffect(() => {
+    if (pending) setAmount(String(pending.invest));
+  }, [pending?.month, pending?.invest]);
   const tree = treeStage(investments.length);
   const total = investments.reduce((s, i) => s + i.amount, 0);
   const unused = coupons.filter((c) => !c.usedAt);
@@ -243,7 +287,7 @@ export function StickerScreen() {
           tone="blue"
           emoji="🏆"
           name="큰 소원"
-          price={`메달 ${goals.monthGoal}개 · 한 달 + 투자의 날`}
+          price={`메달 ${goals.monthGoal}개 · 한 달 + 월급 보너스`}
           have={Math.min(badges, goals.monthGoal)}
           need={goals.monthGoal}
           unit="🏅"
@@ -252,8 +296,8 @@ export function StickerScreen() {
           chosen={monthCoupon?.wish}
           onChoose={(w) => {
             claimCoupon({ kind: 'month', period: mk, wish: w });
-            setParty({ title: '큰 소원을 받았어요!', body: `🏆 ${w}\n그리고 오늘은 투자의 날이에요!` });
-            say(`큰 소원, ${w}! 그리고 오늘은 투자의 날이에요!`, settings.speak);
+            setParty({ title: '큰 소원을 받았어요!', body: `🏆 ${w}\n이번 달 월급에 보너스 ${won(settings.pay.monthBonus)}도 붙어요!` });
+            say(`큰 소원, ${w}! 월급 보너스도 받아요!`, settings.speak);
           }}
         />
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -289,6 +333,32 @@ export function StickerScreen() {
           </>
         ) : null}
 
+        {/* 칭찬 월급: 한 달 동안 한 만큼 받고, 일부는 주식으로 */}
+        <SectionTitle right={<Pill tone="gold">{won(slip.total)}</Pill>}>이번 달 월급</SectionTitle>
+        {!lastPaid && lastSlip.total > 0 ? (
+          <Glow tone="violet" style={{ gap: 10, marginBottom: 12 }}>
+            <Text style={{ fontFamily: DISPLAY, fontSize: 28, lineHeight: 34, color: '#fff' }}>💰 월급날이에요!</Text>
+            <Text style={[type.body, { color: '#fff' }]}>{Number(lastMonth.slice(5))}월에 열심히 한 만큼 월급을 받아요.</Text>
+            <SlipTable slip={lastSlip} light />
+            <Button
+              label={`월급 ${won(lastSlip.total)} 받기`}
+              variant="light"
+              onPress={() => {
+                receivePay({ month: lastMonth, total: lastSlip.total, invest: lastSlip.invest });
+                setParty({ title: `월급 ${won(lastSlip.total)}!`, body: `${won(lastSlip.invest)}은 주식 통장으로, ${won(lastSlip.keep)}은 저금하거나 써요.` });
+                say(`${child.name}, 월급 ${lastSlip.total}원을 받았어요! 한 달 동안 정말 잘했어!`, settings.speak);
+              }}
+            />
+            <Text style={{ color: '#fff', fontSize: 13 }}>실제 돈은 부모님이 주세요. 이 앱은 월급 명세서예요.</Text>
+          </Glow>
+        ) : null}
+        <Card style={{ gap: 10 }}>
+          <SlipTable slip={slip} />
+          <Muted>
+            월급날: 다음 달 1일 · 그중 {settings.pay.investPct}%는 주식 통장으로 가요.
+          </Muted>
+        </Card>
+
         {/* 나의 주식 통장 */}
         <SectionTitle>나의 주식 통장</SectionTitle>
         <Card style={{ alignItems: 'center', gap: 4, paddingVertical: 22 }}>
@@ -304,10 +374,12 @@ export function StickerScreen() {
           주식은 회사의 아주 작은 조각을 사는 거예요. 내가 좋아하는 물건을 만드는 회사가 잘 되면 내 조각도 함께 자라요.
         </Muted>
 
-        {monthWon && !investedThisMonth ? (
+        {pending ? (
           <Glow tone="violet" style={{ gap: 10 }}>
             <Text style={{ fontFamily: DISPLAY, fontSize: 26, color: '#fff' }}>오늘은 투자의 날!</Text>
-            <Text style={[type.body, { color: '#fff' }]}>어떤 회사의 조각을 살까요? 좋아하는 장난감·과자·게임을 만드는 회사를 생각해 봐요.</Text>
+            <Text style={[type.body, { color: '#fff' }]}>
+              월급 중 {won(pending.invest)}으로 어떤 회사의 조각을 살까요? 좋아하는 장난감·과자·게임을 만드는 회사를 생각해 봐요.
+            </Text>
             <TextInput value={company} onChangeText={setCompany} placeholder="회사 이름" placeholderTextColor={colors.muted} accessibilityLabel="회사 이름" style={inputStyle} />
             <TextInput value={why} onChangeText={setWhy} placeholder="왜 이 회사를 골랐어?" placeholderTextColor={colors.muted} accessibilityLabel="고른 이유" style={inputStyle} />
             <TextInput value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" accessibilityLabel="투자할 용돈 (원)" style={inputStyle} />
@@ -317,17 +389,18 @@ export function StickerScreen() {
               disabled={!company.trim() || !Number(amount)}
               onPress={() => {
                 addInvestment({ date: today, company: company.trim(), amount: Number(amount), why: why.trim() || undefined });
+                markPaydayInvested(pending.month);
                 setParty({ title: '나무가 자랐어요!', body: `${company.trim()} 회사의 조각을 ${won(Number(amount))}어치 샀어요.` });
                 say(`${company} 회사에 투자했어요! 나무가 자라요!`, settings.speak);
                 setCompany('');
                 setWhy('');
               }}
             />
-            <Text style={{ color: '#fff', fontSize: 13 }}>실제 주식은 부모님 증권 계좌에서 아이와 함께 사 주세요. 이 앱은 기록장이에요.</Text>
+            <Text style={{ color: '#fff', fontSize: 13 }}>실제 주식은 부모님 증권 계좌(자녀 계좌)에서 아이와 함께 사 주세요. 이 앱은 기록장이에요.</Text>
           </Glow>
-        ) : !monthWon ? (
-          <Muted>🏆 한 달 스티커를 모으면 ‘투자의 날’이 열려요. 그날 용돈 {won(settings.allowance)}으로 회사 조각을 사요.</Muted>
-        ) : null}
+        ) : (
+          <Muted>💰 월급을 받으면 ‘투자의 날’이 열려요. 월급의 {settings.pay.investPct}%로 회사 조각을 사요.</Muted>
+        )}
 
         {investments.length ? (
           <Card style={{ paddingVertical: 4, marginTop: 12 }}>
