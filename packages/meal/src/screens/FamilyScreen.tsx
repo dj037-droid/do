@@ -253,6 +253,7 @@ function AppInfo() {
         <TextButton label="개인정보처리방침" onPress={() => Linking.openURL(PRIVACY_URL)} />
         <TextButton label="이용약관" onPress={() => Linking.openURL(TERMS_URL)} />
         <TextButton label="문의하기" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+        <TextButton label="사진 출처" onPress={() => router.push('/credits' as never)} />
       </View>
       <Muted>버전 {Constants.expoConfig?.version ?? ''}</Muted>
     </View>

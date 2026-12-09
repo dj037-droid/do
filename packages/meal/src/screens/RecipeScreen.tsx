@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Linking, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Button,
@@ -18,6 +18,7 @@ import {
   type,
 } from '@woorizip/ui';
 import { recipeVisual } from '../images';
+import { PHOTO_CREDITS } from '../photos';
 import { ALLERGEN_LABEL, recipeById } from '../recipes';
 import { adaptations, ageText, serveKind, type ServeKind } from '../logic';
 import { useMeal } from '../store';
@@ -67,6 +68,16 @@ export function RecipeScreen({ id }: { id: string }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 48 }}>
         {/* 큰 그림 위에 흰 동그라미 버튼, 아래 흰 바탕에 굵은 이름 (배달앱 가게 화면처럼) */}
         <Photo {...recipeVisual(recipe.id)} emojiSize={110} radius={0} label={recipe.title} style={{ width: '100%', height: insets.top + 240 }} />
+        {PHOTO_CREDITS[recipe.id] ? (
+          <Text
+            onPress={() => Linking.openURL(PHOTO_CREDITS[recipe.id].url)}
+            accessibilityRole="link"
+            style={{ position: 'absolute', top: insets.top + 240 - 22, right: 8, fontSize: 10, color: '#fff', backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}
+            numberOfLines={1}
+          >
+            사진: {PHOTO_CREDITS[recipe.id].artist} · {PHOTO_CREDITS[recipe.id].license}
+          </Text>
+        ) : null}
         <View>
           <View style={{ padding: 20, paddingTop: 18, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
             <Text accessibilityRole="header" style={[type.display, { fontSize: 26, lineHeight: 32 }]}>
