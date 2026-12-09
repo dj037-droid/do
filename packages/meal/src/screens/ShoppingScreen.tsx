@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { Button, Card, colors, Icon, Muted, Screen, SectionTitle, Title } from '@woorizip/ui';
 import { CATEGORY_ORDER, shoppingList, totalAmount } from '../logic';
 import { useMeal } from '../store';
+import { AFFILIATE_NOTICE, coupangUrl } from '../shop';
 
 export function ShoppingScreen() {
   const { plan, checked, toggleChecked, clearChecked } = useMeal();
@@ -18,6 +19,26 @@ export function ShoppingScreen() {
         <Muted>
           이번 주 식단에 메뉴가 없어서 살 재료도 없어요. '우리 가족'에서 알레르기 설정을 확인하거나 주간 식단을 새로 만들어 보세요.
         </Muted>
+      ) : null}
+      {items.length ? (
+        // [광고] 경제적 이해관계 표시 (공정위 추천·보증 심사지침, 쿠팡 파트너스 약관)
+        // - 목록 맨 앞(첫 부분)에, 본문보다 큰 굵은 글씨·다른 색으로, '받을 수 있음' 같은 조건부 표현 없이 표시합니다.
+        // - 지우거나 작게 만들지 마세요.
+        <View
+          accessibilityRole="summary"
+          style={{ borderWidth: 1.5, borderColor: colors.red, backgroundColor: colors.redSoft, borderRadius: 14, padding: 14, gap: 6, marginBottom: 4 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ backgroundColor: colors.red, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 }}>
+              <Text style={{ color: '#fff', fontSize: 13, fontWeight: '900' }}>광고</Text>
+            </View>
+            <Text style={{ fontSize: 13, fontWeight: '800', color: colors.red }}>쿠팡 파트너스</Text>
+          </View>
+          <Text style={{ fontSize: 16, lineHeight: 23, fontWeight: '800', color: colors.ink }}>{AFFILIATE_NOTICE}</Text>
+          <Text style={{ fontSize: 13, lineHeight: 19, color: colors.muted }}>
+            재료 옆 [🛒 쿠팡 · 광고] 버튼을 누를 때만 쿠팡으로 이동해요. 구매 가격은 똑같아요.
+          </Text>
+        </View>
       ) : null}
       {CATEGORY_ORDER.map((cat) => {
         const list = items.filter((i) => i.category === cat);
@@ -92,6 +113,25 @@ export function ShoppingScreen() {
                         {[...new Set(item.uses.map((u) => u.recipe))].join(', ')}
                       </Muted>
                     </View>
+                    {/* 링크 바로 옆에도 '광고'를 표시합니다 */}
+                    <Pressable
+                      onPress={() => Linking.openURL(coupangUrl(item.name))}
+                      accessibilityRole="link"
+                      accessibilityLabel={`광고 링크: ${item.name} 쿠팡에서 찾기`}
+                      hitSlop={4}
+                      style={({ pressed }) => ({
+                        minWidth: 56,
+                        minHeight: 44,
+                        borderRadius: 12,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        paddingHorizontal: 8,
+                        backgroundColor: pressed ? colors.line : colors.surface,
+                      })}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: colors.ink }}>🛒 쿠팡</Text>
+                      <Text style={{ fontSize: 10, fontWeight: '800', color: colors.red }}>광고</Text>
+                    </Pressable>
                   </Pressable>
                 );
               })}

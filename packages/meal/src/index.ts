@@ -12,3 +12,4 @@ export { recipeVisual } from './images';
 export * from './nutrition';
 export { SearchScreen } from './screens/SearchScreen';
 export * from './search';
+export * from './shop';
