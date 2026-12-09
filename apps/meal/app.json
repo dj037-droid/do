@@ -7,18 +7,33 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.woorizip.meal"
+      "supportsTablet": false,
+      "bundleIdentifier": "com.woorizip.meal",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "ko"
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFF8F2",
+        "backgroundColor": "#D72B17",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.woorizip.meal"
+      "package": "com.woorizip.meal",
+      "versionCode": 1,
+      "permissions": [],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -27,7 +42,16 @@
     },
     "scheme": "woorizip-meal",
     "plugins": [
-      "expo-router"
-    ]
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "backgroundColor": "#FFFFFF"
+        }
+      ]
+    ],
+    "description": "가족 나이와 알레르기에 맞춰 아침·저녁 메뉴를 추천하고, 아기 몫 덜어내기 레시피와 장보기 목록을 만들어 주는 가족 식단 앱"
   }
 }

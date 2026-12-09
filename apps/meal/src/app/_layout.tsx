@@ -1,10 +1,11 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { MealProvider } from '@woorizip/meal';
+import { MealProvider, PremiumProvider } from '@woorizip/meal';
 import { colors, WebGlobalStyle } from '@woorizip/ui';
 
 export default function RootLayout() {
   return (
+    <PremiumProvider>
     <MealProvider>
       <StatusBar style="dark" />
       <WebGlobalStyle />
@@ -21,7 +22,9 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="recipe/[id]" options={{ title: '레시피' }} />
         <Stack.Screen name="search" options={{ headerShown: false, title: '메뉴 찾기' }} />
+        <Stack.Screen name="premium" options={{ presentation: 'modal', headerShown: false, title: '프리미엄' }} />
       </Stack>
     </MealProvider>
+    </PremiumProvider>
   );
 }

@@ -8,10 +8,15 @@ import { recipeById } from '../recipes';
 import { dayBalance, weekBalance } from '../nutrition';
 import { DayBalanceBox, WeekBalanceCard } from './Nutrition';
 import { useMeal } from '../store';
+import { FREE_DAYS, usePremium } from '../premium';
+import { PremiumUpsell } from './PremiumScreen';
 import type { DayPlan, MealTime } from '../types';
 
 export function WeekScreen() {
   const { plan, checked, regeneratePlan, restorePlan, swapMeal, recipeHref } = useMeal();
+  const { isPremium } = usePremium();
+  const days = isPremium ? plan : plan.slice(0, FREE_DAYS);
+  const locked = plan.slice(days.length);
   // 식단 새로 만들기는 한 번에 14끼와 장보기 체크를 바꿉니다. 확인 창 대신 되돌리기를 둡니다.
   const [undo, setUndo] = useState<{ plan: DayPlan[]; checked: string[] } | null>(null);
 
@@ -60,7 +65,7 @@ export function WeekScreen() {
     >
       <Title sub="영양 균형에 맞춰 짰어요 · 메뉴를 누르면 레시피를 볼 수 있어요">이번 주 식단</Title>
       <WeekBalanceCard week={weekBalance(plan)} />
-      {plan.map((day, i) => (
+      {days.map((day, i) => (
         <Card key={day.date} style={{ paddingVertical: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2, marginTop: 4 }}>
             <Text style={[type.title, { fontSize: 16 }]}>{dateLabel(day.date)}</Text>
@@ -74,6 +79,9 @@ export function WeekScreen() {
           </View>
         </Card>
       ))}
+      {locked.length ? (
+        <PremiumUpsell title={`나머지 ${locked.length}일 식단 보기`} body={`${dateLabel(locked[0].date)}부터 ${dateLabel(locked[locked.length - 1].date)}까지 식단이 준비돼 있어요. 7일 무료 체험으로 열어 보세요.`} />
+      ) : null}
       <Button label="식단 새로 만들기" icon="refresh" variant="outline" onPress={() => {
           setUndo({ plan, checked });
           regeneratePlan();

@@ -3,17 +3,26 @@ import { Pressable, Text, View } from 'react-native';
 import { Button, Card, colors, Icon, Muted, Screen, SectionTitle, Title } from '@woorizip/ui';
 import { CATEGORY_ORDER, shoppingList, totalAmount } from '../logic';
 import { useMeal } from '../store';
+import { FREE_DAYS, usePremium } from '../premium';
+import { PremiumUpsell } from './PremiumScreen';
 
 export function ShoppingScreen() {
   const { plan, checked, toggleChecked, clearChecked } = useMeal();
-  const items = useMemo(() => shoppingList(plan), [plan]);
+  const { isPremium } = usePremium();
+  // 무료: 앞으로 FREE_DAYS일 식단의 재료만. 프리미엄: 일주일 전체.
+  const items = useMemo(() => shoppingList(isPremium ? plan : plan.slice(0, FREE_DAYS)), [plan, isPremium]);
   const done = items.filter((i) => checked.includes(i.key)).length;
   // 소금·간장 같은 양념은 대부분 집에 있어서 기본으로 접어 둡니다.
   const [pantryOpen, setPantryOpen] = useState(false);
 
   return (
     <Screen>
-      <Title sub={`이번 주 식단 기준 · ${done}/${items.length}개 담음`}>장보기 목록</Title>
+      <Title sub={`${isPremium ? '이번 주' : `앞으로 ${FREE_DAYS}일`} 식단 기준 · ${done}/${items.length}개 담음`}>장보기 목록</Title>
+      {!isPremium ? (
+        <View style={{ marginBottom: 20 }}>
+          <PremiumUpsell title="일주일 장보기를 한 번에" body="프리미엄은 7일 식단의 재료를 모두 모아 드려요." />
+        </View>
+      ) : null}
       {items.length === 0 ? (
         <Muted>
           이번 주 식단에 메뉴가 없어서 살 재료도 없어요. '우리 가족'에서 알레르기 설정을 확인하거나 주간 식단을 새로 만들어 보세요.
