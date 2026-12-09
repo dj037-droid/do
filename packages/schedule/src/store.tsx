@@ -30,6 +30,8 @@ export interface Settings {
   goals: Goals;
   allowance: number;
   speak: boolean;
+  /** 학원 찾기에 쓰는 동네 (예: 마포구 망원동) */
+  area?: string;
 }
 
 interface Persisted {

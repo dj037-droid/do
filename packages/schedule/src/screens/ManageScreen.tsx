@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
-import { Button, Card, Chip, colors, Divider, Icon, IconButton, Muted, Row, Screen, SectionTitle, Title, type } from '../ui';
+import { Button, Card, Chip, colors, Divider, Icon, IconButton, Muted, PressableScale, Row, Screen, SectionTitle, Title, type } from '../ui';
 import { notificationPermission } from '../notify';
 import { useKids } from '../store';
 import { daysLabel, KIND_LABEL, toMin } from '../time';
@@ -128,6 +128,24 @@ export function ManageScreen() {
       <Title sub="눌러서 고치고, 아래 버튼으로 새 일정을 넣어요">관리</Title>
       <Button label="일정 추가" icon="add" onPress={() => router.push('/item/new' as never)} />
 
+      {/* 학원 포트폴리오 분석으로 가는 입구 */}
+      <PressableScale
+        onPress={() => router.push('/portfolio' as never)}
+        accessibilityRole="link"
+        accessibilityLabel="학원 포트폴리오 분석 보기"
+        scaleTo={0.98}
+        style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 16 }}
+      >
+        <Text style={{ fontSize: 34 }}>📊</Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={type.label}>학원 포트폴리오 분석</Text>
+          <Text style={type.caption}>
+            {child.name}의 일주일을 영역별로 살펴보고, 부족한 점과 근처 학원을 찾아 드려요
+          </Text>
+        </View>
+        <Icon name="chevron-forward" size={18} color={colors.muted} />
+      </PressableScale>
+
       <SectionTitle>아이</SectionTitle>
       <Card style={{ gap: 10 }}>
         <TextInput
@@ -160,7 +178,7 @@ export function ManageScreen() {
           ))}
         </Row>
         <Row>
-          {[4, 5, 6, 7, 8].map((y) => (
+          {[4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((y) => (
             <Chip key={y} label={`${y}세`} selected={child.ageYears === y} onPress={() => setChild({ ...child, ageYears: y })} />
           ))}
         </Row>
