@@ -406,10 +406,13 @@ export function Photo({
   style,
   radius: r = radius.md,
   label,
+  badge,
 }: {
   source?: ImageSourcePropType;
   /** 사진이 없을 때 가운데 보여 줄 음식 이모지 */
   emoji?: string;
+  /** 사진이 없을 때 오른쪽 아래 작은 동그라미에 보여 줄 주재료 이모지 */
+  badge?: string;
   tint?: string;
   emojiSize?: number;
   style?: StyleProp<ImageStyle>;
@@ -427,6 +430,32 @@ export function Photo({
         <Text style={{ fontSize: emojiSize, lineHeight: emojiSize * 1.2 }} accessibilityLabel={label}>
           {emoji}
         </Text>
+      ) : null}
+      {!source && emoji && badge ? (
+        <View
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            marginLeft: emojiSize * 0.18,
+            marginTop: emojiSize * 0.08,
+            width: emojiSize * 0.56,
+            height: emojiSize * 0.56,
+            borderRadius: emojiSize * 0.28,
+            backgroundColor: '#FFFFFF',
+            alignItems: 'center',
+            justifyContent: 'center',
+            shadowColor: '#000',
+            shadowOpacity: 0.12,
+            shadowRadius: 4,
+            shadowOffset: { width: 0, height: 1 },
+            elevation: 2,
+          }}
+        >
+          <Text style={{ fontSize: emojiSize * 0.34, lineHeight: emojiSize * 0.42 }}>{badge}</Text>
+        </View>
       ) : null}
       {source ? (
         <Image

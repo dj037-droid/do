@@ -28,7 +28,33 @@ export function shopQuery(name: string): string {
     .trim();
 }
 
+/** 레시피 재료 이름 → 실제로 사는 이름 (같은 상품은 한 링크로) */
+const BUY_AS: Record<string, string> = {
+  밥: '쌀',
+  '불린 쌀': '쌀',
+  '연어 필렛': '연어',
+  '멸치 다시마 육수': '육수용 멸치 다시마',
+  마늘: '깐마늘',
+  '소고기 불고기용': '소고기 불고기용',
+};
+
+/** 장보기에서 검색·링크에 쓰는 이름 */
+export function buyName(name: string): string {
+  const q = shopQuery(name);
+  return BUY_AS[q] ?? q;
+}
+
+/**
+ * 쿠팡 파트너스 '링크 생성'으로 직접 만든 링크 (방법 A).
+ * 재료 이름(buyName) → https://link.coupang.com/a/... 형식.
+ * 여기 있는 재료는 파트너스 링크로, 없는 재료는 변환 서버나 일반 검색으로 엽니다.
+ */
+export const PARTNER_LINKS: Record<string, string> = {};
+
 export function coupangUrl(name: string): string {
-  const q = encodeURIComponent(shopQuery(name));
+  const key = buyName(name);
+  const own = PARTNER_LINKS[key];
+  if (own) return own;
+  const q = encodeURIComponent(key);
   return isAffiliate ? `${LINK_SERVER}/?q=${q}` : `https://www.coupang.com/np/search?q=${q}`;
 }
