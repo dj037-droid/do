@@ -83,6 +83,9 @@ export function daysOfMonth(mk: string): string[] {
 }
 
 export interface PayLine {
+  /** 그림 (⭐ 🏅 🏆) */
+  emoji: string;
+  /** 아이가 읽는 이름: 별 / 메달 / 트로피 */
   label: string;
   count: number;
   unit: number;
@@ -110,9 +113,9 @@ export function payslip(items: Item[], done: DoneMap, mk: string, goals: Goals, 
   const medals = monthBadges(items, done, mk, goals);
   const trophy = medals >= goals.monthGoal;
   const lines: PayLine[] = [
-    { label: '⭐ 다 한 날', count: stars, unit: pay.perStar, amount: stars * pay.perStar },
-    { label: '🏅 주간 메달', count: medals, unit: pay.perMedal, amount: medals * pay.perMedal },
-    { label: '🏆 한 달 보너스', count: trophy ? 1 : 0, unit: pay.monthBonus, amount: trophy ? pay.monthBonus : 0 },
+    { emoji: '⭐', label: '별', count: stars, unit: pay.perStar, amount: stars * pay.perStar },
+    { emoji: '🏅', label: '메달', count: medals, unit: pay.perMedal, amount: medals * pay.perMedal },
+    { emoji: '🏆', label: '트로피', count: trophy ? 1 : 0, unit: pay.monthBonus, amount: trophy ? pay.monthBonus : 0 },
   ];
   const total = lines.reduce((s, l) => s + l.amount, 0);
   const r100 = (n: number) => Math.round(n / 100) * 100;

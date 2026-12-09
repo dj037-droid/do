@@ -34,41 +34,88 @@ function Progress({ value, max }: { value: number; max: number }) {
   );
 }
 
-/** 월급 명세서 표 */
+/** 월급을 나누는 세 칸. 아이가 읽기 쉬운 말로만 씁니다 */
+export const JARS = [
+  { key: 'save', emoji: '🐷', name: '모으기', say: '저금통에 쏙', bg: '#FFF4D1' },
+  { key: 'spend', emoji: '🍭', name: '쓰기', say: '사고 싶은 것', bg: '#FFE9F4' },
+  { key: 'invest', emoji: '🌱', name: '투자해 보기', say: '회사 공부하기', bg: '#E3F6EC' },
+] as const;
+
+/** 월급 명세서: "⭐ 별 27개 → 13,500원"처럼 곱셈 없이 보여 줍니다 */
 function SlipTable({ slip, light = false }: { slip: Payslip; light?: boolean }) {
   const fg = light ? '#fff' : colors.text;
   const sub = light ? 'rgba(255,255,255,0.85)' : colors.muted;
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: 8 }}>
       {slip.lines.map((l) => (
-        <View key={l.label} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-          <Text style={{ color: fg, fontSize: 15, fontWeight: '700', flex: 1 }}>{l.label}</Text>
-          <Text style={{ color: sub, fontSize: 13 }}>
-            {l.count} × {won(l.unit)}
-          </Text>
-          <Text style={{ color: fg, fontSize: 15, fontWeight: '800', minWidth: 76, textAlign: 'right' }}>{won(l.amount)}</Text>
+        <View key={l.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: l.count ? 1 : 0.55 }}>
+          <Text style={{ fontSize: 24, width: 30, textAlign: 'center' }}>{l.emoji}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: fg, fontSize: 16, fontWeight: '800' }}>
+              {l.label} {l.count}개
+            </Text>
+            <Text style={{ color: sub, fontSize: 12 }}>
+              하나에 {won(l.unit)}
+            </Text>
+          </View>
+          <Text style={{ color: fg, fontSize: 16, fontWeight: '800' }}>{won(l.amount)}</Text>
         </View>
       ))}
       <View style={{ height: 1, backgroundColor: light ? 'rgba(255,255,255,0.4)' : colors.line, marginVertical: 2 }} />
       <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-        <Text style={{ color: fg, fontFamily: DISPLAY, fontSize: 20, flex: 1 }}>합계</Text>
-        <Text style={{ color: fg, fontFamily: DISPLAY, fontSize: 24 }}>{won(slip.total)}</Text>
+        <Text style={{ color: fg, fontFamily: DISPLAY, fontSize: 20, flex: 1 }}>모두</Text>
+        <Text style={{ color: fg, fontFamily: DISPLAY, fontSize: 26 }}>{won(slip.total)}</Text>
       </View>
-      <View style={{ flexDirection: 'row', gap: 6 }}>
-        {[
-          { k: '🐷 모으기', v: slip.save, bg: '#FFF4D1' },
-          { k: '🍭 쓰기', v: slip.spend, bg: '#FFE9F4' },
-          { k: '🌱 투자해 보기', v: slip.invest, bg: '#E3F6EC' },
-        ].map((x) => (
-          <View key={x.k} style={{ flex: 1, borderRadius: 12, padding: 10, backgroundColor: light ? 'rgba(255,255,255,0.18)' : x.bg }}>
-            <Text style={{ color: sub, fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
-              {x.k}
-            </Text>
-            <Text style={{ color: fg, fontSize: 16, fontWeight: '800' }}>{won(x.v)}</Text>
+      {slip.total > 0 ? (
+        <>
+          <Text style={{ color: sub, fontSize: 13, fontWeight: '700', marginTop: 4 }}>이렇게 나눠요</Text>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {JARS.map((j) => (
+              <View key={j.key} style={{ flex: 1, borderRadius: 14, padding: 10, alignItems: 'center', backgroundColor: light ? 'rgba(255,255,255,0.18)' : j.bg }}>
+                <Text style={{ fontSize: 26 }}>{j.emoji}</Text>
+                <Text style={{ color: fg, fontSize: 15, fontWeight: '800' }}>{won(slip[j.key])}</Text>
+                <Text style={{ color: sub, fontSize: 12, textAlign: 'center' }}>{j.say}</Text>
+              </View>
+            ))}
           </View>
-        ))}
-      </View>
+        </>
+      ) : null}
     </View>
+  );
+}
+
+/**
+ * 칭찬 규칙 사다리: 별 → 메달 → 트로피 → 월급.
+ * 글을 못 읽는 아이도 그림 순서로 알 수 있게 크게 그리고, [읽어 주기]로 소리 내어 들려줍니다.
+ */
+export function RuleLadder({ weekGoal, monthGoal, perStar }: { weekGoal: number; monthGoal: number; perStar: number }) {
+  const steps = [
+    { emoji: '⭐', when: '오늘 할 일을 다 하면', get: '별 1개' },
+    { emoji: '🏅', when: `별 ${weekGoal}개를 모으면`, get: '메달 + 작은 소원' },
+    { emoji: '🏆', when: `메달 ${monthGoal}개를 모으면`, get: '트로피 + 큰 소원' },
+    { emoji: '💰', when: '다음 달 1일에', get: '모은 만큼 월급' },
+  ];
+  const script = `별 하나에 ${perStar}원. ` + steps.map((x) => `${x.when}, ${x.get}.`).join(' ').replace(/\+/g, '이랑');
+  return (
+    <Card style={{ gap: 4 }}>
+      {steps.map((x, i) => (
+        <View key={x.emoji} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 }}>
+          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 26 }}>{x.emoji}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[type.caption, { fontSize: 14 }]}>{x.when}</Text>
+            <Text style={{ fontFamily: DISPLAY, fontSize: 19, lineHeight: 25, color: colors.text }}>{x.get}</Text>
+          </View>
+          {i < steps.length - 1 ? <Text style={{ color: colors.faint, fontSize: 18 }}>↓</Text> : null}
+        </View>
+      ))}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+        <Pill tone="gold">⭐ 별 하나 = {won(perStar)}</Pill>
+        <View style={{ flex: 1 }} />
+        <Button label="읽어 주기" icon="volume-high" variant="outline" onPress={() => say(script, true)} style={{ minHeight: 44, paddingHorizontal: 14 }} />
+      </View>
+    </Card>
   );
 }
 
@@ -110,7 +157,7 @@ function WishPlan({
       </View>
       <Progress value={have} max={need} />
       <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600' }}>
-        {chosen ? `고른 소원: ${chosen}` : earned ? '다 모았어요! 소원 하나를 골라요' : `${unit} ${have}/${need} · ${need - have}개 더 모으면 열려요`}
+        {chosen ? `고른 소원: ${chosen}` : earned ? '다 모았어요! 소원 하나를 골라요' : `${unit} ${have}개 모았어요 · ${need - have}개 더!`}
       </Text>
       <View style={{ gap: 6, marginTop: 2 }}>
         {wishes.map((w) => (
@@ -193,9 +240,13 @@ export function StickerScreen() {
             {child.name}의 칭찬 별
           </Text>
           <Text style={[type.body, { color: colors.muted, textAlign: 'center', marginTop: 4 }]}>
-            이번 주 ⭐ {weekStarsN}개 · 이번 달 🏅 {badges}개
+            이번 주 별 ⭐ {weekStarsN}개 · 이번 달 메달 🏅 {badges}개
           </Text>
         </View>
+
+        {/* 칭찬 규칙: 무엇을 하면 무엇을 받는지 그림 사다리로 */}
+        <SectionTitle>이렇게 모아요</SectionTitle>
+        <RuleLadder weekGoal={goals.weekGoal} monthGoal={goals.monthGoal} perStar={settings.pay.perStar} />
 
         {/* 오늘: 아이가 직접 누르는 큰 버튼 */}
         <SectionTitle right={<Pill>{checked.filter((id) => todays.some((t) => t.id === id)).length} / {todays.length}</Pill>}>오늘 할 일</SectionTitle>
@@ -243,7 +294,7 @@ export function StickerScreen() {
         )}
 
         {/* 이번 주 별 */}
-        <SectionTitle right={<Pill tone="gold">⭐ {weekStarsN}/{goals.weekGoal}</Pill>}>이번 주</SectionTitle>
+        <SectionTitle right={<Pill tone="gold">⭐ {weekStarsN}/{goals.weekGoal}</Pill>}>이번 주 별</SectionTitle>
         <Card style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 10 }}>
           {week.map((k) => {
             const star = dayComplete(items, done, k);
@@ -270,12 +321,12 @@ export function StickerScreen() {
         </Card>
 
         {/* 소원 카드 */}
-        <SectionTitle>소원 쿠폰</SectionTitle>
+        <SectionTitle>소원</SectionTitle>
         <WishPlan
           tone="violet"
           emoji="🏅"
           name="작은 소원"
-          price={`별 ${goals.weekGoal}개 · 매주`}
+          price={`별 ${goals.weekGoal}개 모으면 🏅 메달`}
           have={Math.min(weekStarsN, goals.weekGoal)}
           need={goals.weekGoal}
           unit="⭐"
@@ -284,7 +335,7 @@ export function StickerScreen() {
           chosen={weekCoupon?.wish}
           onChoose={(w) => {
             claimCoupon({ kind: 'week', period: wk, wish: w });
-            setParty({ title: '소원 쿠폰을 받았어요!', body: `🏅 ${w}\n쿠폰함에 넣어 두었어요. 부모님께 보여 드려요.` });
+            setParty({ title: '메달을 받았어요!', body: `🏅 ${w}\n소원 쿠폰에 넣어 두었어요. 부모님께 보여 드려요.` });
             say(`소원 쿠폰, ${w}!`, settings.speak);
           }}
         />
@@ -292,7 +343,7 @@ export function StickerScreen() {
           tone="blue"
           emoji="🏆"
           name="큰 소원"
-          price={`메달 ${goals.monthGoal}개 · 한 달 + 월급 보너스`}
+          price={`메달 ${goals.monthGoal}개 모으면 🏆 트로피`}
           have={Math.min(badges, goals.monthGoal)}
           need={goals.monthGoal}
           unit="🏅"
@@ -301,7 +352,7 @@ export function StickerScreen() {
           chosen={monthCoupon?.wish}
           onChoose={(w) => {
             claimCoupon({ kind: 'month', period: mk, wish: w });
-            setParty({ title: '큰 소원을 받았어요!', body: `🏆 ${w}\n이번 달 월급에 보너스 ${won(settings.pay.monthBonus)}도 붙어요!` });
+            setParty({ title: '트로피를 받았어요!', body: `🏆 ${w}\n다음 달 월급에 ${won(settings.pay.monthBonus)}이 더 붙어요!` });
             say(`큰 소원, ${w}! 월급 보너스도 받아요!`, settings.speak);
           }}
         />
@@ -323,7 +374,7 @@ export function StickerScreen() {
         {/* 쿠폰함 */}
         {unused.length ? (
           <>
-            <SectionTitle right={<Pill>{unused.length}장</Pill>}>쿠폰함</SectionTitle>
+            <SectionTitle right={<Pill>{unused.length}장</Pill>}>소원 쿠폰</SectionTitle>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {unused.map((c) => (
                 <Card key={c.id} style={{ width: '48%', flexGrow: 1, gap: 8, marginBottom: 0 }}>
@@ -343,25 +394,23 @@ export function StickerScreen() {
         {!lastPaid && lastSlip.total > 0 ? (
           <Glow tone="violet" style={{ gap: 10, marginBottom: 12 }}>
             <Text style={{ fontFamily: DISPLAY, fontSize: 28, lineHeight: 34, color: '#fff' }}>💰 월급날이에요!</Text>
-            <Text style={[type.body, { color: '#fff' }]}>{Number(lastMonth.slice(5))}월에 열심히 한 만큼 월급을 받아요.</Text>
+            <Text style={[type.body, { color: '#fff' }]}>{Number(lastMonth.slice(5))}월에 모은 별·메달·트로피만큼 받아요.</Text>
             <SlipTable slip={lastSlip} light />
             <Button
               label={`월급 ${won(lastSlip.total)} 받기`}
               variant="light"
               onPress={() => {
                 receivePay({ month: lastMonth, total: lastSlip.total, invest: lastSlip.invest, save: lastSlip.save });
-                setParty({ title: `월급 ${won(lastSlip.total)}!`, body: `🐷 ${won(lastSlip.save)} 모으고, 🍭 ${won(lastSlip.spend)} 쓰고, 🌱 ${won(lastSlip.invest)}로 투자를 공부해요.` });
+                setParty({ title: `월급 ${won(lastSlip.total)}!`, body: `🐷 저금통에 ${won(lastSlip.save)}\n🍭 사고 싶은 것에 ${won(lastSlip.spend)}\n🌱 회사 공부에 ${won(lastSlip.invest)}` });
                 say(`${child.name}, 월급 ${lastSlip.total}원을 받았어요! 한 달 동안 정말 잘했어!`, settings.speak);
               }}
             />
-            <Text style={{ color: '#fff', fontSize: 13 }}>실제 돈은 부모님이 주세요. 이 앱은 월급 명세서예요.</Text>
+            <Text style={{ color: '#fff', fontSize: 13 }}>진짜 돈은 부모님이 주세요.</Text>
           </Glow>
         ) : null}
         <Card style={{ gap: 10 }}>
           <SlipTable slip={slip} />
-          <Muted>
-            월급날: 다음 달 1일 · 받은 월급은 모으기 {settings.pay.savePct}% · 쓰기 {100 - settings.pay.savePct - settings.pay.investPct}% · 투자해 보기 {settings.pay.investPct}%로 나눠요.
-          </Muted>
+          <Muted>지금까지 모은 만큼이에요. 다음 달 1일에 받아요.</Muted>
         </Card>
 
         {/* 경제 습관: 월급을 받아 나눌 때마다 나무가 자라요 */}
@@ -370,20 +419,20 @@ export function StickerScreen() {
           <Text style={{ fontSize: 68, lineHeight: 80 }}>{tree.emoji}</Text>
           <Text style={{ fontFamily: DISPLAY, fontSize: 24, color: colors.text }}>{tree.name}</Text>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-            <Pill>월급 {paydays.length}번</Pill>
-            <Pill>🐷 모은 돈 {won(saved)}</Pill>
+            <Pill>💰 월급 {paydays.length}번</Pill>
+            <Pill>🐷 저금통 {won(saved)}</Pill>
           </View>
-          {tree.next ? <Muted style={{ marginTop: 6 }}>월급을 {tree.next - paydays.length}번 더 받아 나누면 나무가 자라요</Muted> : null}
+          {tree.next ? <Muted style={{ marginTop: 6 }}>월급을 {tree.next - paydays.length}번 더 받으면 나무가 자라요</Muted> : null}
         </Card>
         <Muted style={{ marginBottom: 12 }}>
-          돈은 모으고, 쓰고, 불려 보는 거예요. 주식은 회사의 아주 작은 조각이에요. 회사가 잘 되면 값이 오를 수도 있지만, 내려갈 수도 있어요. 그래서 조금씩, 잘 아는 회사부터 공부해요.
+          🐷 모으면 점점 커져요. 🍭 쓰면 즐거워요. 🌱 회사를 공부하면 세상이 보여요.{'\n'}주식은 회사의 아주 작은 조각이에요. 값이 오를 때도, 내릴 때도 있어요.
         </Muted>
 
         {pending ? (
           <Glow tone="violet" style={{ gap: 10 }}>
             <Text style={{ fontFamily: DISPLAY, fontSize: 26, color: '#fff' }}>투자 공부의 날!</Text>
             <Text style={[type.body, { color: '#fff' }]}>
-              🌱 투자해 보기 {won(pending.invest)}. 내가 좋아하는 물건을 만드는 회사는 어디일까? 부모님과 함께 찾아보고, 고른 이유를 적어 봐요.
+              내가 좋아하는 장난감·과자·게임은 어느 회사가 만들까? 부모님과 같이 찾아보고, 고른 까닭을 적어 봐요.
             </Text>
             <TextInput value={company} onChangeText={setCompany} placeholder="회사 이름" placeholderTextColor={colors.muted} accessibilityLabel="회사 이름" style={inputStyle} />
             <TextInput value={why} onChangeText={setWhy} placeholder="왜 이 회사를 골랐어?" placeholderTextColor={colors.muted} accessibilityLabel="고른 이유" style={inputStyle} />
@@ -426,7 +475,7 @@ export function StickerScreen() {
             </Text>
           </Glow>
         ) : settings.pay.investPct > 0 ? (
-          <Muted>💰 월급을 받으면 ‘투자 공부의 날’이 열려요. 🌱 투자해 보기 몫으로 좋아하는 회사를 골라 이유를 적어요.</Muted>
+          <Muted>💰 월급을 받으면 ‘투자 공부의 날’이 열려요. 좋아하는 회사를 골라 봐요.</Muted>
         ) : null}
 
         {investments.length ? (

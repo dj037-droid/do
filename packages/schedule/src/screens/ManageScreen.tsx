@@ -21,6 +21,7 @@ import { notificationPermission } from "../notify";
 import { CARE_EMOJIS, honor } from "../care";
 import { caregiverWeekText } from "../share";
 import { SharePreview } from "./parts";
+import { RuleLadder } from "./StickerScreen";
 import { useKids } from "../store";
 import { daysLabel, KIND_LABEL, toMin } from "../time";
 import type { Caregiver, Item, PayRule } from "../types";
@@ -497,13 +498,15 @@ export function ManageScreen() {
       <ListCard items={studyPm} />
 
       <SectionTitle>칭찬 규칙</SectionTitle>
+      <Muted style={{ marginBottom: 10 }}>아이 화면에는 아래처럼 그림 순서로 보여요. ‘읽어 주기’를 누르면 소리로도 들려줘요.</Muted>
+      <RuleLadder weekGoal={settings.goals.weekGoal} monthGoal={settings.goals.monthGoal} perStar={settings.pay.perStar} />
       <Card style={{ gap: 10 }}>
-        <Text style={type.label}>⭐ 며칠 모으면 🏅 주간 스티커?</Text>
+        <Text style={type.label}>⭐ 별 몇 개 모으면 🏅 메달?</Text>
         <Row>
           {[3, 4, 5, 6, 7].map((n) => (
             <Chip
               key={n}
-              label={`${n}일`}
+              label={`${n}개`}
               selected={settings.goals.weekGoal === n}
               onPress={() =>
                 setSettings({
@@ -514,7 +517,7 @@ export function ManageScreen() {
             />
           ))}
         </Row>
-        <Text style={type.label}>🏅 몇 개 모으면 🏆 한 달 스티커?</Text>
+        <Text style={type.label}>🏅 메달 몇 개 모으면 🏆 트로피?</Text>
         <Row>
           {[2, 3, 4].map((n) => (
             <Chip
@@ -535,32 +538,32 @@ export function ManageScreen() {
       <SectionTitle>칭찬 월급</SectionTitle>
       <Card style={{ gap: 10 }}>
         <MoneyChips
-          label="⭐ 다 한 날 하루에"
+          label="⭐ 별 하나에"
           value={settings.pay.perStar}
           options={[300, 500, 1000]}
           onPick={(perStar) => setPay({ perStar })}
         />
         <MoneyChips
-          label="🏅 주간 메달 하나에"
+          label="🏅 메달 하나에"
           value={settings.pay.perMedal}
           options={[1000, 2000, 3000]}
           onPick={(perMedal) => setPay({ perMedal })}
         />
         <MoneyChips
-          label="🏆 한 달 보너스"
+          label="🏆 트로피 하나에"
           value={settings.pay.monthBonus}
           options={[5000, 10000, 20000, 30000]}
           onPick={(monthBonus) => setPay({ monthBonus })}
         />
         <MoneyChips
-          label="🐷 월급 중 모으기(저금)"
+          label="🐷 월급 중 모으기 (저금통)"
           value={settings.pay.savePct}
           options={[30, 40, 50, 60]}
           unit="%"
           onPick={(savePct) => setPay({ savePct, investPct: Math.min(settings.pay.investPct, 100 - savePct) })}
         />
         <MoneyChips
-          label="🌱 월급 중 투자해 보기"
+          label="🌱 월급 중 투자해 보기 (회사 공부)"
           value={settings.pay.investPct}
           options={[0, 10, 20, 30].filter((n) => n <= 100 - settings.pay.savePct)}
           unit="%"
