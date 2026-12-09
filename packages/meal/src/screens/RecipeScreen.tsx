@@ -21,7 +21,7 @@ import { recipeVisual } from '../images';
 import { ALLERGEN_LABEL, recipeById } from '../recipes';
 import { adaptations, ageText, serveKind, type ServeKind } from '../logic';
 import { useMeal } from '../store';
-import type { IngredientCategory } from '../types';
+import type { Heat, IngredientCategory } from '../types';
 import { RecipeMeta } from './RecipeCard';
 import { FamilyBand } from './FamilyBand';
 import { NutritionCard } from './Nutrition';
@@ -36,13 +36,34 @@ const KIND_LABEL: Record<ServeKind, { text: string; tone: 'primary' | 'green' | 
 
 const CATEGORY_ICON: Record<IngredientCategory, IconName> = {
   채소: 'leaf-outline',
-  '육류·생선': 'fish-outline',
+  '육류·생선': 'restaurant-outline',
   '달걀·유제품': 'egg-outline',
   '곡류·면': 'nutrition-outline',
   양념: 'flask-outline',
   과일: 'nutrition-outline',
   기타: 'ellipsis-horizontal',
 };
+
+const LEVEL = { 1: '쉬움', 2: '보통', 3: '정성' } as const;
+
+/** 단계 위의 작은 표시: 불 세기(🔥) 또는 시간(⏱) */
+function StepChip({ heat, time }: { heat?: Heat; time?: string }) {
+  const hot = heat === '센불' || heat?.startsWith('센불');
+  const tone = time
+    ? { bg: colors.surface, fg: colors.ink }
+    : heat === '손질' || heat === '불 끄고'
+      ? { bg: colors.surface, fg: colors.muted }
+      : hot
+        ? { bg: colors.redSoft, fg: colors.red }
+        : { bg: '#FFF1E0', fg: '#A04A00' };
+  const icon = time ? '⏱' : heat === '손질' ? '🔪' : heat === '불 끄고' ? '' : heat === '전자레인지' || heat === '에어프라이어' || heat === '오븐' ? '♨️' : '🔥';
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: tone.bg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
+      {icon ? <Text style={{ fontSize: 11 }}>{icon}</Text> : null}
+      <Text style={{ fontSize: 12, fontWeight: '800', color: tone.fg }}>{time ?? heat}</Text>
+    </View>
+  );
+}
 
 export function RecipeScreen({ id }: { id: string }) {
   const recipe = recipeById(id);
@@ -72,9 +93,19 @@ export function RecipeScreen({ id }: { id: string }) {
             <Text accessibilityRole="header" style={[type.display, { fontSize: 26, lineHeight: 32 }]}>
               {recipe.title}
             </Text>
-            <Text style={[type.caption, { marginTop: 4, fontSize: 14 }]}>
-              ⏱ {recipe.minutes}분 · 4인 기준{recipe.split ? ' · 아기 몫 덜어내기' : ''}
-            </Text>
+            {/* 한눈에: 시간 · 양 · 난이도 */}
+            <View style={{ flexDirection: 'row', marginTop: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 14, paddingVertical: 12 }}>
+              {[
+                { k: '조리 시간', v: `${recipe.minutes}분` },
+                { k: '양', v: '4인분' },
+                { k: '난이도', v: LEVEL[recipe.level ?? 1] },
+              ].map((x, i) => (
+                <View key={x.k} style={{ flex: 1, alignItems: 'center', gap: 2, borderLeftWidth: i ? 1 : 0, borderLeftColor: colors.line }}>
+                  <Text style={{ fontSize: 17, fontWeight: '800', color: colors.ink }}>{x.v}</Text>
+                  <Text style={type.caption}>{x.k}</Text>
+                </View>
+              ))}
+            </View>
             <View style={{ marginTop: 12 }}>
               <RecipeMeta recipe={recipe} max={3} />
             </View>
@@ -124,22 +155,28 @@ export function RecipeScreen({ id }: { id: string }) {
             ) : null}
 
             <SectionTitle>재료 · 4인 기준</SectionTitle>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-              {recipe.ingredients.map((ing) => (
-                <View
-                  key={ing.name}
-                  accessible
-                  accessibilityLabel={`${ing.name} ${ing.amount}`}
-                  style={{ width: '31%', flexGrow: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 6 }}
-                >
-                  <Icon name={CATEGORY_ICON[ing.category]} size={18} color={colors.red} />
-                  <Text style={[type.label, { fontSize: 14 }]} numberOfLines={2}>
-                    {ing.name}
-                  </Text>
-                  <Text style={type.caption}>{ing.amount}</Text>
+            {(['main', 'sauce'] as const).map((part) => {
+              const list = recipe.ingredients.filter((ing) => (ing.category === '양념') === (part === 'sauce'));
+              if (!list.length) return null;
+              return (
+                <View key={part} style={{ marginBottom: 14 }}>
+                  <Text style={[type.label, { fontSize: 14, color: colors.muted, marginBottom: 4 }]}>{part === 'main' ? '주재료' : '양념'}</Text>
+                  {list.map((ing, i) => (
+                    <View
+                      key={ing.name}
+                      accessible
+                      accessibilityLabel={`${ing.name} ${ing.amount}`}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}
+                    >
+                      <Icon name={CATEGORY_ICON[ing.category]} size={16} color={colors.red} />
+                      <Text style={[type.body, { flex: 1 }]}>{ing.name}</Text>
+                      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink }}>{ing.amount}</Text>
+                    </View>
+                  ))}
                 </View>
-              ))}
-            </View>
+              );
+            })}
+            <Muted style={{ marginBottom: 6 }}>계량: 1큰술 = 밥숟가락 가득(15ml) · 1작은술 = 찻숟가락(5ml) · 1컵 = 종이컵 가득(200ml)</Muted>
             {recipe.allergens.length ? (
               <Muted style={{ marginBottom: 4 }}>알레르기 유발 재료: {recipe.allergens.map((a) => ALLERGEN_LABEL[a]).join(', ')}</Muted>
             ) : null}
@@ -148,6 +185,7 @@ export function RecipeScreen({ id }: { id: string }) {
             {recipe.steps.map((step, i) => {
               const last = i === recipe.steps.length - 1;
               const branch = split && split.afterStep === i;
+              const info = recipe.stepInfo?.[i];
               return (
                 <React.Fragment key={i}>
                   <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -157,7 +195,15 @@ export function RecipeScreen({ id }: { id: string }) {
                       </View>
                       {!last ? <View style={{ width: 1, flex: 1, backgroundColor: colors.line, marginTop: 4 }} /> : null}
                     </View>
-                    <Text style={[type.body, { flex: 1, paddingTop: 6, paddingBottom: 22 }]}>{step}</Text>
+                    <View style={{ flex: 1, paddingTop: 4, paddingBottom: 22, gap: 6 }}>
+                      {info?.heat || info?.time ? (
+                        <View style={{ flexDirection: 'row', gap: 6 }}>
+                          {info.heat ? <StepChip heat={info.heat} /> : null}
+                          {info.time ? <StepChip time={info.time} /> : null}
+                        </View>
+                      ) : null}
+                      <Text style={type.body}>{step}</Text>
+                    </View>
                   </View>
                   {branch && split ? (
                     // 덜어내기: 조리 흐름에서 갈라져 나오는 분기. 이 앱의 대표 장면입니다.
@@ -189,6 +235,27 @@ export function RecipeScreen({ id }: { id: string }) {
                 </React.Fragment>
               );
             })}
+
+            {recipe.tips?.length ? (
+              <View style={{ backgroundColor: colors.yellow, borderRadius: 14, padding: 16, gap: 8, marginBottom: 10 }}>
+                <Text style={type.label}>💡 맛있게 만드는 요령</Text>
+                {recipe.tips.map((t) => (
+                  <View key={t} style={{ flexDirection: 'row', gap: 8 }}>
+                    <Text style={[type.body, { color: colors.muted }]}>•</Text>
+                    <Text style={[type.body, { flex: 1 }]}>{t}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            {recipe.keep ? (
+              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: colors.surface, borderRadius: 14, padding: 16, marginBottom: 16 }}>
+                <Text style={{ fontSize: 18 }}>🧊</Text>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={type.label}>보관</Text>
+                  <Text style={type.body}>{recipe.keep}</Text>
+                </View>
+              </View>
+            ) : null}
 
             <Button
               label={fav ? '즐겨찾기에 저장됨' : '즐겨찾기에 저장'}
