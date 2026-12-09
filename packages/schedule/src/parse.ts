@@ -62,7 +62,9 @@ function settle(c: { min: number; marker: string | null }, kind: Kind, morningHi
   if (c.marker) return c.min;
   const h = Math.floor(c.min / 60);
   if (h >= 1 && h <= 7 && !morningHint) {
-    notes.push(`${label ? label + ' ' : ''}${h}시를 오후 ${h}시로 이해했어요`);
+    const m = c.min % 60;
+    const t = m ? `${h}시 ${m}분` : `${h}시`;
+    notes.push(`${label ? label + ' ' : ''}${t}${m ? '을' : '를'} 오후 ${t}${m ? '으로' : '로'} 이해했어요`);
     return c.min + 720;
   }
   if (h >= 8 && h <= 11 && kind === 'academy' && !morningHint) return c.min; // 오전 학원은 드묾: 그대로 두고

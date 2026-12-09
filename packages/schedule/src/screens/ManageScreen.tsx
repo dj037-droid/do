@@ -96,7 +96,7 @@ function WishEditor({ label, list, onChange }: { label: string; list: string[]; 
           placeholder="소원 추가"
           placeholderTextColor={colors.muted}
           accessibilityLabel={`${label} 추가`}
-          style={{ flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 12, fontSize: 15, color: colors.ink, backgroundColor: colors.card }}
+          style={{ flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 12, fontSize: 15, color: colors.ink, backgroundColor: colors.card }}
         />
         <Button label="추가" variant="outline" onPress={() => v.trim() && (onChange([...list, v.trim()]), setV(''))} style={{ minHeight: 44, paddingHorizontal: 16 }} />
       </View>
