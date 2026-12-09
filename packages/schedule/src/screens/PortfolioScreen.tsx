@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { distanceLabel, useNearbyAcademies } from '../nearby';
 import { Badge, Button, Card, Chip, colors, Glow, Icon, IconButton, Muted, Row, Screen, SectionTitle, type } from '../ui';
 import {
   ACADEMY_CHECKLIST,
@@ -84,6 +85,7 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
   };
   const query = cls.includes('학원') ? cls : `${cls} 학원`;
   const urls = mapSearchUrls(area ?? '', query);
+  const nearby = useNearbyAcademies(area, cls);
   return (
     <Card style={{ gap: 10, borderWidth: r.rank === 1 ? 2 : 1, borderColor: r.rank === 1 ? colors.primary : colors.line }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -140,21 +142,58 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
       ) : null}
       <Button label="이 시간에 일정으로 넣어 보기" icon="add" onPress={addToSchedule} />
       <Muted>학원 대신 집에서: {plan.atHome}</Muted>
-      <Pressable
-        onPress={() => Linking.openURL(urls.naver)}
-        accessibilityRole="link"
-        accessibilityLabel={`${query} 지도에서 찾아보기`}
-        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, alignSelf: 'flex-start' }, pressed && { opacity: 0.6 }]}
-      >
-        <Icon name="map-outline" size={15} color={colors.muted} />
-        <Text style={[type.caption, { textDecorationLine: 'underline' }]}>{area ? `${area} ` : ''}{query} 지도에서 찾아보기</Text>
-      </Pressable>
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, gap: 8 }}>
+        <Text style={type.label}>
+          📍 {area ? `${area} ` : '우리 동네 '}{query}
+        </Text>
+        {!area ? (
+          <Muted>위에 동네를 넣으면 이 영역을 채울 동네 학원을 바로 찾아 드려요.</Muted>
+        ) : nearby.status === 'loading' ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : nearby.status === 'done' && nearby.places.length ? (
+          <View style={{ gap: 8 }}>
+            {nearby.places.slice(0, 3).map((pl) => (
+              <Pressable
+                key={pl.url}
+                onPress={() => Linking.openURL(pl.url)}
+                accessibilityRole="link"
+                accessibilityLabel={`${pl.name} 자세히 보기`}
+                style={({ pressed }) => [{ borderRadius: 14, padding: 12, backgroundColor: colors.surface, gap: 2 }, pressed && { opacity: 0.7 }]}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Text style={[type.label, { flex: 1 }]} numberOfLines={1}>
+                    {pl.name}
+                  </Text>
+                  {pl.distance != null ? <Text style={[type.caption, { fontWeight: '800' }]}>{distanceLabel(pl.distance)}</Text> : null}
+                </View>
+                <Muted numberOfLines={1}>{pl.address}</Muted>
+                {pl.phone ? (
+                  <Text onPress={() => Linking.openURL(`tel:${pl.phone!.replace(/[^0-9+]/g, '')}`)} style={[type.caption, { color: colors.primary, fontWeight: '800' }]}>
+                    📞 {pl.phone}
+                  </Text>
+                ) : null}
+              </Pressable>
+            ))}
+            <Muted>카카오맵 검색 결과를 가까운 순으로 보여 드려요. 광고나 제휴가 아니에요.</Muted>
+          </View>
+        ) : (
+          <View style={{ gap: 8 }}>
+            {nearby.status === 'done' ? <Muted>근처 3km 안에서 찾지 못했어요. 지도에서 넓게 찾아보세요.</Muted> : null}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button label="네이버 지도" icon="map" variant="outline" onPress={() => Linking.openURL(urls.naver)} style={{ flex: 1 }} />
+              <Button label="카카오맵" icon="navigate" variant="outline" onPress={() => Linking.openURL(urls.kakao)} style={{ flex: 1 }} />
+            </View>
+          </View>
+        )}
+      </View>
     </Card>
   );
 }
 
 export function PortfolioScreen() {
-  const { child, items, settings } = useKids();
+  const { child, items, settings, setSettings } = useKids();
+  const [area, setArea] = useState(settings.area ?? '');
+  const saveArea = () => area.trim() !== (settings.area ?? '') && setSettings({ ...settings, area: area.trim() || undefined });
   const p = useMemo(() => analyzePortfolio(items, child.ageYears), [items, child.ageYears]);
   const recs = useMemo(() => recommendAcademies(items, child.ageYears), [items, child.ageYears]);
   const checks = p.suggestions.filter((s) => s.tone !== 'add');
@@ -208,6 +247,21 @@ export function PortfolioScreen() {
           <Muted style={{ marginTop: -4, marginBottom: 12 }}>
             {child.name}의 일주일에서 부족한 영역을 먼저 채우는 순서예요. 비어 있는 시간에 넣었을 때 균형이 얼마나 좋아지는지도 계산했어요.
           </Muted>
+          <Card style={{ gap: 8 }}>
+            <Text style={type.label}>📍 우리 동네</Text>
+            <TextInput
+              value={area}
+              onChangeText={setArea}
+              onBlur={saveArea}
+              onSubmitEditing={saveArea}
+              placeholder="예: 마포구 망원동"
+              placeholderTextColor={colors.faint}
+              accessibilityLabel="우리 동네"
+              returnKeyType="search"
+              style={{ minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: colors.ink, backgroundColor: colors.card }}
+            />
+            <Muted>한 번 넣어 두면 추천 학원마다 우리 동네 학원을 자동으로 찾아 드려요.</Muted>
+          </Card>
           <View style={{ gap: 12 }}>
             {recs.map((r) => (
               <RecommendCard key={r.id} r={r} p={p} area={settings.area} />
