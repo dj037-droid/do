@@ -68,7 +68,20 @@ export function TodayScreen() {
         <Pill>⭐ {weekStars}</Pill>
         <Pill>🏅 {badges}</Pill>
       </View>
-      {isSample ? <Muted style={{ marginTop: 8 }}>6세 아이 샘플 일정이에요. ‘관리’ 탭에서 우리 아이에 맞게 바꿔 주세요.</Muted> : null}
+      {isSample ? (
+        <Pressable
+          onPress={() => router.push('/welcome?step=1' as never)}
+          accessibilityRole="button"
+          style={({ pressed }) => [{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line }, pressed && { opacity: 0.8 }]}
+        >
+          <Text style={{ fontSize: 22 }}>✏️</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={type.label}>지금은 샘플 일정이에요</Text>
+            <Muted>눌러서 우리 아이로 시작하기</Muted>
+          </View>
+          <Icon name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+      ) : null}
 
       {/* 별 잔액 줄 */}
       <Pressable

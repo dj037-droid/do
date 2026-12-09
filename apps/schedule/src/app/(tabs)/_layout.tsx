@@ -1,7 +1,8 @@
+import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { kidsColors as colors, KidsIcon } from '@woorizip/schedule';
+import { kidsColors as colors, KidsIcon, useKids } from '@woorizip/schedule';
 
 type IconName = React.ComponentProps<typeof KidsIcon>['name'];
 const icon =
@@ -12,6 +13,9 @@ const icon =
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const { ready, onboarded } = useKids();
+  if (!ready) return null;
+  if (!onboarded) return <Redirect href={'/welcome' as never} />;
   // 넓은 화면에서도 막대가 너무 길어지지 않게 최대 480으로 가운데 둡니다.
   const side = Math.max(20, (width - 480) / 2);
   return (

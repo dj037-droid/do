@@ -50,6 +50,8 @@ interface Persisted {
   duty: DutyMap;
   paydays: Payday[];
   isSample: boolean;
+  /** 처음 시작 화면을 마쳤는지 */
+  onboarded: boolean;
 }
 
 interface Store extends Persisted {
@@ -69,6 +71,10 @@ interface Store extends Persisted {
   setDuty: (key: string, who?: string) => void;
   receivePay: (p: Omit<Payday, 'paidAt'>) => void;
   markPaydayInvested: (month: string) => void;
+  /** 처음 시작: 우리 아이로 바꿉니다. keepSample이면 샘플 일정을 고쳐 쓰고, 아니면 빈 일정에서 시작합니다 */
+  startOwn: (p: { child: Child; keepSample: boolean; caregivers: Caregiver[] }) => void;
+  /** 처음 시작: 샘플로 먼저 둘러봅니다 */
+  browseSample: () => void;
 }
 
 const DEFAULTS: Persisted = {
@@ -88,6 +94,7 @@ const DEFAULTS: Persisted = {
   duty: SAMPLE_DUTY,
   paydays: [],
   isSample: true,
+  onboarded: false,
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -108,7 +115,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       .then((raw) => {
         if (!raw) return;
         const saved = JSON.parse(raw) as Partial<Persisted>;
-        setState({ ...DEFAULTS, ...saved, settings: { ...DEFAULTS.settings, ...saved.settings, pay: { ...DEFAULTS.settings.pay, ...saved.settings?.pay } } });
+        setState({ ...DEFAULTS, ...saved, onboarded: saved.onboarded ?? saved.isSample === false, settings: { ...DEFAULTS.settings, ...saved.settings, pay: { ...DEFAULTS.settings.pay, ...saved.settings?.pay } } });
       })
       .catch(() => {})
       .finally(() => setReady(true));
@@ -182,6 +189,15 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, paydays: s.paydays.map((x) => (x.month === month ? { ...x, invested: true } : x)) }));
   }, []);
 
+  const startOwn = useCallback(({ child, keepSample, caregivers }: { child: Child; keepSample: boolean; caregivers: Caregiver[] }) => {
+    setState((s) => {
+      const ids = new Set(caregivers.map((c) => c.id));
+      const duty = keepSample ? Object.fromEntries(Object.entries(SAMPLE_DUTY).filter(([, who]) => ids.has(who))) : {};
+      return { ...DEFAULTS, settings: s.settings, wishes: s.wishes, child, caregivers, duty, items: keepSample ? SAMPLE_ITEMS : [], done: {}, isSample: false, onboarded: true };
+    });
+  }, []);
+  const browseSample = useCallback(() => setState((s) => ({ ...s, onboarded: true })), []);
+
   const value = useMemo<Store>(
     () => ({
       ...state,
@@ -200,8 +216,10 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       setDuty,
       receivePay,
       markPaydayInvested,
+      startOwn,
+      browseSample,
     }),
-    [state, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested],
+    [state, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -79,12 +79,15 @@ export function Screen({
   footer,
   scrollEnabled = true,
   stickyHeaderIndices,
+  noTabs = false,
 }: {
   children: React.ReactNode;
   footer?: React.ReactNode;
   scrollEnabled?: boolean;
   /** 스크롤해도 위에 붙어 있을 자식 순서 (예: 요일 줄) */
   stickyHeaderIndices?: number[];
+  /** 아래 탭 막대가 없는 화면: 아래 버튼을 바닥에 붙이고 그만큼 내용 아래를 비웁니다 */
+  noTabs?: boolean;
 }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -93,11 +96,11 @@ export function Screen({
         colors={[colors.glowTop, colors.bg]}
         style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 360 }}
       />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled} stickyHeaderIndices={stickyHeaderIndices}>
+      <ScrollView contentContainerStyle={[styles.content, noTabs && footer ? { paddingBottom: 170 } : null]} showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled} stickyHeaderIndices={stickyHeaderIndices}>
         {children}
       </ScrollView>
       {footer ? (
-        <View pointerEvents="box-none" style={styles.footer}>
+        <View pointerEvents="box-none" style={[styles.footer, noTabs && { bottom: 0, paddingBottom: 24, paddingTop: 12, backgroundColor: colors.bg }]}>
           <View style={styles.footerInner}>{footer}</View>
         </View>
       ) : null}

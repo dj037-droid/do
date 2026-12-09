@@ -16,6 +16,7 @@ export { ManageScreen } from './screens/ManageScreen';
 export { ItemScreen } from './screens/ItemScreen';
 export { PortfolioScreen } from './screens/PortfolioScreen';
 export { SoloScreen } from './screens/SoloScreen';
+export { WelcomeScreen } from './screens/WelcomeScreen';
 export * from './portfolio';
 export { AlarmOverlay } from './screens/AlarmOverlay';
 export { colors as kidsColors, DISPLAY as KIDS_DISPLAY, Icon as KidsIcon } from './ui';
