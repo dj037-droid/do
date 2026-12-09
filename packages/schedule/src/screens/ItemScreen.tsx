@@ -51,11 +51,11 @@ function Field({
 }
 
 /** 한 일정 자세히 고치기 (학원 정보, 셔틀, 학습 내용까지) */
-export function ItemScreen({ id }: { id: string }) {
+export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> }) {
   const { items, saveItem, removeItem } = useKids();
   const existing = items.find((i) => i.id === id);
   const [it, setIt] = useState<Item>(
-    existing ?? { id: '', kind: 'academy', title: '', days: [], date: toDateKey(new Date()), start: '15:00', remindMins: 10, alarm: true },
+    existing ?? { id: '', kind: 'academy', title: '', days: [], date: toDateKey(new Date()), start: '15:00', remindMins: 10, alarm: true, ...draft },
   );
   const [tried, setTried] = useState(false);
   const [bringText, setBringText] = useState((existing?.bring ?? []).join(', '));

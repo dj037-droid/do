@@ -166,7 +166,7 @@ function freeSlotsOf(items: Item[], day: number): { from: string; to: string }[]
     if (e <= cursor) continue;
     if (s >= limit) break;
     if (s - cursor >= 60) out.push({ from: fromMin(cursor), to: fromMin(Math.min(s, limit)) });
-    cursor = Math.max(cursor, e + 10);
+    cursor = Math.max(cursor, e + 20); // 셔틀 내리고 간식·이동할 20분
   }
   if (limit - cursor >= 60) out.push({ from: fromMin(cursor), to: fromMin(limit) });
   return out;
@@ -348,3 +348,124 @@ export const ACADEMY_CHECKLIST = [
   '한 반 인원, 선생님 한 명이 보는 아이 수',
   '집에서 걸어서 또는 차로 몇 분 걸리는지',
 ];
+
+/** 추천 수업 정보: 한 번 수업 시간(분)과 길러 주는 힘 */
+export const CLASS_INFO: Record<string, { minutes: number; good: string }> = {
+  수영: { minutes: 50, good: '물에 대한 자신감과 온몸 근력을 길러요' },
+  태권도: { minutes: 50, good: '기초 체력과 예절, 자신감을 길러요' },
+  놀이체육: { minutes: 50, good: '달리고 구르며 큰 근육이 자라요' },
+  발레: { minutes: 50, good: '바른 자세와 유연성, 리듬감을 길러요' },
+  줄넘기: { minutes: 40, good: '지구력과 리듬감을 키우고 학교 체육을 준비해요' },
+  축구: { minutes: 60, good: '친구와 함께 뛰며 협동심과 체력을 길러요' },
+  농구: { minutes: 60, good: '순발력과 팀워크를 길러요' },
+  배드민턴: { minutes: 50, good: '눈과 손의 협응, 순발력을 길러요' },
+  클라이밍: { minutes: 60, good: '집중력과 스스로 길을 찾는 힘을 길러요' },
+  미술: { minutes: 60, good: '표현력과 손끝 힘(소근육)을 길러요' },
+  피아노: { minutes: 30, good: '음감과 양손 협응, 꾸준함을 길러요' },
+  '음악 놀이': { minutes: 40, good: '노래와 악기 놀이로 음감과 표현력을 길러요' },
+  바이올린: { minutes: 40, good: '음감과 집중력을 길러요' },
+  악기: { minutes: 40, good: '음악을 즐기고 스트레스를 푸는 취미가 돼요' },
+  '독서 교실': { minutes: 50, good: '책 읽는 즐거움과 어휘력을 길러요' },
+  '도서관 책 놀이': { minutes: 40, good: '도서관 무료 프로그램으로 책과 친해져요' },
+  '독서 논술': { minutes: 60, good: '읽은 것을 생각하고 글로 정리하는 힘을 길러요' },
+  글쓰기: { minutes: 50, good: '생각을 문장으로 표현하는 힘을 길러요' },
+  국어: { minutes: 60, good: '읽기 이해력과 어휘를 다져요' },
+  '놀이 영어': { minutes: 40, good: '노래와 놀이로 영어 소리에 익숙해져요' },
+  '영어 그림책': { minutes: 30, good: '그림책으로 영어를 즐겁게 만나요' },
+  '영어 학원': { minutes: 60, good: '읽기·듣기·말하기를 꾸준히 쌓아요' },
+  파닉스: { minutes: 40, good: '글자와 소리를 연결해 혼자 읽는 힘을 길러요' },
+  '영어 회화': { minutes: 50, good: '자신 있게 말하는 힘을 길러요' },
+  '수학 교구': { minutes: 40, good: '손으로 만지며 수와 모양 개념을 익혀요' },
+  '사고력 수학': { minutes: 50, good: '규칙을 찾고 논리적으로 생각하는 힘을 길러요' },
+  '수학 학원': { minutes: 60, good: '연산과 개념을 학년에 맞게 다져요' },
+  '과학 실험': { minutes: 50, good: '관찰하고 “왜?”를 묻는 탐구심을 길러요' },
+  '레고 블록': { minutes: 50, good: '공간 감각과 만들기 문제 해결력을 길러요' },
+  '숲 체험': { minutes: 90, good: '자연을 관찰하며 바깥에서 마음껏 놀아요' },
+  코딩: { minutes: 60, good: '순서대로 생각하는 힘(컴퓨팅 사고)을 길러요' },
+  로봇: { minutes: 60, good: '만들고 움직이며 과학 원리를 배워요' },
+  과학: { minutes: 60, good: '교과 과학 개념을 실험으로 익혀요' },
+};
+
+export interface Recommendation {
+  id: string;
+  rank: number;
+  domain: Domain;
+  cls: string;
+  alternatives: string[];
+  /** 왜 이 학원인지: 지금 시간과 기준 */
+  reason: string;
+  good: string;
+  atHome: string;
+  perWeek: number;
+  minutes: number;
+  /** 넣을 수 있는 빈 시간 (perWeek개, 요일이 겹치지 않게) */
+  slots: { day: number; start: string; end: string }[];
+  scoreBefore: number;
+  scoreAfter: number;
+  /** 빈 시간이 없을 때 대신 줄여 볼 수업 */
+  swapOut?: string;
+}
+
+/** 이 수업을 이 시간에 넣었을 때의 일정 (분석·일정 추가에 씁니다) */
+export function draftItems(cls: string, slots: Recommendation['slots']): Item[] {
+  return slots.map((s, i) => ({ id: `draft-${cls}-${i}`, kind: 'academy', title: cls, days: [s.day], start: s.start, end: s.end, remindMins: 10, alarm: true }));
+}
+
+/** 한 수업에 대한 추천 계획: 몇 번, 언제, 넣으면 점수가 어떻게 바뀌는지 */
+export function planClass(items: Item[], ageYears: number, p: Portfolio, domain: Domain, cls: string, used: Set<string> = new Set()): Omit<Recommendation, 'id' | 'rank' | 'alternatives'> {
+  const info = CLASS_INFO[cls] ?? { minutes: 50, good: '' };
+  const stat = p.domains.find((d) => d.domain === domain)!;
+  const need = Math.max(0, stat.target - stat.minutes);
+  const perWeek = Math.min(2, Math.max(1, Math.ceil(need / info.minutes)));
+  // 덜 바쁜 요일의 빈 시간부터, 요일이 겹치지 않게, 다른 추천과 같은 시간은 피해서
+  const load = (d: number) => p.days.find((x) => x.day === d)?.academies ?? 0;
+  const max = p.band === 'preschool' ? 2 : 3;
+  const slots: Recommendation['slots'] = [];
+  for (const s of [...p.freeSlots].sort((a, b) => load(a.day) - load(b.day) || a.from.localeCompare(b.from))) {
+    if (slots.length >= perWeek) break;
+    if (slots.some((x) => x.day === s.day) || load(s.day) >= max) continue;
+    if (toMin(s.to) - toMin(s.from) < info.minutes) continue;
+    const key = `${s.day}-${s.from}`;
+    if (used.has(key)) continue;
+    used.add(key);
+    slots.push({ day: s.day, start: s.from, end: fromMin(toMin(s.from) + info.minutes) });
+  }
+  const after = slots.length ? analyzePortfolio([...items, ...draftItems(cls, slots)], ageYears).score : p.score;
+  const heavy = p.domains.filter((d) => d.level === 'much').flatMap((d) => d.items);
+  const label = DOMAIN_INFO[domain].label;
+  return {
+    domain,
+    cls,
+    reason:
+      stat.minutes === 0
+        ? `지금 ${label} 활동이 없어요. ${AGE_BAND_LABEL[p.band]} 참고 기준은 일주일 ${stat.target}분이에요.`
+        : `지금 ${label}은 일주일 ${stat.minutes}분이에요. 참고 기준 ${stat.target}분까지 ${need}분이 모자라요.`,
+    good: info.good,
+    atHome: AT_HOME[domain],
+    perWeek,
+    minutes: info.minutes,
+    slots,
+    scoreBefore: p.score,
+    scoreAfter: after,
+    swapOut: slots.length ? undefined : heavy[0],
+  };
+}
+
+/**
+ * 포트폴리오에서 부족한 영역을 찾아, 그 영역을 채울 학원을 우선순위대로 추천합니다.
+ * 이미 다니는 수업은 빼고, 나이에 맞는 수업 중 첫째를 추천하고 나머지는 대안으로 둡니다.
+ */
+export function recommendAcademies(items: Item[], ageYears: number, limit = 3): Recommendation[] {
+  const p = analyzePortfolio(items, ageYears);
+  const taking = items.filter((i) => i.kind === 'academy').map((i) => i.title);
+  const gaps = p.domains
+    .filter((s) => s.target > 0 && (s.level === 'none' || s.level === 'low'))
+    .sort((a, b) => a.minutes / a.target - b.minutes / b.target);
+  const used = new Set<string>();
+  return gaps.slice(0, limit).map((g, i) => {
+    const options = SUGGEST_CLASSES[p.band][g.domain].filter((c) => !taking.some((t) => t.includes(c) || c.includes(t)));
+    const list = options.length ? options : SUGGEST_CLASSES[p.band][g.domain];
+    const plan = planClass(items, ageYears, p, g.domain, list[0], used);
+    return { ...plan, id: `rec-${g.domain}`, rank: i + 1, alternatives: list };
+  });
+}

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Linking, Text, TextInput, View } from 'react-native';
-import { Badge, Button, Card, Chip, colors, Glow, IconButton, Muted, Row, Screen, SectionTitle, type } from '../ui';
+import { Linking, Pressable, Text, View } from 'react-native';
+import { Badge, Button, Card, Chip, colors, Glow, Icon, IconButton, Muted, Row, Screen, SectionTitle, type } from '../ui';
 import {
   ACADEMY_CHECKLIST,
   AGE_BAND_LABEL,
@@ -9,7 +9,11 @@ import {
   DOMAIN_INFO,
   LEVEL_LABEL,
   mapSearchUrls,
+  planClass,
+  recommendAcademies,
   type DomainStat,
+  type Portfolio,
+  type Recommendation,
   type Level,
   type Suggestion,
 } from '../portfolio';
@@ -42,9 +46,9 @@ function DomainRow({ s }: { s: DomainStat }) {
   );
 }
 
-function SuggestionCard({ s, onPickClass, picked }: { s: Suggestion; onPickClass: (c: string) => void; picked?: string }) {
-  const accent = s.tone === 'add' ? colors.primary : s.tone === 'rest' ? colors.warn : '#2BB673';
-  const tag = s.tone === 'add' ? '보완' : s.tone === 'rest' ? '쉬어 가기' : '유지';
+function SuggestionCard({ s }: { s: Suggestion }) {
+  const accent = s.tone === 'rest' ? colors.warn : '#2BB673';
+  const tag = s.tone === 'rest' ? '쉬어 가기' : '유지';
   return (
     <Card style={{ gap: 8, borderLeftWidth: 4, borderLeftColor: accent }}>
       <Text style={{ fontSize: 12, fontWeight: '800', color: accent }}>{tag}</Text>
@@ -56,32 +60,104 @@ function SuggestionCard({ s, onPickClass, picked }: { s: Suggestion; onPickClass
           <Text style={[type.body, { flex: 1 }]}>{a}</Text>
         </View>
       ))}
-      {s.classes?.length ? (
-        <View style={{ gap: 6, marginTop: 4 }}>
-          <Muted>눌러서 근처 학원 찾기 ↓</Muted>
+    </Card>
+  );
+}
+
+/** 부족한 영역을 채울 추천 학원 한 장: 왜, 얼마나, 언제, 넣으면 점수가 어떻게 바뀌는지 */
+function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?: string }) {
+  const { items, child } = useKids();
+  const [cls, setCls] = useState(r.cls);
+  // 대안을 고르면 같은 빈 시간 기준으로 다시 계산합니다.
+  const plan = useMemo(() => (cls === r.cls ? r : { ...r, ...planClass(items, child.ageYears, p, r.domain, cls) }), [cls, r, items, child.ageYears, p]);
+  const info = DOMAIN_INFO[r.domain];
+  const gain = plan.scoreAfter - plan.scoreBefore;
+  const addToSchedule = () => {
+    const first = plan.slots[0];
+    const q = new URLSearchParams({
+      title: cls,
+      days: [...new Set(plan.slots.map((x) => x.day))].join(','),
+      ...(first ? { start: first.start, end: first.end } : {}),
+      memo: `${info.label} 보완 · 추천 학원`,
+    });
+    router.push(`/item/new?${q.toString()}` as never);
+  };
+  const query = cls.includes('학원') ? cls : `${cls} 학원`;
+  const urls = mapSearchUrls(area ?? '', query);
+  return (
+    <Card style={{ gap: 10, borderWidth: r.rank === 1 ? 2 : 1, borderColor: r.rank === 1 ? colors.primary : colors.line }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Badge label={`추천 ${r.rank}`} tone={r.rank === 1 ? 'brand' : 'neutral'} />
+        <Text style={[type.caption, { fontWeight: '800', color: info.color }]}>
+          {info.emoji} {info.label} 보완
+        </Text>
+      </View>
+      <Text style={[type.title, { fontSize: 24, lineHeight: 30 }]}>{cls}</Text>
+      <Text style={type.body}>{plan.good}</Text>
+      <View style={{ backgroundColor: colors.surface, borderRadius: 14, padding: 12, gap: 6 }}>
+        <Text style={[type.caption, { fontWeight: '800' }]}>왜 필요해요?</Text>
+        <Text style={type.body}>{plan.reason}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1, borderRadius: 14, padding: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 2 }}>
+          <Text style={[type.caption, { fontWeight: '800' }]}>얼마나</Text>
+          <Text style={type.label}>
+            주 {plan.perWeek}회 · {plan.minutes}분
+          </Text>
+        </View>
+        <View style={{ flex: 1.3, borderRadius: 14, padding: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 2 }}>
+          <Text style={[type.caption, { fontWeight: '800' }]}>언제 (비어 있는 시간)</Text>
+          {plan.slots.length ? (
+            plan.slots.map((x) => (
+              <Text key={x.day} style={type.label}>
+                {WEEKDAY[x.day]} {x.start}~{x.end}
+              </Text>
+            ))
+          ) : (
+            <Text style={type.label}>빈 시간 없음</Text>
+          )}
+        </View>
+      </View>
+      {plan.slots.length ? (
+        <Text style={[type.body, { fontWeight: '700' }]}>
+          넣으면 균형 점수 {plan.scoreBefore} → <Text style={{ color: colors.primary, fontWeight: '900' }}>{plan.scoreAfter}</Text>
+          {gain > 0 ? ` (+${gain})` : ''}
+        </Text>
+      ) : (
+        <Muted>
+          평일 오후가 꽉 차 있어요.{plan.swapOut ? ` 시간이 많은 ‘${plan.swapOut}’ 하나를 이 수업으로 바꾸는 것을 고려해 보세요.` : ' 주말이나 다른 수업 대신 넣는 것을 고려해 보세요.'}
+        </Muted>
+      )}
+      {r.alternatives.length > 1 ? (
+        <View style={{ gap: 6 }}>
+          <Muted>같은 영역의 다른 수업</Muted>
           <Row>
-            {s.classes.map((c) => (
-              <Chip key={c} label={c} selected={picked === c} onPress={() => onPickClass(c)} />
+            {r.alternatives.map((c) => (
+              <Chip key={c} label={c} selected={cls === c} onPress={() => setCls(c)} />
             ))}
           </Row>
         </View>
       ) : null}
+      <Button label="이 시간에 일정으로 넣어 보기" icon="add" onPress={addToSchedule} />
+      <Muted>학원 대신 집에서: {plan.atHome}</Muted>
+      <Pressable
+        onPress={() => Linking.openURL(urls.naver)}
+        accessibilityRole="link"
+        accessibilityLabel={`${query} 지도에서 찾아보기`}
+        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, alignSelf: 'flex-start' }, pressed && { opacity: 0.6 }]}
+      >
+        <Icon name="map-outline" size={15} color={colors.muted} />
+        <Text style={[type.caption, { textDecorationLine: 'underline' }]}>{area ? `${area} ` : ''}{query} 지도에서 찾아보기</Text>
+      </Pressable>
     </Card>
   );
 }
 
 export function PortfolioScreen() {
-  const { child, items, settings, setSettings } = useKids();
+  const { child, items, settings } = useKids();
   const p = useMemo(() => analyzePortfolio(items, child.ageYears), [items, child.ageYears]);
-  const classOptions = useMemo(() => {
-    const fromGaps = p.suggestions.flatMap((s) => s.classes ?? []);
-    const current = items.filter((i) => i.kind === 'academy').map((i) => i.title);
-    return [...new Set([...fromGaps, ...current])];
-  }, [p, items]);
-  const [picked, setPicked] = useState<string | undefined>(classOptions[0]);
-  const [area, setArea] = useState(settings.area ?? '');
-  const saveArea = () => area.trim() !== (settings.area ?? '') && setSettings({ ...settings, area: area.trim() });
-  const urls = picked ? mapSearchUrls(area, picked) : null;
+  const recs = useMemo(() => recommendAcademies(items, child.ageYears), [items, child.ageYears]);
+  const checks = p.suggestions.filter((s) => s.tone !== 'add');
   const maxDay = Math.max(60, ...p.days.map((d) => d.minutes));
   const verdict =
     p.score >= 85 ? '균형이 아주 좋아요' : p.score >= 70 ? '대체로 균형이 좋아요' : p.score >= 50 ? '조금만 다듬으면 좋아요' : '살펴볼 점이 있어요';
@@ -126,6 +202,25 @@ export function PortfolioScreen() {
         </View>
       </Glow>
 
+      <SectionTitle right={recs.length ? <Badge label={`${recs.length}곳`} tone="brand" /> : null}>추천 학원</SectionTitle>
+      {recs.length ? (
+        <>
+          <Muted style={{ marginTop: -4, marginBottom: 12 }}>
+            {child.name}의 일주일에서 부족한 영역을 먼저 채우는 순서예요. 비어 있는 시간에 넣었을 때 균형이 얼마나 좋아지는지도 계산했어요.
+          </Muted>
+          <View style={{ gap: 12 }}>
+            {recs.map((r) => (
+              <RecommendCard key={r.id} r={r} p={p} area={settings.area} />
+            ))}
+          </View>
+        </>
+      ) : (
+        <Card style={{ gap: 6 }}>
+          <Text style={type.label}>더 보탤 학원이 없어요 👏</Text>
+          <Muted>모든 영역이 참고 기준을 채우고 있어요. 지금처럼 꾸준히 이어 가세요.</Muted>
+        </Card>
+      )}
+
       <SectionTitle>영역별 균형</SectionTitle>
       <Card style={{ paddingVertical: 6 }}>
         {p.domains.map((s) => (
@@ -163,51 +258,21 @@ export function PortfolioScreen() {
         </Muted>
       </Card>
 
-      <SectionTitle>이렇게 해 보세요</SectionTitle>
-      <View style={{ gap: 12 }}>
-        {p.suggestions.map((s) => (
-          <SuggestionCard key={s.id} s={s} picked={picked} onPickClass={setPicked} />
-        ))}
-      </View>
+      {checks.length ? (
+        <>
+          <SectionTitle>일정 점검</SectionTitle>
+          <View style={{ gap: 12 }}>
+            {checks.map((s) => (
+              <SuggestionCard key={s.id} s={s} />
+            ))}
+          </View>
+        </>
+      ) : null}
       {p.unknown.length ? (
         <Muted style={{ marginTop: 10 }}>
           ‘{p.unknown.join('’, ‘')}’은(는) 어떤 수업인지 알 수 없어 분석에서 뺐어요. 일정 이름에 ‘수영’, ‘미술’처럼 종류를 넣어 주세요.
         </Muted>
       ) : null}
-
-      <SectionTitle>근처 학원 찾기</SectionTitle>
-      <Card style={{ gap: 12 }}>
-        <Text style={type.label}>우리 동네</Text>
-        <TextInput
-          value={area}
-          onChangeText={setArea}
-          onBlur={saveArea}
-          onSubmitEditing={saveArea}
-          placeholder="예: 마포구 망원동"
-          placeholderTextColor={colors.faint}
-          accessibilityLabel="우리 동네"
-          returnKeyType="done"
-          style={{ minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: colors.ink, backgroundColor: colors.card }}
-        />
-        <Text style={type.label}>찾을 수업</Text>
-        <Row>
-          {classOptions.map((c) => (
-            <Chip key={c} label={c} selected={picked === c} onPress={() => setPicked(c)} />
-          ))}
-        </Row>
-        {urls && area.trim() ? (
-          <View style={{ gap: 8 }}>
-            <Text style={type.body}>
-              ‘{area.trim()} {picked}’ 실제 학원을 지도에서 보여 드려요.
-            </Text>
-            <Button label="네이버 지도에서 보기" icon="map" onPress={() => (saveArea(), Linking.openURL(urls.naver))} />
-            <Button label="카카오맵에서 보기" icon="navigate" variant="outline" onPress={() => (saveArea(), Linking.openURL(urls.kakao))} />
-          </View>
-        ) : (
-          <Muted>동네를 넣으면 지도에서 그 동네의 실제 학원 목록(위치·전화·후기)을 바로 볼 수 있어요.</Muted>
-        )}
-        <Muted>이 앱은 학원 광고를 받거나 순위를 매기지 않아요. 지도 앱의 검색 결과를 그대로 연결해요.</Muted>
-      </Card>
 
       <SectionTitle>학원 고를 때 확인할 것</SectionTitle>
       <Card style={{ gap: 10 }}>
