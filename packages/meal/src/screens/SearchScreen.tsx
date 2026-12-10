@@ -55,7 +55,11 @@ function ResultRow({ hit, fav }: { hit: SearchHit; fav: boolean }) {
         </Text>
         {!hit.fits ? (
           <Text style={{ fontSize: 12, fontWeight: '700', color: colors.warn }} numberOfLines={1}>
-            {hit.warn.length ? `⚠ ${hit.warn.join('·')} 알레르기 주의` : '⚠ 우리 가족 나이에 안 맞아요'}
+            {hit.warn.length
+              ? `⚠ ${hit.warn.join('·')} 알레르기 주의`
+              : hit.dislike.length
+                ? `안 먹는 음식: ${hit.dislike.join(', ')}`
+                : '⚠ 우리 가족 나이에 안 맞아요'}
           </Text>
         ) : r.split ? (
           <Text style={{ fontSize: 12, fontWeight: '700', color: colors.green }} numberOfLines={1}>

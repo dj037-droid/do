@@ -2,7 +2,8 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { colors, Icon } from '@woorizip/ui';
 import { ALLERGEN_LABEL } from '../recipes';
-import { adaptations, serveKind } from '../logic';
+import { adaptations, eatsMeals, serveKind } from '../logic';
+import { DISLIKE_LABEL, dislikedBy } from '../dislikes';
 import type { Member, Recipe } from '../types';
 
 /**
@@ -15,7 +16,8 @@ export function FamilyBand({ recipe, members }: { recipe: Recipe; members: Membe
   // 덜어내도 아직 이른 아기 (예: 9개월부터인 메뉴에 8개월 아기)
   const tooEarly = members.filter((m) => serveKind(recipe, m) === 'not-suitable');
   const adapts = members.flatMap((m) => adaptations(recipe, m).map((a) => ({ m, a })));
-  const allTogether = separate.length === 0 && tooEarly.length === 0;
+  const dislikes = dislikedBy(recipe, members.filter(eatsMeals));
+  const allTogether = separate.length === 0 && tooEarly.length === 0 && dislikes.length === 0;
 
   const lines: { icon: 'leaf' | 'swap-horizontal' | 'alert-circle'; text: string; tone: string }[] = [];
   if (splitters.length && recipe.split) {
@@ -35,6 +37,13 @@ export function FamilyBand({ recipe, members }: { recipe: Recipe; members: Membe
     lines.push({
       icon: 'alert-circle',
       text: `${tooEarly.map((m) => m.name).join(', ')}에게는 아직 이른 메뉴예요${recipe.split?.babyFromMonths ? ` (생후 ${recipe.split.babyFromMonths}개월부터)` : ''}. 따로 준비해 주세요`,
+      tone: colors.warn,
+    });
+  }
+  for (const { member, keys } of dislikes) {
+    lines.push({
+      icon: 'alert-circle',
+      text: `${member.name}은(는) ${keys.map((k) => DISLIKE_LABEL[k]).join('·')}을(를) 안 먹어요. 빼고 만들거나 따로 챙겨 주세요`,
       tone: colors.warn,
     });
   }

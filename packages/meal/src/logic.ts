@@ -1,3 +1,4 @@
+import { dislikedBy } from './dislikes';
 import { RECIPES } from './recipes';
 import { planBalancedWeek, type Candidate } from './nutrition';
 import type { AgeGroup, Allergen, DayPlan, Ingredient, IngredientCategory, MealTime, Member, Recipe } from './types';
@@ -62,8 +63,10 @@ export function serveKind(recipe: Recipe, member: Member): ServeKind {
  * 가족 전체에 대한 점수. null이면 추천하지 않음.
  * skipAllergic: 모든 메뉴가 막힐 때, 알레르기 가족 몫은 따로 준비한다고 보고 계산합니다.
  */
-export function familyScore(recipe: Recipe, members: Member[], skipAllergic = false): number | null {
+export function familyScore(recipe: Recipe, members: Member[], skipAllergic = false, relaxDislikes = false): number | null {
   const eaters = members.filter(eatsMeals);
+  // 가족 누구라도 안 먹는 음식이 들어 있으면 추천하지 않습니다 (맞는 메뉴가 하나도 없을 때만 relaxDislikes로 풉니다).
+  if (!relaxDislikes && dislikedBy(recipe, eaters).length) return null;
   let score = 0;
   for (const m of eaters) {
     const kind = serveKind(recipe, m);
@@ -96,10 +99,11 @@ export function recommend(
   count = 3,
   recipes: Recipe[] = RECIPES,
   skipAllergic = false,
+  relaxDislikes = false,
 ): Recipe[] {
   const scored = recipes
     .filter((r) => r.meals.includes(meal))
-    .map((r) => ({ r, s: familyScore(r, members, skipAllergic) }))
+    .map((r) => ({ r, s: familyScore(r, members, skipAllergic, relaxDislikes) }))
     .filter((x): x is { r: Recipe; s: number } => x.s !== null);
   return scored
     .map((x) => ({ ...x, k: -x.s * 1e10 + hash(seed + x.r.id) }))
@@ -120,7 +124,8 @@ export function recommendSafe(
 ): { list: Recipe[]; separate: Member[] } {
   const strict = recommend(members, meal, seed, count);
   if (strict.length) return { list: strict, separate: [] };
-  const list = recommend(members, meal, seed, count, RECIPES, true);
+  let list = recommend(members, meal, seed, count, RECIPES, true);
+  if (!list.length) list = recommend(members, meal, seed, count, RECIPES, true, true);
   const separate = members.filter((m) => eatsMeals(m) && list.length > 0 && list.every((r) => serveKind(r, m) === 'allergy'));
   return { list, separate };
 }
@@ -141,12 +146,15 @@ export function dateLabel(key: string): string {
 
 /** 이 가족이 먹을 수 있는 끼니 후보 (알레르기로 하나도 없으면 알레르기 가족 몫은 따로 준비하는 것으로 봅니다) */
 export function candidates(members: Member[], meal: MealTime): Candidate[] {
-  const list = (skip: boolean) =>
+  const list = (skip: boolean, relax = false) =>
     RECIPES.filter((r) => r.meals.includes(meal))
-      .map((r) => ({ r, fam: familyScore(r, members, skip) }))
+      .map((r) => ({ r, fam: familyScore(r, members, skip, relax) }))
       .filter((x): x is Candidate => x.fam !== null);
+  // 1) 알레르기·비선호 모두 지킴 → 2) 알레르기 가족 몫만 따로 → 3) 그래도 없으면 비선호를 풉니다 (알레르기는 끝까지 지킴)
   const strict = list(false);
-  return strict.length ? strict : list(true);
+  if (strict.length) return strict;
+  const skip = list(true);
+  return skip.length ? skip : list(true, true);
 }
 
 /**

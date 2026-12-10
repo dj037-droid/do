@@ -6,6 +6,7 @@ import { Button, Card, Chip, colors, IconButton, Muted, Row, Screen, SectionTitl
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../legal';
 import { usePremium } from '../premium';
 import { ALLERGEN_LABEL } from '../recipes';
+import { DISLIKES } from '../dislikes';
 import { ageText, GROUP_LABEL, ageGroup, josa } from '../logic';
 import { useMeal } from '../store';
 import type { Allergen, Member } from '../types';
@@ -39,6 +40,7 @@ function MemberEditor({
   const [ageInput, setAgeInput] = useState(ageValue);
   const [hint, setHint] = useState<string | null>(null);
   const [allergyOpen, setAllergyOpen] = useState(false);
+  const [dislikeOpen, setDislikeOpen] = useState(false);
   useEffect(() => setAgeInput(ageValue), [ageValue]);
 
   const setUnit = (u: AgeUnit) => {
@@ -74,6 +76,11 @@ function MemberEditor({
       ...member,
       allergies: member.allergies.includes(a) ? member.allergies.filter((x) => x !== a) : [...member.allergies, a],
     });
+
+  const dislikes = member.dislikes ?? [];
+  const toggleDislike = (k: string) =>
+    onChange({ ...member, dislikes: dislikes.includes(k) ? dislikes.filter((x) => x !== k) : [...dislikes, k] });
+  const shownDislikes = dislikeOpen ? DISLIKES : DISLIKES.filter((d) => dislikes.includes(d.key));
 
   const unitWord = unit === 'months' ? '개월' : '세';
   const shownAllergens = allergyOpen ? ALLERGENS : ALLERGENS.filter((a) => member.allergies.includes(a));
@@ -154,6 +161,26 @@ function MemberEditor({
           ))}
         </Row>
       ) : null}
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+        <Text style={{ fontWeight: '600', color: colors.text }}>
+          안 먹는 음식{' '}
+          {!dislikeOpen && dislikes.length === 0 ? <Text style={{ color: colors.muted, fontWeight: '400' }}>없음</Text> : null}
+        </Text>
+        <TextButton
+          label={dislikeOpen ? '접기' : dislikes.length ? '고치기' : '추가'}
+          icon={dislikeOpen ? 'chevron-up' : 'add'}
+          onPress={() => setDislikeOpen((o) => !o)}
+        />
+      </View>
+      {dislikeOpen ? <Muted style={{ marginBottom: 6 }}>고른 음식이 들어간 메뉴는 추천하지 않아요.</Muted> : null}
+      {shownDislikes.length ? (
+        <Row style={{ marginTop: 2 }}>
+          {shownDislikes.map((d) => (
+            <Chip key={d.key} label={`${d.emoji} ${d.label}`} selected={dislikes.includes(d.key)} onPress={() => toggleDislike(d.key)} />
+          ))}
+        </Row>
+      ) : null}
     </Card>
   );
 }
@@ -208,7 +235,7 @@ export function FamilyScreen() {
         </>
       }
     >
-      <Title sub="나이와 알레르기에 맞춰 메뉴를 추천해요">우리 가족</Title>
+      <Title sub="나이·알레르기·안 먹는 음식에 맞춰 추천해요">우리 가족</Title>
       {draft.map((m, i) => (
         <MemberEditor
           key={m.id}
@@ -225,7 +252,7 @@ export function FamilyScreen() {
         icon="person-add-outline"
         variant="outline"
         onPress={() =>
-          update([...draft, { id: `m${Date.now()}`, name: `가족 ${draft.length + 1}`, ageMonths: 7 * 12, allergies: [] }])
+          update([...draft, { id: `m${Date.now()}`, name: `가족 ${draft.length + 1}`, ageMonths: 7 * 12, allergies: [], dislikes: [] }])
         }
       />
       <AppInfo />
