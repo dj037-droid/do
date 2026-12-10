@@ -20,6 +20,7 @@ import {
 } from '../portfolio';
 import { useKids } from '../store';
 import { ParentGate } from './ManageScreen';
+import { CHILD_TYPES, josa } from '../personality';
 import { WEEKDAY } from '../time';
 
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}시간${min % 60 ? ` ${min % 60}분` : ''}` : `${min}분`);
@@ -213,7 +214,7 @@ export function PortfolioScreen({ asTab = false }: { asTab?: boolean } = {}) {
 }
 
 function PortfolioBody({ asTab }: { asTab: boolean }) {
-  const { child, items, settings, setSettings } = useKids();
+  const { child, items, settings, setSettings, family } = useKids();
   const [area, setArea] = useState(settings.area ?? '');
   const saveArea = () => area.trim() !== (settings.area ?? '') && setSettings({ ...settings, area: area.trim() || undefined });
   const p = useMemo(() => analyzePortfolio(items, child.ageYears), [items, child.ageYears]);
@@ -264,6 +265,24 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
           ))}
         </View>
       </Glow>
+
+      {/* 재미로 보는 우리 가족 성향 */}
+      <Pressable
+        onPress={() => router.push('/family' as never)}
+        accessibilityRole="link"
+        accessibilityLabel="재미로 보는 우리 가족 성향 보기"
+        style={({ pressed }) => [
+          { marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+          pressed && { opacity: 0.85 },
+        ]}
+      >
+        <Text style={{ fontSize: 32 }}>{family.child ? CHILD_TYPES[family.child]?.emoji ?? '🧩' : '🧩'}</Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={type.label}>{family.child ? `${josa(child.name, '은', '는')} ${family.child} ${CHILD_TYPES[family.child]?.name ?? ''}` : '재미로 보는 우리 가족 성향'}</Text>
+          <Text style={type.caption}>{family.child ? '엄마·아빠와의 궁합과 상황별 육아법 보기' : '아이 성향 · 엄마 아빠와의 궁합 · 상황별 육아법'}</Text>
+        </View>
+        <Icon name="chevron-forward" size={18} color={colors.muted} />
+      </Pressable>
 
       <SectionTitle right={recs.length ? <Badge label={`${recs.length}곳`} tone="brand" /> : null}>추천 학원</SectionTitle>
       {recs.length ? (

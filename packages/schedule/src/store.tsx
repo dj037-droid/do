@@ -52,6 +52,14 @@ interface Persisted {
   isSample: boolean;
   /** 처음 시작 화면을 마쳤는지 */
   onboarded: boolean;
+  /** 재미로 보는 성향 4글자. 엄마·아빠는 모르는 칸을 '-'로 둡니다 */
+  family: FamilyTypes;
+}
+
+export interface FamilyTypes {
+  child?: string;
+  mom?: string;
+  dad?: string;
 }
 
 interface Store extends Persisted {
@@ -78,6 +86,7 @@ interface Store extends Persisted {
   startOwn: (p: { child: Child; keepSample: boolean; caregivers: Caregiver[] }) => void;
   /** 처음 시작: 샘플로 먼저 둘러봅니다 */
   browseSample: () => void;
+  setFamily: (f: Partial<FamilyTypes>) => void;
 }
 
 const DEFAULTS: Persisted = {
@@ -98,6 +107,7 @@ const DEFAULTS: Persisted = {
   paydays: [],
   isSample: true,
   onboarded: false,
+  family: {},
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -198,9 +208,10 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     setState((s) => {
       const ids = new Set(caregivers.map((c) => c.id));
       const duty = keepSample ? Object.fromEntries(Object.entries(SAMPLE_DUTY).filter(([, who]) => ids.has(who))) : {};
-      return { ...DEFAULTS, settings: s.settings, wishes: s.wishes, child, caregivers, duty, items: keepSample ? SAMPLE_ITEMS : [], done: {}, isSample: false, onboarded: true };
+      return { ...DEFAULTS, settings: s.settings, wishes: s.wishes, family: s.family, child, caregivers, duty, items: keepSample ? SAMPLE_ITEMS : [], done: {}, isSample: false, onboarded: true };
     });
   }, []);
+  const setFamily = useCallback((f: Partial<FamilyTypes>) => setState((s) => ({ ...s, family: { ...s.family, ...f } })), []);
   const browseSample = useCallback(() => setState((s) => ({ ...s, onboarded: true })), []);
 
   const value = useMemo<Store>(
@@ -225,8 +236,9 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       markPaydayInvested,
       startOwn,
       browseSample,
+      setFamily,
     }),
-    [state, ready, parentOk, passParent, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample],
+    [state, ready, parentOk, passParent, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
