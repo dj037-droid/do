@@ -56,6 +56,9 @@ interface Persisted {
 
 interface Store extends Persisted {
   ready: boolean;
+  /** 이번에 앱을 켠 동안 부모님 확인을 통과했는지 (저장하지 않음) */
+  parentOk: boolean;
+  passParent: () => void;
   saveItem: (item: Item) => void;
   removeItem: (id: string) => Item | undefined;
   restoreItem: (item: Item) => void;
@@ -108,6 +111,8 @@ const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(
 export function KidsProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [state, setState] = useState<Persisted>(DEFAULTS);
+  const [parentOk, setParentOk] = useState(false);
+  const passParent = useCallback(() => setParentOk(true), []);
   const lastItems = useRef<string>('');
 
   useEffect(() => {
@@ -202,6 +207,8 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     () => ({
       ...state,
       ready,
+      parentOk,
+      passParent,
       saveItem,
       removeItem,
       restoreItem,
@@ -219,7 +226,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       startOwn,
       browseSample,
     }),
-    [state, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample],
+    [state, ready, parentOk, passParent, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

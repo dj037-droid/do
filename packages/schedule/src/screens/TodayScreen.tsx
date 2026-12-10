@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { dayText } from '../share';
 import { Avatar, Button, Card, colors, DISPLAY, Divider, Glow, Icon, Muted, Pill, PressableScale, Screen, SectionTitle, Snackbar, type } from '../ui';
 import { useKids } from '../store';
+import { FEATURES } from '../features';
 import { dateLabel, entriesOn, leftLabel, nextShuttle, toDateKey, WEEKDAY } from '../time';
 import { dayComplete, itemsToCheck, monthBadges, monthKey, weekDays, weekKey } from '../rewards';
 import { describe } from '../parse';
@@ -33,7 +34,7 @@ export function TodayScreen() {
   const badges = monthBadges(items, done, monthKey(today), settings.goals);
   const [saved, setSaved] = useState<Item | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
-  const status = complete ? '오늘 다 했어! ⭐' : left ? `할 일 ${left}개 남았어` : '오늘은 쉬는 날';
+  const status = complete ? '오늘 다 했어! 🎉' : left ? `할 일 ${left}개 남았어` : '오늘은 쉬는 날';
 
   return (
     <Screen
@@ -65,8 +66,12 @@ export function TodayScreen() {
         <Text style={[type.body, { color: colors.muted }]}>
           {child.ageYears}세 · {Number(today.slice(5, 7))}월 {Number(today.slice(8))}일 {WEEKDAY[now.getDay()]}요일
         </Text>
-        <Pill>⭐ {weekStars}</Pill>
-        <Pill>🏅 {badges}</Pill>
+        {FEATURES.rewards ? (
+          <>
+            <Pill>⭐ {weekStars}</Pill>
+            <Pill>🏅 {badges}</Pill>
+          </>
+        ) : null}
       </View>
       {isSample ? (
         <Pressable
@@ -84,6 +89,7 @@ export function TodayScreen() {
       ) : null}
 
       {/* 별 잔액 줄 */}
+      {FEATURES.rewards ? (
       <Pressable
         onPress={() => router.push('/stickers' as never)}
         accessibilityRole="link"
@@ -98,6 +104,7 @@ export function TodayScreen() {
           <Icon name="chevron-forward" size={16} color={colors.muted} />
         </Card>
       </Pressable>
+      ) : null}
 
       {/* 다음 셔틀: 가장 놓치기 쉬운 것 */}
       {next ? (

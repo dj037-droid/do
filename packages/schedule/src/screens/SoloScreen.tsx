@@ -163,7 +163,7 @@ export function SoloScreen() {
           <Glow tone="violet" style={{ marginTop: 18, alignItems: 'center', gap: 8, padding: 28 }}>
             <Text style={{ fontSize: 64 }}>🌙</Text>
             <Text style={{ fontFamily: DISPLAY, fontSize: 28, color: '#fff', textAlign: 'center' }}>오늘 할 일 끝!</Text>
-            <Text style={{ color: '#fff', fontSize: 16, textAlign: 'center' }}>혼자서도 정말 잘했어요. 칭찬 탭에서 별을 확인해 봐요.</Text>
+            <Text style={{ color: '#fff', fontSize: 16, textAlign: 'center' }}>혼자서도 정말 잘했어요. 엄마 아빠한테 자랑해요!</Text>
           </Glow>
         )}
 

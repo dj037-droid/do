@@ -4,6 +4,7 @@ export * from './parse';
 export * from './rewards';
 export * from './sample';
 export * from './care';
+export { FEATURES } from './features';
 export * from './share';
 export { KidsProvider, useKids } from './store';
 export type { Coupon, Investment, Settings } from './store';

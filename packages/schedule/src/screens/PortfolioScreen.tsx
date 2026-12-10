@@ -19,6 +19,7 @@ import {
   type Suggestion,
 } from '../portfolio';
 import { useKids } from '../store';
+import { ParentGate } from './ManageScreen';
 import { WEEKDAY } from '../time';
 
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}시간${min % 60 ? ` ${min % 60}분` : ''}` : `${min}분`);
@@ -190,7 +191,28 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
   );
 }
 
-export function PortfolioScreen() {
+/**
+ * 학원 분석 화면. 탭으로 열 때는 지도·외부 링크가 있어서 관리 화면처럼 부모님 확인을 먼저 거칩니다.
+ */
+export function PortfolioScreen({ asTab = false }: { asTab?: boolean } = {}) {
+  const { parentOk, passParent } = useKids();
+  if (asTab && !parentOk) {
+    return (
+      <Screen>
+        <Text style={[type.display, { marginTop: 8 }]} accessibilityRole="header">
+          학원 분석
+        </Text>
+        <Text style={[type.body, { color: colors.muted, marginTop: 6, marginBottom: 18 }]}>
+          우리 아이 학원을 분석하고 동네 학원을 추천하는 부모님 화면이에요.
+        </Text>
+        <ParentGate onPass={passParent} />
+      </Screen>
+    );
+  }
+  return <PortfolioBody asTab={asTab} />;
+}
+
+function PortfolioBody({ asTab }: { asTab: boolean }) {
   const { child, items, settings, setSettings } = useKids();
   const [area, setArea] = useState(settings.area ?? '');
   const saveArea = () => area.trim() !== (settings.area ?? '') && setSettings({ ...settings, area: area.trim() || undefined });
@@ -203,16 +225,18 @@ export function PortfolioScreen() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -10 }}>
-        <IconButton
-          name="arrow-back"
-          label="뒤로"
-          color={colors.ink}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/manage' as never))}
-        />
-      </View>
-      <Text style={type.display} accessibilityRole="header">
-        학원 포트폴리오
+      {asTab ? null : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -10 }}>
+          <IconButton
+            name="arrow-back"
+            label="뒤로"
+            color={colors.ink}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as never))}
+          />
+        </View>
+      )}
+      <Text style={[type.display, asTab && { marginTop: 8 }]} accessibilityRole="header">
+        학원 분석
       </Text>
       <Text style={[type.body, { color: colors.muted, marginTop: 6 }]}>
         {child.name} · {child.ageYears}세 · {AGE_BAND_LABEL[p.band]} 기준으로 일주일을 살펴봤어요

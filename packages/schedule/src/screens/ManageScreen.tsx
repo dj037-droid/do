@@ -10,7 +10,6 @@ import {
   Icon,
   IconButton,
   Muted,
-  PressableScale,
   Row,
   Screen,
   SectionTitle,
@@ -22,6 +21,7 @@ import { CARE_EMOJIS, honor } from "../care";
 import { caregiverWeekText } from "../share";
 import { SharePreview } from "./parts";
 import { RuleLadder } from "./StickerScreen";
+import { FEATURES } from "../features";
 import { useKids } from "../store";
 import { daysLabel, KIND_LABEL, toMin } from "../time";
 import type { Caregiver, Item, PayRule } from "../types";
@@ -30,7 +30,7 @@ import { uid } from "../store";
 const AVATARS = ["🐰", "🐯", "🦊", "🐼", "🦄", "🐶", "🐱", "🦖"];
 
 /** 부모님 확인: 아이가 설정을 바꾸지 않도록 간단한 덧셈을 물어봅니다. */
-function ParentGate({ onPass }: { onPass: () => void }) {
+export function ParentGate({ onPass }: { onPass: () => void }) {
   const [a, b] = useMemo(
     () => [
       6 + Math.floor(Math.random() * 7),
@@ -323,6 +323,8 @@ export function ManageScreen() {
     caregivers,
     setCaregivers,
     duty,
+    parentOk,
+    passParent,
   } = useKids();
   const [shareMsg, setShareMsg] = useState<{
     title: string;
@@ -330,7 +332,6 @@ export function ManageScreen() {
   } | null>(null);
   const setPay = (p: Partial<PayRule>) =>
     setSettings({ ...settings, pay: { ...settings.pay, ...p } });
-  const [unlocked, setUnlocked] = useState(false);
   const [perm, setPerm] = useState<string | null>(null);
   const byStart = (a: Item, b: Item) => toMin(a.start) - toMin(b.start);
   const academies = items.filter((i) => i.kind === "academy").sort(byStart);
@@ -344,13 +345,13 @@ export function ManageScreen() {
     .filter((i) => i.kind === "kinder" || i.kind === "other")
     .sort(byStart);
 
-  if (!unlocked) {
+  if (!parentOk) {
     return (
       <Screen>
-        <Title sub="학원·셔틀·학습 일정과 소원, 용돈을 정하는 곳이에요">
+        <Title sub="학원·셔틀·학습 일정과 함께 돌보는 사람을 정하는 곳이에요">
           관리
         </Title>
-        <ParentGate onPass={() => setUnlocked(true)} />
+        <ParentGate onPass={passParent} />
       </Screen>
     );
   }
@@ -364,34 +365,6 @@ export function ManageScreen() {
         onPress={() => router.push("/item/new" as never)}
       />
 
-      {/* 학원 포트폴리오 분석으로 가는 입구 */}
-      <PressableScale
-        onPress={() => router.push("/portfolio" as never)}
-        accessibilityRole="link"
-        accessibilityLabel="학원 포트폴리오 분석 보기"
-        scaleTo={0.98}
-        style={{
-          marginTop: 14,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 14,
-          backgroundColor: colors.card,
-          borderRadius: 20,
-          borderWidth: 1,
-          borderColor: colors.line,
-          padding: 16,
-        }}
-      >
-        <Text style={{ fontSize: 34 }}>📊</Text>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={type.label}>학원 포트폴리오 분석</Text>
-          <Text style={type.caption}>
-            {child.name}의 일주일을 영역별로 살펴보고, 부족한 점과 근처 학원을
-            찾아 드려요
-          </Text>
-        </View>
-        <Icon name="chevron-forward" size={18} color={colors.muted} />
-      </PressableScale>
 
       <SectionTitle>아이</SectionTitle>
       <Card style={{ gap: 10 }}>
@@ -497,6 +470,8 @@ export function ManageScreen() {
       <SectionTitle>오후 학습</SectionTitle>
       <ListCard items={studyPm} />
 
+      {FEATURES.rewards ? (
+        <>
       <SectionTitle>칭찬 규칙</SectionTitle>
       <Muted style={{ marginBottom: 10 }}>아이 화면에는 아래처럼 그림 순서로 보여요. ‘읽어 주기’를 누르면 소리로도 들려줘요.</Muted>
       <RuleLadder weekGoal={settings.goals.weekGoal} monthGoal={settings.goals.monthGoal} perStar={settings.pay.perStar} />
@@ -589,6 +564,9 @@ export function ManageScreen() {
           onChange={(big) => setWishes({ ...wishes, big })}
         />
       </Card>
+
+        </>
+      ) : null}
 
       <SectionTitle>알림 · 소리</SectionTitle>
       <Card style={{ gap: 10 }}>
