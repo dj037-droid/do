@@ -9,9 +9,11 @@ export interface PhotoCredit {
   title: string;
   artist: string;
   license: string;
+  /** 라이선스 전문 주소 */
+  licenseUrl: string;
   /** 원본 페이지 주소 */
   url: string;
-  /** 원본을 잘라 썼는지 */
+  /** 원본을 잘라내고 색을 보정했는지 */
   cropped: boolean;
 }
 
