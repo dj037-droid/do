@@ -152,8 +152,8 @@ export function TodayScreen() {
         </Glow>
       ) : null}
 
-      {/* 보석 나무: 할 일 하나에 보석 하나 */}
-      <GemTree items={items} done={done} name={child.name} today={today} />
+      {/* 보석 나무: 오늘 할 일을 다 하면 보석 하나 */}
+      <GemTree today={today} />
 
       {/* 엄마 아빠가 없는 날: 아이 혼자 보는 화면 */}
       <PressableScale

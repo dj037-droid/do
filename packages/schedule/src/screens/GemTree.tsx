@@ -1,138 +1,149 @@
-import React from 'react';
-import { Text, View } from 'react-native';
-import { itemsToCheck, weekDays, weekKey, type DoneMap } from '../rewards';
-import type { Item, Kind } from '../types';
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { dayComplete, itemsToCheck } from '../rewards';
+import { useKids } from '../store';
 import { Card, colors, type } from '../ui';
 
 /**
- * 이번 주 보석 나무: 이번 주 할 일마다 보석 자리가 하나씩 있어요.
- * 할 일을 끝내고 체크하면 그 자리에 보석이 달리고, 다 하면 나무가 가득 차요. 월요일마다 새 나무.
+ * 보석 나무: 오늘 할 일을 다 하면 보석을 하나 받아요.
+ * 마음에 드는 보석을 골라 나무에 열매처럼 달아 두고, 20개가 차면 새 나무가 자라요.
  */
-const MAX_SLOTS = 20;
+export const TREE_SIZE = 20;
 
-const GEM: Record<Kind, { color: string; label: string }> = {
-  kinder: { color: '#FFC93C', label: '금' },
-  other: { color: '#FFC93C', label: '금' },
-  academy: { color: '#FF4F8B', label: '루비' },
-  study: { color: '#3B7BFF', label: '사파이어' },
-};
+export const GEMS: { id: string; name: string; color: string; edge: string }[] = [
+  { id: 'gold', name: '금', color: '#FFC93C', edge: '#E0A100' },
+  { id: 'ruby', name: '루비', color: '#FF4F7B', edge: '#D12A57' },
+  { id: 'sapphire', name: '사파이어', color: '#3B7BFF', edge: '#1F55D6' },
+  { id: 'emerald', name: '에메랄드', color: '#22C98A', edge: '#0E9A66' },
+  { id: 'amethyst', name: '자수정', color: '#A66BFF', edge: '#7A3FE0' },
+  { id: 'diamond', name: '다이아몬드', color: '#BFF3FF', edge: '#6FCBE0' },
+  { id: 'pearl', name: '진주', color: '#FFF4F8', edge: '#E8C9D6' },
+];
+const gemOf = (id: string) => GEMS.find((g) => g.id === id) ?? GEMS[0];
 
-/** 나뭇잎 안의 보석 자리 (가로 260 × 세로 230 기준) */
+/** 나뭇잎 안의 열매 자리 (가로 260 × 세로 230 기준). 가운데부터 바깥으로 채워져요 */
 const SLOTS: [number, number][] = [
-  // 가운데부터 바깥으로 채워져요
   [130, 65], [100, 95], [160, 95], [130, 120], [75, 120], [185, 120],
   [105, 40], [155, 40], [80, 65], [180, 65], [45, 95], [215, 95],
   [100, 148], [160, 148], [30, 120], [230, 120], [55, 148], [205, 148],
   [85, 165], [175, 165],
 ];
 
-/** 이번 주(월~일) 할 일과 끝낸 할 일. 끝낸 것은 날짜 순 */
-export function weekGems(items: Item[], done: DoneMap, today: string): { total: number; gems: Kind[] } {
-  let total = 0;
-  const gems: Kind[] = [];
-  for (const k of weekDays(weekKey(today))) {
-    for (const it of itemsToCheck(items, k)) {
-      total++;
-      if (done[k]?.includes(it.id)) gems.push(it.kind);
-    }
-  }
-  return { total, gems };
-}
-
-/** 지난주까지 가득 채운 나무 수 */
-export function fullTrees(items: Item[], done: DoneMap, today: string): number {
-  const weeks = new Set(Object.keys(done).filter((k) => k < weekKey(today)).map(weekKey));
-  let n = 0;
-  for (const wk of weeks) {
-    const days = weekDays(wk).map((k) => itemsToCheck(items, k).map((it) => [k, it.id] as const)).flat();
-    if (days.length && days.every(([k, id]) => done[k]?.includes(id))) n++;
-  }
-  return n;
-}
-
-function Gem({ kind, x, y }: { kind?: Kind; x: number; y: number }) {
-  if (!kind)
-    return (
-      <View
-        style={{ position: 'absolute', left: x - 9, top: y - 9, width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: 'rgba(255,255,255,0.75)', borderStyle: 'dashed' }}
-      />
-    );
+/** 보석 한 알: 작은 꼭지에 매달린 반짝이는 보석 */
+function Gem({ id, size = 20 }: { id: string; size?: number }) {
+  const g = gemOf(id);
   return (
-    <View
-      style={{
-        position: 'absolute',
-        left: x - 10,
-        top: y - 10,
-        width: 20,
-        height: 20,
-        borderRadius: 10,
-        backgroundColor: GEM[kind].color,
-        borderWidth: 2,
-        borderColor: '#fff',
-        shadowColor: '#000',
-        shadowOpacity: 0.2,
-        shadowRadius: 2,
-        shadowOffset: { width: 0, height: 1 },
-        elevation: 2,
-      }}
-    >
-      <View style={{ position: 'absolute', left: 3, top: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.85)' }} />
+    <View style={{ alignItems: 'center' }}>
+      <View style={{ width: 2, height: size * 0.3, backgroundColor: '#3E8E52', borderRadius: 1 }} />
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size * 0.22,
+          transform: [{ rotate: '45deg' }],
+          backgroundColor: g.color,
+          borderWidth: 2,
+          borderColor: g.edge,
+          shadowColor: '#000',
+          shadowOpacity: 0.18,
+          shadowRadius: 2,
+          shadowOffset: { width: 0, height: 1 },
+          elevation: 2,
+        }}
+      >
+        <View style={{ position: 'absolute', left: size * 0.14, top: size * 0.14, width: size * 0.28, height: size * 0.28, borderRadius: size, backgroundColor: 'rgba(255,255,255,0.8)' }} />
+      </View>
     </View>
   );
 }
 
-export function GemTree({ items, done, name, today }: { items: Item[]; done: DoneMap; name: string; today: string }) {
-  const { total, gems } = weekGems(items, done, today);
-  const trees = fullTrees(items, done, today);
-  const cap = Math.min(total, MAX_SLOTS);
-  // 할 일이 20개보다 많으면 비율로 보석을 그려요
-  const shown = total > MAX_SLOTS ? gems.filter((_, i) => Math.floor(((i + 1) * cap) / total) > Math.floor((i * cap) / total)) : gems;
-  const full = total > 0 && gems.length >= total;
-  const left = total - gems.length;
+export function GemTree({ today }: { today: string }) {
+  const { child, items, done, gems, hangGem } = useKids();
+  const [pick, setPick] = useState<string | null>(null);
+  const total = gems.length;
+  const full = total > 0 && total % TREE_SIZE === 0;
+  const onTree = gems.slice(total - (full ? TREE_SIZE : total % TREE_SIZE));
+  const trees = Math.floor(total / TREE_SIZE) - (full ? 1 : 0);
+
+  const hasToday = itemsToCheck(items, today).length > 0;
+  const complete = dayComplete(items, done, today);
+  const gotToday = gems.some((g) => g.date === today);
+  const canGet = complete && !gotToday;
+
+  const message = gotToday
+    ? '오늘 보석을 달았어요 ✨ 내일도 다 하면 또 하나!'
+    : canGet
+      ? '🎉 오늘 할 일을 다 했어요! 보석을 하나 골라 나무에 달아 줘'
+      : hasToday
+        ? '오늘 할 일을 다 하면 보석을 하나 받아요'
+        : '오늘은 쉬는 날이에요';
 
   return (
     <Card style={{ marginTop: 18, alignItems: 'center' }}>
       <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={type.label}>🌳 {name}의 이번 주 보석 나무</Text>
+        <Text style={type.label}>🌳 {child.name}의 보석 나무</Text>
         <Text style={{ fontSize: 15, fontWeight: '800', color: colors.primary }}>
-          {gems.length} / {total}
+          {onTree.length} / {TREE_SIZE}
         </Text>
       </View>
-      <Text style={[type.caption, { alignSelf: 'stretch', marginTop: 2 }]}>
-        {total === 0
-          ? '이번 주 할 일이 생기면 보석 자리가 생겨요'
-          : full
-            ? '이번 주 나무가 보석으로 가득 찼어요! 🎉'
-            : `할 일 하나 끝내면 보석 하나! 이번 주 ${left}개 남았어요`}
-      </Text>
+      <Text style={[type.caption, { alignSelf: 'stretch', marginTop: 2 }]}>{message}</Text>
 
       <View
         accessible
-        accessibilityLabel={`이번 주 보석 나무, 보석 ${gems.length}개 / ${total}개${trees ? `, 가득 채운 나무 ${trees}그루` : ''}`}
+        accessibilityLabel={`보석 나무, 보석 ${onTree.length}개${trees ? `, 다 채운 나무 ${trees}그루` : ''}`}
         style={{ width: 260, height: 230, marginTop: 10 }}
       >
-        {/* 줄기 */}
         <View style={{ position: 'absolute', left: 117, top: 150, width: 26, height: 78, borderRadius: 8, backgroundColor: '#A8774F' }} />
-        {/* 나뭇잎 */}
         <View style={{ position: 'absolute', left: 15, top: 60, width: 110, height: 110, borderRadius: 55, backgroundColor: '#5FCB7E' }} />
         <View style={{ position: 'absolute', left: 135, top: 60, width: 110, height: 110, borderRadius: 55, backgroundColor: '#5FCB7E' }} />
         <View style={{ position: 'absolute', left: 50, top: 10, width: 160, height: 160, borderRadius: 80, backgroundColor: '#6FD98C' }} />
-        {SLOTS.slice(0, cap).map(([x, y], i) => (
-          <Gem key={i} kind={shown[i]} x={x} y={y} />
-        ))}
-      </View>
-
-      <View style={{ flexDirection: 'row', gap: 14, marginTop: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-        {(['kinder', 'academy', 'study'] as Kind[]).map((k) => (
-          <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: GEM[k].color }} />
-            <Text style={type.caption}>
-              {GEM[k].label} · {k === 'kinder' ? '어린이집·기타' : k === 'academy' ? '학원' : '공부'}
-            </Text>
+        {onTree.map((g, i) => (
+          <View key={g.date} style={{ position: 'absolute', left: SLOTS[i][0] - 10, top: SLOTS[i][1] - 16 }}>
+            <Gem id={g.gem} />
           </View>
         ))}
       </View>
-      {trees ? <Text style={[type.caption, { marginTop: 8 }]}>지금까지 가득 채운 나무 🌳 × {trees}</Text> : null}
+
+      {canGet ? (
+        <View style={{ alignSelf: 'stretch', marginTop: 12 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>
+            {GEMS.map((g) => (
+              <Pressable
+                key={g.id}
+                onPress={() => setPick(g.id)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: pick === g.id }}
+                accessibilityLabel={g.name}
+                style={{
+                  width: 64,
+                  alignItems: 'center',
+                  paddingVertical: 8,
+                  borderRadius: 14,
+                  borderWidth: 2,
+                  borderColor: pick === g.id ? colors.primary : 'transparent',
+                  backgroundColor: pick === g.id ? colors.surface : 'transparent',
+                }}
+              >
+                <Gem id={g.id} size={24} />
+                <Text style={[type.caption, { marginTop: 4, fontSize: 12 }]}>{g.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Pressable
+            onPress={() => pick && hangGem(today, pick)}
+            disabled={!pick}
+            accessibilityRole="button"
+            style={{ marginTop: 12, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: pick ? colors.primary : colors.surface }}
+          >
+            <Text style={{ fontSize: 16, fontWeight: '800', color: pick ? '#fff' : colors.faint }}>
+              {pick ? `${gemOf(pick).name} 나무에 달기` : '보석을 골라 줘'}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {full && !canGet ? <Text style={[type.caption, { marginTop: 8 }]}>나무가 보석으로 가득 찼어요! 🎉 다음 보석부터 새 나무가 자라요.</Text> : null}
+      {trees ? <Text style={[type.caption, { marginTop: 8 }]}>다 채운 나무 🌳 × {trees}</Text> : null}
     </Card>
   );
 }

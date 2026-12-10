@@ -54,6 +54,8 @@ export interface KidData {
   type?: string;
   /** 저금통 (경제 습관) */
   bank?: Bank;
+  /** 보석 나무: 할 일을 다 한 날 받아서 단 보석 */
+  gems?: { date: string; gem: string }[];
 }
 
 /** 저장되는 전체 정보. 돌보는 사람·설정·엄마 아빠 성향은 아이들이 함께 씁니다 */
@@ -114,6 +116,8 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
   removeKid: (id: string) => void;
   bank: Bank;
   setBank: (fn: (b: Bank) => Bank) => void;
+  gems: { date: string; gem: string }[];
+  hangGem: (date: string, gem: string) => void;
 }
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -132,6 +136,7 @@ const SAMPLE_KID: KidData = {
   investments: [],
   duty: SAMPLE_DUTY,
   paydays: [],
+  gems: ['ruby', 'gold', 'sapphire', 'emerald', 'amethyst', 'diamond', 'gold', 'ruby', 'sapphire', 'pearl', 'emerald'].map((gem, i) => ({ date: `sample-${i}`, gem })),
   bank: { spent: SAMPLE_SPENT, bonus: 0, goal: { title: '레고 공룡 세트', price: 30 }, log: [] },
 };
 
@@ -233,7 +238,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
         isSample: leaving ? false : s.isSample,
         kids: s.kids.map((k) => {
           if (k.id !== s.activeId) return k;
-          const base = leaving ? { ...k, done: {}, coupons: [], investments: [], paydays: [], bank: EMPTY_BANK } : k;
+          const base = leaving ? { ...k, done: {}, coupons: [], investments: [], paydays: [], bank: EMPTY_BANK, gems: [] } : k;
           return fn(base);
         }),
       };
@@ -273,6 +278,10 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const setBank = useCallback((fn: (b: Bank) => Bank) => updateKid((k) => ({ ...k, bank: fn({ ...EMPTY_BANK, ...k.bank }) })), [updateKid]);
+  const hangGem = useCallback(
+    (date: string, gem: string) => updateKid((k) => ((k.gems ?? []).some((g) => g.date === date) ? k : { ...k, gems: [...(k.gems ?? []), { date, gem }] })),
+    [updateKid],
+  );
   const setChild = useCallback((child: Child) => updateKid((k) => ({ ...k, child }), true), [updateKid]);
   const setWishes = useCallback((wishes: KidData['wishes']) => updateKid((k) => ({ ...k, wishes })), [updateKid]);
   const claimCoupon = useCallback(
@@ -362,6 +371,8 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       paydays: active.paydays,
       bank: { ...EMPTY_BANK, ...active.bank },
       setBank,
+      gems: active.gems ?? [],
+      hangGem,
       kids: state.kids,
       activeId: active.id,
       settings: state.settings,
@@ -393,7 +404,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       addKid,
       removeKid,
     }),
-    [state, active, ready, parentOk, passParent, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank],
+    [state, active, ready, parentOk, passParent, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, hangGem],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
