@@ -51,7 +51,7 @@ export function RecipeTile({
     <View style={{ width, height, borderRadius: 22, backgroundColor: dark ? colors.nightSoft : colors.tile, overflow: 'hidden' }}>
       <Photo {...v} tint={dark ? colors.nightSoft : colors.tile} emojiSize={Math.round(height * 0.42)} radius={22} label={recipe.title} style={{ width, height }} />
       {label ? (
-        <View style={{ position: 'absolute', top: 10, left: 10, backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+        <View style={{ position: 'absolute', top: 10, left: 10, backgroundColor: colors.sun, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
           <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '800' }}>{label}</Text>
         </View>
       ) : null}
@@ -89,7 +89,7 @@ export function MiniRecipeCard({
         scaleTo={0.97}
       >
         <RecipeTile recipe={recipe} width={size} height={size} dark={dark} label={label} />
-        <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '800', color: dark ? '#FFFFFF' : colors.ink, marginTop: 10 }} numberOfLines={1}>
+        <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '800', color: colors.ink, marginTop: 10 }} numberOfLines={1}>
           {recipe.title}
         </Text>
         <Text style={[type.caption, { marginTop: 2 }, dark && { color: colors.nightMuted }]} numberOfLines={1}>

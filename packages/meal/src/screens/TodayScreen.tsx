@@ -31,7 +31,7 @@ function RoundButton({ name, label, onPress }: { name: IconName; label: string; 
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? '#E5DDD2' : colors.tile, alignItems: 'center', justifyContent: 'center' })}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? '#E8E8E4' : colors.tile, alignItems: 'center', justifyContent: 'center' })}
     >
       <Icon name={name} size={20} color={colors.ink} />
     </Pressable>
@@ -62,7 +62,7 @@ function Shelf({ children, style }: { children: React.ReactNode; style?: object 
 /** 회색 둥근 띠 위의 짧은 안내 + 먹색 알약 버튼 (그림 없이 간결하게) */
 function Promo({ title, body, action, onPress }: { tone?: 'warm' | 'green'; title: string; body: string; action: string; onPress: () => void; emoji?: string }) {
   return (
-    <View style={{ backgroundColor: colors.tile, borderRadius: 22, padding: 18, marginTop: 14, gap: 4 }}>
+    <View style={{ backgroundColor: colors.yellow, borderRadius: 22, padding: 18, marginTop: 14, gap: 4 }}>
       <Text style={type.label}>{title}</Text>
       <Text style={{ fontSize: 13, lineHeight: 19, color: colors.muted }}>{body}</Text>
       <Pressable
@@ -170,7 +170,7 @@ export function TodayScreen() {
             minHeight: 44,
             paddingHorizontal: 16,
             borderRadius: 999,
-            backgroundColor: pressed ? '#E5DDD2' : colors.tile,
+            backgroundColor: pressed ? '#E8E8E4' : colors.tile,
           })}
         >
           <Text style={{ fontSize: 16, fontWeight: '800', color: colors.ink }}>우리 집</Text>
@@ -195,7 +195,7 @@ export function TodayScreen() {
           flexDirection: 'row',
           alignItems: 'center',
           gap: 10,
-          backgroundColor: pressed ? '#E5DDD2' : colors.tile,
+          backgroundColor: pressed ? '#E8E8E4' : colors.tile,
           borderRadius: 999,
           paddingHorizontal: 18,
           minHeight: 52,

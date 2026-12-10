@@ -22,42 +22,45 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
- * 색상: 웜 뉴트럴. 크림 바탕 + 따뜻한 먹색 + 테라코타 포인트 하나.
- * - 테라코타(primary/brand, 이름은 호환용 red)는 주요 버튼·강조 글자에만 씁니다 (흰 글자 대비 약 5.3:1).
+ * 색상: 화이트 + 노랑. 흰 바탕 + 먹색 글자 + 노란 포인트.
+ * - 노란 면(sun)은 버튼·하트·선택된 탭에, 진한 앰버(red/primary)는 강조 글자에만 주요 버튼·강조 글자에만 씁니다 (흰 바탕 대비 5.7:1).
  * - 선택된 칩·날짜는 먹색 알약 + 흰 글자.
- * - green/greenSoft는 '덜어내기' 같은 좋은 소식에 쓰는 진짜 초록입니다.
+ * - green/greenSoft는 '덜어내기' 같은 좋은 소식에 쓰는 진한 노랑입니다 (이름은 호환용).
  * 본문 글자는 모두 WCAG AA(4.5:1) 이상입니다.
  * (lime 이름은 예전 코드 호환용: 이제 '선택됨' 바탕 = 먹색)
  */
 export const colors = {
-  red: '#A04A25',
-  redSoft: '#F5E4DA',
-  lime: '#2B2622',
-  limeSoft: '#E7F6EC',
-  limeInk: '#0B6B35',
-  brand: '#A04A25',
-  ink: '#2B2622',
-  primary: '#A04A25',
-  primarySoft: '#EFE9E1',
-  yellow: '#FFF4D6',
-  accent: '#A04A25',
-  bg: '#FAF7F2',
-  surface: '#EFE9E1',
+  /** 포인트 글자·아이콘용 진한 노랑(앰버). 흰 바탕 대비 5.7:1. (이름은 호환용) */
+  red: '#866000',
+  /** 노란 포인트 면: 버튼·하트·선택된 탭 (그 위 글자는 먹색) */
+  sun: '#FFC83D',
+  redSoft: '#FFF1C2',
+  lime: '#1E1E1C',
+  limeSoft: '#FFF4CC',
+  limeInk: '#7A5800',
+  brand: '#866000',
+  ink: '#1E1E1C',
+  primary: '#866000',
+  primarySoft: '#F4F4F2',
+  yellow: '#FFF4CC',
+  accent: '#866000',
+  bg: '#FFFFFF',
+  surface: '#F4F4F2',
   card: '#FFFFFF',
-  text: '#2B2622',
-  muted: '#665C53',
-  faint: '#73685E',
-  line: '#E7DFD4',
-  green: '#0B6B35',
-  greenSoft: '#E7F6EC',
+  text: '#1E1E1C',
+  muted: '#5F5F5B',
+  faint: '#6A6A66',
+  line: '#ECECE8',
+  green: '#7A5800',
+  greenSoft: '#FFF4CC',
   warn: '#B3261E',
   warnSoft: '#FDECEA',
-  /** 어두운 카드(가로 스크롤 선반) 바탕과 그 위의 옅은 글자 */
-  night: '#2B2622',
-  nightSoft: '#3B342E',
-  nightMuted: '#CBBFB2',
-  /** 사진 타일 바탕 (연한 회색) */
-  tile: '#EFE9E1',
+  /** 강조 카드(가로 선반): 연한 노랑 바탕 + 흰 타일 + 먹색 글자 */
+  night: '#FFF1C2',
+  nightSoft: '#FFFFFF',
+  nightMuted: '#5F5F5B',
+  /** 사진 타일 바탕 (아주 연한 회색) */
+  tile: '#F4F4F2',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 28 };
@@ -201,11 +204,11 @@ export function WebGlobalStyle() {
     const el = document.createElement('style');
     el.id = id;
     el.textContent = `
-      ::selection { background: ${'#F0D6C8'}; color: ${'#191919'}; }
+      ::selection { background: ${'#FFE79A'}; color: ${'#191919'}; }
       * { caret-color: ${'#111111'}; -webkit-tap-highlight-color: transparent; }
       :focus { outline: none; }
       :focus-visible { outline: 2px solid ${'#111111'}; outline-offset: 2px; border-radius: 12px; }
-      input::placeholder { color: ${'#8A7A6D'}; }
+      input::placeholder { color: ${'#77776F'}; }
     `;
     document.head.appendChild(el);
   }, []);
@@ -286,7 +289,7 @@ export function Snackbar({
         accessibilityRole="button"
         style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }, pressed && { opacity: 0.6 }]}
       >
-        <Text style={{ color: '#F0A887', fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
+        <Text style={{ color: '#FFC83D', fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -326,7 +329,7 @@ export function SectionTitle({
             onPress={action.onPress}
             accessibilityRole="button"
             accessibilityLabel={action.label}
-            style={({ pressed }) => [styles.arrowButton, pressed && { backgroundColor: '#E5DDD2' }]}
+            style={({ pressed }) => [styles.arrowButton, pressed && { backgroundColor: '#E8E8E4' }]}
           >
             <Icon name="arrow-forward" size={18} color={colors.ink} />
           </Pressable>
@@ -573,7 +576,7 @@ export function Button({
 }) {
   const solid = variant === 'solid';
   // 비활성: 배경을 옅게 바꾸되 글자 대비(4.5:1)는 유지합니다.
-  const fg = disabled ? colors.muted : solid ? '#FFFFFF' : colors.ink;
+  const fg = disabled ? colors.muted : colors.ink;
   return (
     <PressableScale
       onPress={onPress}
@@ -583,9 +586,9 @@ export function Button({
       style={[
         styles.button,
         disabled
-          ? { backgroundColor: '#E5DDD2' }
+          ? { backgroundColor: '#E8E8E4' }
           : solid
-            ? { backgroundColor: colors.red }
+            ? { backgroundColor: colors.sun }
             : { backgroundColor: colors.surface },
         style,
       ]}
@@ -649,7 +652,7 @@ export function Notice({
  */
 export function Wash({ children, style }: { children?: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <LinearGradient colors={['#FBF7F1', '#F3E6DA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={style}>
+    <LinearGradient colors={['#FFFDF5', '#FFF1C2']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={style}>
       {children}
     </LinearGradient>
   );
@@ -671,8 +674,8 @@ export function HeartButton({
   label?: string;
 }) {
   const body = (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={on ? 'heart' : 'heart-outline'} size={Math.round(size * 0.5)} color="#FFFFFF" />
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.sun, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={on ? 'heart' : 'heart-outline'} size={Math.round(size * 0.5)} color={colors.ink} />
     </View>
   );
   if (!onPress) return <View accessibilityElementsHidden>{body}</View>;
@@ -711,7 +714,7 @@ export function NightCard({
     <View style={[{ backgroundColor: colors.night, borderRadius: radius.xl, paddingVertical: 20, overflow: 'hidden' }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginBottom: 14, gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Text style={[type.title, { color: '#FFFFFF' }]} accessibilityRole="header">
+          <Text style={type.title} accessibilityRole="header">
             {title}
           </Text>
           {sub ? <Text style={{ fontSize: 13, lineHeight: 18, color: colors.nightMuted, marginTop: 2 }}>{sub}</Text> : null}
@@ -721,9 +724,9 @@ export function NightCard({
             onPress={action.onPress}
             accessibilityRole="button"
             accessibilityLabel={action.label}
-            style={({ pressed }) => [styles.arrowButton, { backgroundColor: pressed ? '#4A4139' : colors.nightSoft }]}
+            style={({ pressed }) => [styles.arrowButton, { backgroundColor: pressed ? '#FFF9E6' : colors.nightSoft }]}
           >
-            <Icon name="arrow-forward" size={18} color="#FFFFFF" />
+            <Icon name="arrow-forward" size={18} color={colors.ink} />
           </Pressable>
         ) : null}
       </View>
@@ -754,7 +757,7 @@ export function ThumbChip({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
-        backgroundColor: selected ? colors.ink : pressed ? '#E5DDD2' : colors.tile,
+        backgroundColor: selected ? colors.ink : pressed ? '#E8E8E4' : colors.tile,
         borderRadius: 999,
         paddingLeft: 5,
         paddingRight: 14,
@@ -803,12 +806,12 @@ export function PillTabBar({
             accessibilityLabel={it.label}
             style={({ pressed }) => [
               styles.pillItem,
-              it.focused && { backgroundColor: colors.redSoft, paddingHorizontal: 16 },
+              it.focused && { backgroundColor: colors.sun, paddingHorizontal: 16 },
               pressed && !it.focused && { backgroundColor: colors.tile },
             ]}
           >
-            <Icon name={it.focused ? it.iconOn : it.icon} size={22} color={it.focused ? colors.red : colors.ink} />
-            {it.focused ? <Text style={{ fontSize: 14, fontWeight: '800', color: colors.red }}>{it.label}</Text> : null}
+            <Icon name={it.focused ? it.iconOn : it.icon} size={22} color={colors.ink} />
+            {it.focused ? <Text style={{ fontSize: 14, fontWeight: '800', color: colors.ink }}>{it.label}</Text> : null}
           </Pressable>
         ))}
       </View>
@@ -841,7 +844,7 @@ const styles = StyleSheet.create({
     padding: space.lg + 2,
     marginBottom: space.md,
     borderWidth: 1,
-    borderColor: '#EAE2D7',
+    borderColor: '#EDEDE9',
   },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
   floating: {
@@ -886,7 +889,7 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
     paddingRight: 8,
     minHeight: 52,
-    shadowColor: '#2B2118',
+    shadowColor: '#1E1E1C',
     shadowOpacity: 0.18,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
@@ -905,7 +908,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
     borderWidth: Platform.OS === 'web' ? 1 : 0,
-    borderColor: '#EAE2D7',
+    borderColor: '#EDEDE9',
   },
   pillItem: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, minWidth: 52, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center' },
   notice: { flexDirection: 'row', gap: 10, borderRadius: radius.lg, padding: 16, marginBottom: space.md },
