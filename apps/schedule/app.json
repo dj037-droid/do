@@ -7,12 +7,14 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.woorizip.schedule",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "말로 일정을 등록하려고 마이크를 사용해요.",
-        "NSSpeechRecognitionUsageDescription": "말한 내용을 글자로 바꿔 일정으로 만들려고 음성 인식을 사용해요."
-      }
+        "NSSpeechRecognitionUsageDescription": "말한 내용을 글자로 바꿔 일정으로 만들려고 음성 인식을 사용해요.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
@@ -27,6 +29,12 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.POST_NOTIFICATIONS"
+      ],
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {
@@ -49,7 +57,22 @@
           "microphonePermission": "말로 일정을 등록하려고 마이크를 사용해요.",
           "speechRecognitionPermission": "말한 내용을 글자로 바꿔 일정으로 만들려고 음성 인식을 사용해요."
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#F4F1FF"
+        }
       ]
-    ]
+    ],
+    "description": "아이의 유치원·학원·셔틀·공부 일정을 말로 등록하고, 아이가 직접 체크하며 칭찬 별을 모으는 가족 일정 앱",
+    "owner": "dj037s-team",
+    "extra": {
+      "eas": {
+        "projectId": "faba7723-5bae-42e2-80be-57aa07ea46c3"
+      }
+    }
   }
 }

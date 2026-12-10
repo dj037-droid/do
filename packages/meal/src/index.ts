@@ -17,3 +17,4 @@ export { PremiumScreen, PremiumUpsell } from './screens/PremiumScreen';
 export * from './legal';
 export { CreditsScreen } from './screens/CreditsScreen';
 export { PHOTO_CREDITS } from './photos';
+export * from './shop';

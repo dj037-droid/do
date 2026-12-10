@@ -1,7 +1,8 @@
+import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { kidsColors as colors, KidsIcon } from '@woorizip/schedule';
+import { FEATURES, kidsColors as colors, KidsIcon, useKids } from '@woorizip/schedule';
 
 type IconName = React.ComponentProps<typeof KidsIcon>['name'];
 const icon =
@@ -12,6 +13,9 @@ const icon =
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const { ready, onboarded } = useKids();
+  if (!ready) return null;
+  if (!onboarded) return <Redirect href={'/welcome' as never} />;
   // 넓은 화면에서도 막대가 너무 길어지지 않게 최대 480으로 가운데 둡니다.
   const side = Math.max(20, (width - 480) / 2);
   return (
@@ -45,7 +49,9 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: '오늘', tabBarIcon: icon('planet', 'planet-outline') }} />
       <Tabs.Screen name="week" options={{ title: '일주일', tabBarIcon: icon('calendar', 'calendar-outline') }} />
-      <Tabs.Screen name="stickers" options={{ title: '칭찬', tabBarIcon: icon('diamond', 'diamond-outline') }} />
+      <Tabs.Screen name="piggy" options={{ title: '저금통', href: FEATURES.piggy ? undefined : null, tabBarIcon: icon('wallet', 'wallet-outline') }} />
+      <Tabs.Screen name="academy" options={{ title: '학원', tabBarIcon: icon('school', 'school-outline') }} />
+      <Tabs.Screen name="stickers" options={{ title: '칭찬', href: FEATURES.rewards ? undefined : null, tabBarIcon: icon('diamond', 'diamond-outline') }} />
       <Tabs.Screen name="manage" options={{ title: '관리', tabBarIcon: icon('settings', 'settings-outline') }} />
     </Tabs>
   );

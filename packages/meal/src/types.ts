@@ -41,6 +41,14 @@ export type FoodGroup = 'grain' | 'protein' | 'veg' | 'fruit' | 'dairy';
 /** 주된 단백질: 한 주 동안 고기·생선·콩을 고르게 돌리기 위해 씁니다. */
 export type ProteinSource = 'beef' | 'pork' | 'chicken' | 'fish' | 'seafood' | 'egg' | 'tofu' | 'none';
 
+export type Heat = '손질' | '약불' | '중약불' | '중불' | '센불' | '센불→중불' | '센불→약불' | '전자레인지' | '에어프라이어' | '오븐' | '불 끄고';
+
+export interface StepInfo {
+  heat?: Heat;
+  /** 이 단계에 걸리는 시간 (예: '5분', '30초') */
+  time?: string;
+}
+
 export interface Recipe {
   id: string;
   title: string;
@@ -64,6 +72,14 @@ export interface Recipe {
   adaptable?: { allergen: Allergen; how: string }[];
   ingredients: Ingredient[];
   steps: string[];
+  /** 단계별 불 세기·시간 (steps와 같은 길이). 없으면 표시하지 않습니다. */
+  stepInfo?: StepInfo[];
+  /** 1 쉬움 · 2 보통 · 3 정성 */
+  level?: 1 | 2 | 3;
+  /** 맛있게 만드는 요령 */
+  tips?: string[];
+  /** 보관·다시 데우기 */
+  keep?: string;
   tags: string[];
   nutrition: Nutrition;
   food: Partial<Record<FoodGroup, number>>;

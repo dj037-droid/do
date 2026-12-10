@@ -1,0 +1,440 @@
+import { router } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { distanceLabel, useNearbyAcademies } from '../nearby';
+import { Badge, Button, Card, Chip, colors, Glow, Icon, IconButton, Muted, Row, Screen, SectionTitle, type } from '../ui';
+import {
+  ACADEMY_CHECKLIST,
+  AGE_BAND_LABEL,
+  COMMON_BY_BAND,
+  EDU_GOALS,
+  GOAL_PATH,
+  SCHOOL_DISTRICTS,
+  analyzePortfolio,
+  DOMAIN_INFO,
+  LEVEL_LABEL,
+  mapSearchUrls,
+  planClass,
+  recommendAcademies,
+  type DomainStat,
+  type Portfolio,
+  type Recommendation,
+  type Level,
+  type Suggestion,
+} from '../portfolio';
+import { KidSwitcher } from './parts';
+import { useKids } from '../store';
+import { ParentGate } from './ManageScreen';
+import { CHILD_TYPES, josa } from '../personality';
+import { WEEKDAY } from '../time';
+
+const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}시간${min % 60 ? ` ${min % 60}분` : ''}` : `${min}분`);
+const LEVEL_TONE: Record<Level, 'neutral' | 'green' | 'brand' | 'warn'> = { none: 'warn', low: 'brand', ok: 'green', much: 'neutral' };
+
+/** 영역 한 줄: 막대가 참고 기준(세로선)까지 차면 충분해요. */
+function DomainRow({ s }: { s: DomainStat }) {
+  const info = DOMAIN_INFO[s.domain];
+  // 막대 전체 = 기준의 2배 (기준이 0이면 2시간)
+  const full = s.target ? s.target * 2 : 120;
+  const pct = Math.min(1, s.minutes / full);
+  return (
+    <View style={{ gap: 6, paddingVertical: 10 }} accessible accessibilityLabel={`${info.label} 일주일 ${s.minutes}분, 참고 기준 ${s.target}분, ${LEVEL_LABEL[s.level]}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={{ fontSize: 18 }}>{info.emoji}</Text>
+        <Text style={[type.label, { flex: 1 }]}>{info.label}</Text>
+        <Text style={[type.caption, { fontWeight: '700' }]}>주 {hm(s.minutes)}</Text>
+        <Badge label={s.target === 0 && s.minutes === 0 ? '선택' : LEVEL_LABEL[s.level]} tone={s.target === 0 && s.minutes === 0 ? 'neutral' : LEVEL_TONE[s.level]} />
+      </View>
+      <View style={{ height: 10, borderRadius: 5, backgroundColor: colors.surface, overflow: 'hidden' }}>
+        <View style={{ width: `${pct * 100}%`, height: '100%', borderRadius: 5, backgroundColor: info.color }} />
+        {s.target ? <View style={{ position: 'absolute', left: '50%', top: -2, bottom: -2, width: 2, backgroundColor: colors.ink, opacity: 0.55 }} /> : null}
+      </View>
+      {s.items.length ? <Muted>{s.items.join(' · ')}</Muted> : null}
+    </View>
+  );
+}
+
+function SuggestionCard({ s }: { s: Suggestion }) {
+  const accent = s.tone === 'rest' ? colors.warn : '#2BB673';
+  const tag = s.tone === 'rest' ? '쉬어 가기' : '유지';
+  return (
+    <Card style={{ gap: 8, borderLeftWidth: 4, borderLeftColor: accent }}>
+      <Text style={{ fontSize: 12, fontWeight: '800', color: accent }}>{tag}</Text>
+      <Text style={[type.title, { fontSize: 18, lineHeight: 24 }]}>{s.title}</Text>
+      <Text style={type.body}>{s.why}</Text>
+      {s.actions.map((a) => (
+        <View key={a} style={{ flexDirection: 'row', gap: 8 }}>
+          <Text style={[type.body, { color: accent, fontWeight: '800' }]}>›</Text>
+          <Text style={[type.body, { flex: 1 }]}>{a}</Text>
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+/** 부족한 영역을 채울 추천 학원 한 장: 왜, 얼마나, 언제, 넣으면 점수가 어떻게 바뀌는지 */
+function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?: string }) {
+  const { items, child } = useKids();
+  const [cls, setCls] = useState(r.cls);
+  // 대안을 고르면 같은 빈 시간 기준으로 다시 계산합니다.
+  const plan = useMemo(() => (cls === r.cls ? r : { ...r, ...planClass(items, child.ageYears, p, r.domain, cls) }), [cls, r, items, child.ageYears, p]);
+  const info = DOMAIN_INFO[r.domain];
+  const gain = plan.scoreAfter - plan.scoreBefore;
+  const addToSchedule = () => {
+    const first = plan.slots[0];
+    const q = new URLSearchParams({
+      title: cls,
+      days: [...new Set(plan.slots.map((x) => x.day))].join(','),
+      ...(first ? { start: first.start, end: first.end } : {}),
+      memo: `${info.label} 보완 · 추천 학원`,
+    });
+    router.push(`/item/new?${q.toString()}` as never);
+  };
+  const query = cls.includes('학원') ? cls : `${cls} 학원`;
+  const urls = mapSearchUrls(area ?? '', query);
+  const nearby = useNearbyAcademies(area, cls);
+  return (
+    <Card style={{ gap: 10, borderWidth: r.rank === 1 ? 2 : 1, borderColor: r.rank === 1 ? colors.primary : colors.line }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Badge label={`추천 ${r.rank}`} tone={r.rank === 1 ? 'brand' : 'neutral'} />
+        <Text style={[type.caption, { fontWeight: '800', color: info.color }]}>
+          {info.emoji} {info.label} 보완
+        </Text>
+      </View>
+      <Text style={[type.title, { fontSize: 24, lineHeight: 30 }]}>{cls}</Text>
+      <Text style={type.body}>{plan.good}</Text>
+      <View style={{ backgroundColor: colors.surface, borderRadius: 14, padding: 12, gap: 6 }}>
+        <Text style={[type.caption, { fontWeight: '800' }]}>왜 필요해요?</Text>
+        <Text style={type.body}>{plan.reason}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1, borderRadius: 14, padding: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 2 }}>
+          <Text style={[type.caption, { fontWeight: '800' }]}>얼마나</Text>
+          <Text style={type.label}>
+            주 {plan.perWeek}회 · {plan.minutes}분
+          </Text>
+        </View>
+        <View style={{ flex: 1.3, borderRadius: 14, padding: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 2 }}>
+          <Text style={[type.caption, { fontWeight: '800' }]}>언제 (비어 있는 시간)</Text>
+          {plan.slots.length ? (
+            plan.slots.map((x) => (
+              <Text key={x.day} style={type.label}>
+                {WEEKDAY[x.day]} {x.start}~{x.end}
+              </Text>
+            ))
+          ) : (
+            <Text style={type.label}>빈 시간 없음</Text>
+          )}
+        </View>
+      </View>
+      {plan.slots.length ? (
+        <Text style={[type.body, { fontWeight: '700' }]}>
+          넣으면 균형 점수 {plan.scoreBefore} → <Text style={{ color: colors.primary, fontWeight: '900' }}>{plan.scoreAfter}</Text>
+          {gain > 0 ? ` (+${gain})` : ''}
+        </Text>
+      ) : (
+        <Muted>
+          평일 오후가 꽉 차 있어요.{plan.swapOut ? ` 시간이 많은 ‘${plan.swapOut}’ 하나를 이 수업으로 바꾸는 것을 고려해 보세요.` : ' 주말이나 다른 수업 대신 넣는 것을 고려해 보세요.'}
+        </Muted>
+      )}
+      {r.alternatives.length > 1 ? (
+        <View style={{ gap: 6 }}>
+          <Muted>같은 영역의 다른 수업</Muted>
+          <Row>
+            {r.alternatives.map((c) => (
+              <Chip key={c} label={c} selected={cls === c} onPress={() => setCls(c)} />
+            ))}
+          </Row>
+        </View>
+      ) : null}
+      <Button label="이 시간에 일정으로 넣어 보기" icon="add" onPress={addToSchedule} />
+      <Muted>학원 대신 집에서: {plan.atHome}</Muted>
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, gap: 8 }}>
+        <Text style={type.label}>
+          📍 {area ? `${area} ` : '우리 동네 '}{query}
+        </Text>
+        {!area ? (
+          <Muted>위에 동네를 넣으면 이 영역을 채울 동네 학원을 바로 찾아 드려요.</Muted>
+        ) : nearby.status === 'loading' ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : nearby.status === 'done' && nearby.places.length ? (
+          <View style={{ gap: 8 }}>
+            {nearby.places.slice(0, 3).map((pl) => (
+              <Pressable
+                key={pl.url}
+                onPress={() => Linking.openURL(pl.url)}
+                accessibilityRole="link"
+                accessibilityLabel={`${pl.name} 자세히 보기`}
+                style={({ pressed }) => [{ borderRadius: 14, padding: 12, backgroundColor: colors.surface, gap: 2 }, pressed && { opacity: 0.7 }]}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Text style={[type.label, { flex: 1 }]} numberOfLines={1}>
+                    {pl.name}
+                  </Text>
+                  {pl.distance != null ? <Text style={[type.caption, { fontWeight: '800' }]}>{distanceLabel(pl.distance)}</Text> : null}
+                </View>
+                <Muted numberOfLines={1}>{pl.address}</Muted>
+                {pl.phone ? (
+                  <Text onPress={() => Linking.openURL(`tel:${pl.phone!.replace(/[^0-9+]/g, '')}`)} style={[type.caption, { color: colors.primary, fontWeight: '800' }]}>
+                    📞 {pl.phone}
+                  </Text>
+                ) : null}
+              </Pressable>
+            ))}
+            <Muted>카카오맵 검색 결과를 가까운 순으로 보여 드려요. 광고나 제휴가 아니에요.</Muted>
+          </View>
+        ) : (
+          <View style={{ gap: 8 }}>
+            {nearby.status === 'done' ? <Muted>근처 3km 안에서 찾지 못했어요. 지도에서 넓게 찾아보세요.</Muted> : null}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button label="네이버 지도" icon="map" variant="outline" onPress={() => Linking.openURL(urls.naver)} style={{ flex: 1 }} />
+              <Button label="카카오맵" icon="navigate" variant="outline" onPress={() => Linking.openURL(urls.kakao)} style={{ flex: 1 }} />
+            </View>
+          </View>
+        )}
+      </View>
+    </Card>
+  );
+}
+
+/**
+ * 학원 분석 화면. 탭으로 열 때는 지도·외부 링크가 있어서 관리 화면처럼 부모님 확인을 먼저 거칩니다.
+ */
+export function PortfolioScreen({ asTab = false }: { asTab?: boolean } = {}) {
+  const { parentOk, passParent } = useKids();
+  if (asTab && !parentOk) {
+    return (
+      <Screen>
+        <Text style={[type.display, { marginTop: 8 }]} accessibilityRole="header">
+          학원 분석
+        </Text>
+        <Text style={[type.body, { color: colors.muted, marginTop: 6, marginBottom: 18 }]}>
+          우리 아이 학원을 분석하고 동네 학원을 추천하는 부모님 화면이에요.
+        </Text>
+        <ParentGate onPass={passParent} />
+      </Screen>
+    );
+  }
+  return <PortfolioBody asTab={asTab} />;
+}
+
+function PortfolioBody({ asTab }: { asTab: boolean }) {
+  const { child, items, settings, setSettings, family, setGoal } = useKids();
+  const goal = child.goal ?? 'balance';
+  const [area, setArea] = useState(settings.area ?? '');
+  const saveArea = () => area.trim() !== (settings.area ?? '') && setSettings({ ...settings, area: area.trim() || undefined });
+  const p = useMemo(() => analyzePortfolio(items, child.ageYears, goal), [items, child.ageYears, goal]);
+  const recs = useMemo(() => recommendAcademies(items, child.ageYears, goal), [items, child.ageYears, goal]);
+  const path = GOAL_PATH[goal][p.band];
+  const checks = p.suggestions.filter((s) => s.tone !== 'add');
+  const maxDay = Math.max(60, ...p.days.map((d) => d.minutes));
+  const verdict =
+    p.score >= 85 ? '균형이 아주 좋아요' : p.score >= 70 ? '대체로 균형이 좋아요' : p.score >= 50 ? '조금만 다듬으면 좋아요' : '살펴볼 점이 있어요';
+
+  return (
+    <Screen>
+      <KidSwitcher style={{ marginTop: 4 }} />
+      {asTab ? null : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -10 }}>
+          <IconButton
+            name="arrow-back"
+            label="뒤로"
+            color={colors.ink}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as never))}
+          />
+        </View>
+      )}
+      <Text style={[type.display, asTab && { marginTop: 8 }]} accessibilityRole="header">
+        학원 분석
+      </Text>
+      <Text style={[type.body, { color: colors.muted, marginTop: 6 }]}>
+        {child.name} · 만 {child.ageYears}세 · {AGE_BAND_LABEL[p.band]} 기준으로 일주일을 살펴봤어요
+      </Text>
+
+      {/* 요약 */}
+      <Glow style={{ marginTop: 18, gap: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+          <Text style={[type.numeral, { color: '#fff', fontSize: 52, lineHeight: 58 }]}>{p.score}</Text>
+          <View style={{ paddingBottom: 8 }}>
+            <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700', opacity: 0.85 }}>균형 점수</Text>
+            <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>{verdict}</Text>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {[
+            { k: '학원', v: `${p.academyCount}곳 · 주 ${p.academySessions}회` },
+            { k: '주간 학원', v: hm(p.academyMinutes) },
+            { k: '주간 집 학습', v: hm(p.studyMinutes) },
+          ].map((x) => (
+            <View key={x.k} style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 14, padding: 10, gap: 2 }}>
+              <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700', opacity: 0.85 }}>{x.k}</Text>
+              <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>{x.v}</Text>
+            </View>
+          ))}
+        </View>
+      </Glow>
+
+      {/* 재미로 보는 우리 가족 성향 */}
+      <Pressable
+        onPress={() => router.push('/family' as never)}
+        accessibilityRole="link"
+        accessibilityLabel="재미로 보는 우리 가족 성향 보기"
+        style={({ pressed }) => [
+          { marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+          pressed && { opacity: 0.85 },
+        ]}
+      >
+        <Text style={{ fontSize: 32 }}>{family.child ? CHILD_TYPES[family.child]?.emoji ?? '🧩' : '🧩'}</Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={type.label}>{family.child ? `${josa(child.name, '은', '는')} ${family.child} ${CHILD_TYPES[family.child]?.name ?? ''}` : '재미로 보는 우리 가족 성향'}</Text>
+          <Text style={type.caption}>{family.child ? '엄마·아빠와의 궁합과 상황별 육아법 보기' : '아이 성향 · 엄마 아빠와의 궁합 · 상황별 육아법'}</Text>
+        </View>
+        <Icon name="chevron-forward" size={18} color={colors.muted} />
+      </Pressable>
+
+      <SectionTitle>우리 집 교육 목표</SectionTitle>
+      <Muted style={{ marginTop: -4, marginBottom: 12 }}>집마다 바라는 방향이 달라요. 고르면 추천 학원과 영역별 기준이 목표에 맞게 바뀌어요.</Muted>
+      <Row>
+        {EDU_GOALS.map((g) => (
+          <Chip key={g.id} label={`${g.emoji} ${g.label}`} selected={goal === g.id} onPress={() => setGoal(g.id)} />
+        ))}
+      </Row>
+      <Card style={{ marginTop: 12, gap: 8 }}>
+        <Text style={type.label}>
+          {EDU_GOALS.find((g) => g.id === goal)!.emoji} {EDU_GOALS.find((g) => g.id === goal)!.label} · {EDU_GOALS.find((g) => g.id === goal)!.desc}
+        </Text>
+        {p.band === 'toddler' ? (
+          <Muted>만 1~2세는 목표와 관계없이 어린이집 생활, 바깥 놀이, 그림책이 가장 좋아요. 목표에 맞춘 추천은 만 3세부터 달라져요.</Muted>
+        ) : path ? (
+          <>
+            <Text style={[type.caption, { fontWeight: '800', color: colors.primary }]}>{AGE_BAND_LABEL[p.band]} · 흔히 알려진 준비 흐름</Text>
+            <Text style={type.body}>{path}</Text>
+          </>
+        ) : null}
+        <View style={{ height: 1, backgroundColor: colors.line, marginVertical: 4 }} />
+        <Text style={[type.caption, { fontWeight: '800', color: colors.text }]}>만 {child.ageYears}세 또래가 많이 다니는 학원</Text>
+        <Row>
+          {COMMON_BY_BAND[p.band].map((c) => (
+            <Badge key={c} label={c} />
+          ))}
+        </Row>
+        <Muted style={{ fontSize: 12 }}>일반적으로 알려진 경향을 정리한 참고 정보예요. 설문·통계 자료는 아니에요.</Muted>
+      </Card>
+
+      <SectionTitle right={recs.length ? <Badge label={`${recs.length}곳`} tone="brand" /> : null}>추천 학원</SectionTitle>
+      {recs.length ? (
+        <>
+          <Muted style={{ marginTop: -4, marginBottom: 12 }}>
+            {child.name}의 일주일에서 부족한 영역을 먼저 채우는 순서예요. 비어 있는 시간에 넣었을 때 균형이 얼마나 좋아지는지도 계산했어요.
+          </Muted>
+          <Card style={{ gap: 8 }}>
+            <Text style={type.label}>📍 우리 동네</Text>
+            <TextInput
+              value={area}
+              onChangeText={setArea}
+              onBlur={saveArea}
+              onSubmitEditing={saveArea}
+              placeholder="예: 마포구 망원동"
+              placeholderTextColor={colors.faint}
+              accessibilityLabel="우리 동네"
+              returnKeyType="search"
+              style={{ minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: colors.ink, backgroundColor: colors.card }}
+            />
+            <Muted>한 번 넣어 두면 추천 학원마다 우리 동네 학원을 자동으로 찾아 드려요.</Muted>
+            <Text style={[type.caption, { fontWeight: '800', color: colors.text, marginTop: 4 }]}>학군지에서 찾아보기</Text>
+            <Row>
+              {SCHOOL_DISTRICTS.map((d) => (
+                <Chip
+                  key={d}
+                  label={d}
+                  selected={settings.area === d}
+                  onPress={() => {
+                    setArea(d);
+                    setSettings({ ...settings, area: d });
+                  }}
+                />
+              ))}
+            </Row>
+          </Card>
+          <View style={{ gap: 12 }}>
+            {recs.map((r) => (
+              <RecommendCard key={`${r.id}-${r.cls}`} r={r} p={p} area={settings.area} />
+            ))}
+          </View>
+        </>
+      ) : (
+        <Card style={{ gap: 6 }}>
+          <Text style={type.label}>더 보탤 학원이 없어요 👏</Text>
+          <Muted>모든 영역이 참고 기준을 채우고 있어요. 지금처럼 꾸준히 이어 가세요.</Muted>
+        </Card>
+      )}
+
+      <SectionTitle>영역별 균형</SectionTitle>
+      <Card style={{ paddingVertical: 6 }}>
+        {p.domains.map((s) => (
+          <DomainRow key={s.domain} s={s} />
+        ))}
+      </Card>
+      <Muted style={{ marginTop: 8 }}>막대 가운데 세로선이 {AGE_BAND_LABEL[p.band]} 참고 기준이에요. 학원과 집 학습을 합친 시간이에요.</Muted>
+
+      <SectionTitle>요일별 바쁜 정도</SectionTitle>
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: 130 }}>
+          {p.days.map((d) => {
+            const over = d.tight.length > 0 || d.academies > (p.band === 'toddler' ? 1 : p.band === 'preschool' ? 2 : 3);
+            return (
+              <View key={d.day} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessible accessibilityLabel={`${WEEKDAY[d.day]}요일 학원 ${d.academies}개, 오후 ${d.minutes}분`}>
+                <Text style={{ fontSize: 11, fontWeight: '800', color: colors.muted }}>{d.minutes ? hm(d.minutes).replace('시간', 'h').replace('분', 'm').replace(' ', '') : ''}</Text>
+                <View
+                  style={{
+                    width: '70%',
+                    height: Math.max(4, (d.minutes / maxDay) * 84),
+                    borderRadius: 6,
+                    backgroundColor: over ? colors.warn : d.academies ? colors.primary : colors.line,
+                  }}
+                />
+                <Text style={{ fontSize: 13, fontWeight: '800', color: d.day === 0 ? colors.warn : colors.ink }}>{WEEKDAY[d.day]}</Text>
+              </View>
+            );
+          })}
+        </View>
+        <Muted style={{ marginTop: 10 }}>
+          {p.freeWeekdays.length
+            ? `학원 없는 평일: ${p.freeWeekdays.map((d) => WEEKDAY[d]).join(', ')}`
+            : '평일마다 학원이 있어요.'}{' '}
+          · 빨간 막대는 학원이 너무 많거나 쉬는 시간이 없는 날이에요.
+        </Muted>
+      </Card>
+
+      {checks.length ? (
+        <>
+          <SectionTitle>일정 점검</SectionTitle>
+          <View style={{ gap: 12 }}>
+            {checks.map((s) => (
+              <SuggestionCard key={s.id} s={s} />
+            ))}
+          </View>
+        </>
+      ) : null}
+      {p.unknown.length ? (
+        <Muted style={{ marginTop: 10 }}>
+          ‘{p.unknown.join('’, ‘')}’은(는) 어떤 수업인지 알 수 없어 분석에서 뺐어요. 일정 이름에 ‘수영’, ‘미술’처럼 종류를 넣어 주세요.
+        </Muted>
+      ) : null}
+
+      <SectionTitle>학원 고를 때 확인할 것</SectionTitle>
+      <Card style={{ gap: 10 }}>
+        {ACADEMY_CHECKLIST.map((c) => (
+          <View key={c} style={{ flexDirection: 'row', gap: 10 }}>
+            <Text style={{ fontSize: 15 }}>☑️</Text>
+            <Text style={[type.body, { flex: 1 }]}>{c}</Text>
+          </View>
+        ))}
+      </Card>
+
+      <Muted style={{ marginTop: 16 }}>
+        참고 기준은 일반적인 권장 활동을 바탕으로 한 대략적인 값이에요. 아이의 흥미와 컨디션, 가정 상황이 가장 중요해요. 아이가 힘들어하면 줄이는 것도 좋은 선택이에요.
+      </Muted>
+    </Screen>
+  );
+}

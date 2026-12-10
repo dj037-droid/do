@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Badge, Button, Chip, colors, Icon, inputStyle, Muted, Row, DISPLAY, type, useReducedMotion, Wash } from '../ui';
 import { describe, parseSchedule } from '../parse';
 import { useKids } from '../store';
-import { daysLabel, dateLabel, KIND_LABEL, timeLabel } from '../time';
+import { daysLabel, dateLabel, fromDateKey, KIND_LABEL, timeLabel, WEEKDAY } from '../time';
+import { dayKey, dutyFor, dutyRole, needsDuty, weeklyKey } from '../care';
 import type { Entry, Item } from '../types';
 import { say, useVoiceInput } from '../voice';
+import { shareText } from '../share';
 
 /** 타임라인 한 줄: 시간(명조) · 내용 · 체크 */
 export function EntryRow({
@@ -15,12 +17,15 @@ export function EntryRow({
   checked,
   onToggle,
   leading,
+  dateKey,
 }: {
   entry: Entry;
   checked?: boolean;
   onToggle?: () => void;
   /** 줄 맨 앞에 붙는 것 (끌기 손잡이) */
   leading?: React.ReactNode;
+  /** 있으면 그날 배웅·마중 담당을 보여 주고 바꿀 수 있습니다 */
+  dateKey?: string;
 }) {
   const { item, role, time } = entry;
   const s = item.shuttle;
@@ -52,6 +57,7 @@ export function EntryRow({
             {sub}
           </Muted>
         ) : null}
+        {dateKey && needsDuty(entry) ? <DutyChip entry={entry} dateKey={dateKey} /> : null}
       </Pressable>
       {onToggle && role === 'main' ? (
         <Pressable
@@ -76,6 +82,133 @@ export function EntryRow({
         <View style={{ width: 36 }} />
       )}
     </View>
+  );
+}
+
+/** 배웅·마중 담당 표시. 누르면 담당을 바꿉니다. */
+function DutyChip({ entry, dateKey }: { entry: Entry; dateKey: string }) {
+  const { duty, caregivers } = useKids();
+  const [open, setOpen] = useState(false);
+  const { who, oneDay } = dutyFor(duty, caregivers, entry, dateKey);
+  const role = dutyRole(entry);
+  return (
+    <>
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={who ? `${role} 담당 ${who.name}, 바꾸기` : `${role} 담당 정하기`}
+        hitSlop={6}
+        style={({ pressed }) => [
+          {
+            alignSelf: 'flex-start',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            marginTop: 4,
+            paddingHorizontal: 10,
+            minHeight: 28,
+            borderRadius: 14,
+            backgroundColor: who ? '#FFF4D1' : colors.surface,
+            borderWidth: 1,
+            borderColor: who ? colors.gold : colors.line,
+            borderStyle: who ? 'solid' : 'dashed',
+          },
+          pressed && { opacity: 0.7 },
+        ]}
+      >
+        <Text style={{ fontSize: 13, fontWeight: '700', color: who ? '#7A5200' : colors.muted }}>
+          {who ? `${who.emoji} ${who.name} ${role}` : `+ ${role} 담당`}
+          {oneDay ? ' · 오늘만' : ''}
+        </Text>
+      </Pressable>
+      <DutyPicker visible={open} entry={entry} dateKey={dateKey} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+/** 담당 고르기: 매주 같은 요일로, 또는 그날만 */
+export function DutyPicker({ visible, entry, dateKey, onClose }: { visible: boolean; entry: Entry; dateKey: string; onClose: () => void }) {
+  const { duty, caregivers, setDuty } = useKids();
+  const [scope, setScope] = useState<'week' | 'day'>('week');
+  const wd = WEEKDAY[fromDateKey(dateKey).getDay()];
+  const key = scope === 'week' ? weeklyKey(entry, dateKey) : dayKey(entry, dateKey);
+  const current = duty[key];
+  const role = dutyRole(entry);
+  const place = entry.role === 'drop' ? entry.item.shuttle?.dropPlace : entry.role === 'pickup' ? entry.item.shuttle?.pickupPlace : entry.item.place;
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable onPress={onClose} accessibilityLabel="닫기" style={{ flex: 1, backgroundColor: 'rgba(30,22,80,0.4)', justifyContent: 'flex-end' }}>
+        <Pressable onPress={() => {}} style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 12, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
+          <Text style={type.title}>
+            {entry.time} {entry.item.title} {role}
+          </Text>
+          {place ? <Muted>{place}</Muted> : null}
+          <Row>
+            <Chip label={`매주 ${wd}요일`} selected={scope === 'week'} onPress={() => setScope('week')} />
+            <Chip label={`${dateLabel(dateKey)}만`} selected={scope === 'day'} onPress={() => setScope('day')} />
+          </Row>
+          <View style={{ gap: 8 }}>
+            {caregivers.map((c) => {
+              const on = current === c.id;
+              return (
+                <Pressable
+                  key={c.id}
+                  onPress={() => (setDuty(key, on ? undefined : c.id), onClose())}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${c.name}에게 맡기기`}
+                  style={({ pressed }) => [
+                    { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? colors.primary : colors.line },
+                    pressed && { backgroundColor: colors.surface },
+                  ]}
+                >
+                  <Text style={{ fontSize: 26 }}>{c.emoji}</Text>
+                  <Text style={[type.label, { flex: 1 }]}>{c.name}</Text>
+                  {on ? <Icon name="checkmark-circle" size={22} color={colors.primary} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+          {current ? <Button label="담당 비우기" variant="outline" onPress={() => (setDuty(key, undefined), onClose())} /> : null}
+          {!caregivers.length ? <Muted>‘관리 → 함께 돌보는 사람’에서 가족·이모님을 먼저 넣어 주세요.</Muted> : null}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+/** 보내기 전에 내용을 보여 주고, 카톡·문자로 보내거나 복사합니다. 안 되면 글자를 길게 눌러 직접 복사할 수 있어요. */
+export function SharePreview({ text, title, onClose }: { text: string | null; title: string; onClose: () => void }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  useEffect(() => setState('idle'), [text]);
+  return (
+    <Modal visible={!!text} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable onPress={onClose} accessibilityLabel="닫기" style={{ flex: 1, backgroundColor: 'rgba(30,22,80,0.4)', justifyContent: 'flex-end' }}>
+        <Pressable onPress={() => {}} style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 12, width: '100%', maxWidth: 520, alignSelf: 'center', maxHeight: '86%' }}>
+          <Text style={type.title}>{title}</Text>
+          <ScrollView style={{ backgroundColor: colors.surface, borderRadius: 14, flexShrink: 1, maxHeight: 380 }} contentContainerStyle={{ padding: 14 }}>
+            <Text selectable style={{ fontSize: 14, lineHeight: 21, color: colors.text }}>
+              {text}
+            </Text>
+          </ScrollView>
+          <Button
+            label="카톡·문자로 보내기"
+            icon="share-social"
+            onPress={async () => {
+              const r = await shareText(text ?? '');
+              if (r === 'shared') onClose();
+              else setState(r);
+            }}
+          />
+          {state !== 'idle' ? (
+            <Muted>{state === 'copied' ? '복사했어요. 카톡 단톡방에 붙여 넣어 주세요.' : '여기서는 바로 보낼 수 없어요. 위 글자를 길게 눌러 복사해 주세요.'}</Muted>
+          ) : (
+            <Muted>가족 단톡방이나 이모님·도우미님께 보내 주세요.</Muted>
+          )}
+          <Button label="닫기" variant="outline" onPress={onClose} />
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }
 
@@ -266,5 +399,61 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
         </Wash>
       ) : null}
     </View>
+  );
+}
+
+/**
+ * 다자녀 집: 화면 위에서 아이를 고르는 줄. 아이가 한 명이면 보이지 않습니다.
+ * 고른 아이의 일정·완료·성향이 화면 전체에 보여요.
+ */
+/** 아이 이름표. showAdd면 아이가 한 명이어도 보이고, 끝에 '아이 추가'가 붙어요 */
+export function KidSwitcher({ style, showAdd = false }: { style?: object; showAdd?: boolean }) {
+  const { kids, activeId, switchKid } = useKids();
+  if (kids.length < 2 && !showAdd) return null;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ marginBottom: 12, flexGrow: 0 }, style]} contentContainerStyle={{ gap: 8 }}>
+      {kids.map((k) => {
+        const on = k.id === activeId;
+        return (
+          <Pressable
+            key={k.id}
+            onPress={() => switchKid(k.id)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={`${k.child.name} 보기`}
+            style={({ pressed }) => [
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 44,
+                paddingHorizontal: 14,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: on ? colors.primary : colors.line,
+                backgroundColor: on ? colors.primary : colors.card,
+              },
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <Text style={{ fontSize: 20 }}>{k.child.avatar ?? '🧒'}</Text>
+            <Text style={{ fontSize: 15, fontWeight: '800', color: on ? '#fff' : colors.text }}>{k.child.name}</Text>
+          </Pressable>
+        );
+      })}
+      {showAdd ? (
+        <Pressable
+          onPress={() => router.push('/welcome?step=1&add=1' as never)}
+          accessibilityRole="button"
+          accessibilityLabel="아이 추가"
+          style={({ pressed }) => [
+            { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.primary },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <Text style={{ fontSize: 15, fontWeight: '800', color: colors.primary }}>＋ 아이 추가</Text>
+        </Pressable>
+      ) : null}
+    </ScrollView>
   );
 }

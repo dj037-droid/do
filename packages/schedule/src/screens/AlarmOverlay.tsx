@@ -11,7 +11,7 @@ import { say } from '../voice';
  * 휴대폰 앱에서는 기기 알림이 울리므로 이 카드는 쓰지 않습니다.
  */
 export function AlarmOverlay() {
-  const { items, child, settings } = useKids();
+  const { kids, settings } = useKids();
   const [alarm, setAlarm] = useState<AlarmPayload | null>(null);
   const fired = useRef(new Set<string>());
 
@@ -21,9 +21,10 @@ export function AlarmOverlay() {
       const now = new Date();
       const today = toDateKey(now);
       const hhmm = fromMin(now.getHours() * 60 + now.getMinutes());
-      for (const item of items) {
+      for (const kid of kids)
+      for (const item of kid.items) {
         if (!occursOn(item, today)) continue;
-        for (const a of alarmsFor(item, child.name)) {
+        for (const a of alarmsFor(item, kid.child.name)) {
           const key = `${today}|${item.id}|${a.payload.role}`;
           if (a.at === hhmm && a.dayShift === 0 && !fired.current.has(key)) {
             fired.current.add(key);
@@ -36,7 +37,7 @@ export function AlarmOverlay() {
     check();
     const t = setInterval(check, 15000);
     return () => clearInterval(t);
-  }, [items, child.name, settings.speak]);
+  }, [kids, settings.speak]);
 
   if (!alarm) return null;
   return (

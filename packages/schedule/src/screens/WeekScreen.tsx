@@ -6,7 +6,7 @@ import { useKids } from '../store';
 import { weekDays, weekKey } from '../rewards';
 import { dateLabel, entriesOn, fromDateKey, fromMin, toDateKey, toMin, WEEKDAY } from '../time';
 import type { Entry, Item } from '../types';
-import { EntryRow } from './parts';
+import { EntryRow, KidSwitcher } from './parts';
 
 type Rect = { x: number; y: number; w: number; h: number };
 /** 화면 위치를 잴 수 있는 요소 */
@@ -34,7 +34,7 @@ function shiftItem(item: Item, newStart: string): Item {
  * 바꾼 뒤에는 '되돌리기'로 바로 되돌릴 수 있습니다.
  */
 export function WeekScreen() {
-  const { items, done, toggleDone, saveItem } = useKids();
+  const { items, done, toggleDone, saveItem, kids, child } = useKids();
   const today = toDateKey(new Date());
   const days = weekDays(weekKey(today));
   const [selected, setSelected] = useState(today);
@@ -168,6 +168,7 @@ export function WeekScreen() {
                     leading={main ? makeHandle(e) : <View style={{ width: HANDLE - 6 }} />}
                     checked={checked.includes(e.item.id)}
                     onToggle={() => toggleDone(selected, e.item.id)}
+                    dateKey={selected}
                   />
                 </View>
               </React.Fragment>
@@ -206,7 +207,10 @@ export function WeekScreen() {
           ) : null
         }
       >
-        <Title sub="≡ 손잡이를 끌어서 요일 칸에 놓으면 그 요일로, 다른 일정 위에 놓으면 시간이 바뀌어요">일주일</Title>
+        <View>
+          <KidSwitcher style={{ marginTop: 4 }} />
+          <Title sub="≡ 손잡이를 끌어서 요일 칸에 놓으면 그 요일로, 다른 일정 위에 놓으면 시간이 바뀌어요">{kids.length > 1 ? `${child.name}의 일주일` : '일주일'}</Title>
+        </View>
         {/* 요일 줄은 스크롤해도 위에 붙어 있어서, 아래쪽 일정도 바로 끌어다 놓을 수 있어요 */}
         <View style={{ backgroundColor: colors.bg, paddingVertical: 6, marginHorizontal: -20, paddingHorizontal: 20 }}>
         <View style={{ backgroundColor: colors.card, borderRadius: 20, padding: 10, borderWidth: 1, borderColor: colors.line }}>

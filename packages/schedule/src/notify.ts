@@ -68,11 +68,12 @@ export function alarmsFor(item: Item, childName: string): { at: string; dayShift
   return out;
 }
 
-/** 일정 전체를 기준으로 기기 알람을 처음부터 다시 맞춥니다. */
-export async function syncAlarms(items: Item[], childName: string): Promise<void> {
+/** 모든 아이의 일정을 기준으로 기기 알람을 처음부터 다시 맞춥니다. */
+export async function syncAlarms(groups: { items: Item[]; name: string }[]): Promise<void> {
   if (isWeb) return;
   if ((await notificationPermission(false)) !== 'granted') return;
   await Notifications.cancelAllScheduledNotificationsAsync();
+  for (const { items, name: childName } of groups)
   for (const item of items) {
     for (const a of alarmsFor(item, childName)) {
       const [hour, minute] = a.at.split(':').map(Number);

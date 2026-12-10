@@ -51,13 +51,14 @@ function Field({
 }
 
 /** 한 일정 자세히 고치기 (학원 정보, 셔틀, 학습 내용까지) */
-export function ItemScreen({ id }: { id: string }) {
-  const { items, saveItem, removeItem } = useKids();
+export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> }) {
+  const { items, saveItem, removeItem, kids, child } = useKids();
   const existing = items.find((i) => i.id === id);
   const [it, setIt] = useState<Item>(
-    existing ?? { id: '', kind: 'academy', title: '', days: [], date: toDateKey(new Date()), start: '15:00', remindMins: 10, alarm: true },
+    existing ?? { id: '', kind: 'academy', title: '', days: [], date: toDateKey(new Date()), start: '15:00', remindMins: 10, alarm: true, ...draft },
   );
   const [tried, setTried] = useState(false);
+  const [bringText, setBringText] = useState((existing?.bring ?? []).join(', '));
   const set = (p: Partial<Item>) => setIt((x) => ({ ...x, ...p }));
   const setS = (p: Partial<Shuttle>) => setIt((x) => ({ ...x, shuttle: { ...x.shuttle, ...p } }));
   const s = it.shuttle ?? {};
@@ -76,14 +77,15 @@ export function ItemScreen({ id }: { id: string }) {
     setTried(true);
     if (errors.length) return;
     const clean = Object.fromEntries(Object.entries(s).filter(([, v]) => v)) as Shuttle;
-    saveItem({ ...it, id: it.id || uid(), title: it.title.trim(), date: it.days.length ? undefined : it.date, shuttle: Object.keys(clean).length ? clean : undefined, end: it.end || undefined });
+    const bring = bringText.split(/[,，、\n]/).map((x) => x.trim()).filter(Boolean);
+    saveItem({ ...it, bring: bring.length ? bring : undefined, id: it.id || uid(), title: it.title.trim(), date: it.days.length ? undefined : it.date, shuttle: Object.keys(clean).length ? clean : undefined, end: it.end || undefined });
     router.back();
   };
 
   return (
     <Screen>
       <Stack.Screen options={{ title: existing ? existing.title : '새 일정' }} />
-      <Title>{existing ? '일정 고치기' : '새 일정'}</Title>
+      <Title sub={kids.length > 1 ? `${child.avatar ?? '🧒'} ${child.name}의 일정이에요` : undefined}>{existing ? '일정 고치기' : '새 일정'}</Title>
 
       <Card style={{ gap: 12 }}>
         <Row>
@@ -110,7 +112,9 @@ export function ItemScreen({ id }: { id: string }) {
         </View>
         <Field label="장소 · 학원 이름" value={it.place} onChange={(place) => set({ place })} />
         <Field label="연락처" value={it.phone} onChange={(phone) => set({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />
-        <Field label={it.kind === 'study' ? '공부 내용' : '메모'} value={it.memo} onChange={(memo) => set({ memo })} placeholder={it.kind === 'study' ? '예: 학습지 1장' : '준비물 등'} />
+        <Field label={it.kind === 'study' ? '공부 내용' : '메모'} value={it.memo} onChange={(memo) => set({ memo })} placeholder={it.kind === 'study' ? '예: 학습지 1장' : '예: 2층 201호'} />
+        <Field label="챙길 것 (쉼표로 나눠 적기)" value={bringText} onChange={setBringText} placeholder="예: 도복, 띠, 물병" />
+        <Muted>‘혼자서도 척척’ 화면에서 아이가 하나씩 눌러 확인해요.</Muted>
       </Card>
 
       <SectionTitle>셔틀</SectionTitle>
