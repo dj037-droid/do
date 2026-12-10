@@ -136,7 +136,8 @@ const SAMPLE_KID: KidData = {
   investments: [],
   duty: SAMPLE_DUTY,
   paydays: [],
-  gems: ['ruby', 'gold', 'sapphire', 'emerald', 'amethyst', 'diamond', 'gold', 'ruby', 'sapphire', 'pearl', 'emerald'].map((gem, i) => ({ date: `sample-${i}`, gem })),
+  // 샘플: 다 채운 나무 1그루 + 키우는 나무(보석 11개)
+  gems: Array.from({ length: 31 }, (_, i) => ({ date: `sample-${String(i).padStart(2, '0')}`, gem: ['ruby', 'gold', 'sapphire', 'emerald', 'amethyst', 'diamond', 'pearl'][(i * 3) % 7] })),
   bank: { spent: SAMPLE_SPENT, bonus: 0, goal: { title: '레고 공룡 세트', price: 30 }, log: [] },
 };
 
