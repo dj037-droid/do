@@ -37,12 +37,13 @@ function josa(word: string, a: string, b: string) {
  * 처음 시작 화면: 앱 소개 → 우리 아이 소개 → 일정을 어떻게 시작할지 고르기.
  * 샘플로 먼저 둘러볼 수도 있고, 나중에 오늘 화면에서 다시 들어올 수 있어요.
  */
-export function WelcomeScreen({ startStep = 0 }: { startStep?: number }) {
-  const { child, startOwn, browseSample, isSample } = useKids();
-  const [step, setStep] = useState(startStep);
-  const [name, setName] = useState(isSample ? '' : child.name);
-  const [age, setAge] = useState(isSample ? 6 : child.ageYears);
-  const [avatar, setAvatar] = useState(child.avatar ?? '🐰');
+export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: number; addMode?: boolean }) {
+  const { child, startOwn, browseSample, isSample, addKid } = useKids();
+  const [step, setStep] = useState(addMode ? 1 : startStep);
+  const fresh = isSample || addMode;
+  const [name, setName] = useState(fresh ? '' : child.name);
+  const [age, setAge] = useState(fresh ? 6 : child.ageYears);
+  const [avatar, setAvatar] = useState(addMode ? '🐯' : child.avatar ?? '🐰');
   const [keepSample, setKeepSample] = useState(true);
   const [people, setPeople] = useState<string[]>(['c-mom', 'c-dad']);
   const trimmed = name.trim();
@@ -50,6 +51,11 @@ export function WelcomeScreen({ startStep = 0 }: { startStep?: number }) {
   const finish = async () => {
     startOwn({ child: { name: trimmed, ageYears: age, avatar }, keepSample, caregivers: PEOPLE.filter((p) => people.includes(p.id)) });
     if (Platform.OS !== 'web') await notificationPermission(true).catch(() => 'denied');
+    router.replace('/' as never);
+  };
+  /** 다자녀: 아이를 한 명 더 넣고 오늘 화면으로 */
+  const add = () => {
+    addKid({ name: trimmed, ageYears: age, avatar });
     router.replace('/' as never);
   };
   const browse = () => {
@@ -63,6 +69,8 @@ export function WelcomeScreen({ startStep = 0 }: { startStep?: number }) {
         <Button label="우리 아이로 시작하기" onPress={() => setStep(1)} />
         <Button label="샘플 먼저 둘러보기" variant="outline" onPress={browse} />
       </View>
+    ) : step === 1 && addMode ? (
+      <Button label={trimmed ? `${trimmed} 추가하기` : '이름을 적어 주세요'} icon="add" disabled={!trimmed} onPress={add} />
     ) : step === 1 ? (
       <Button label={trimmed ? '다음' : '이름을 적어 주세요'} disabled={!trimmed} onPress={() => setStep(2)} />
     ) : (
@@ -73,8 +81,13 @@ export function WelcomeScreen({ startStep = 0 }: { startStep?: number }) {
     <Screen footer={footer} noTabs>
       {step > 0 ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginLeft: -10 }}>
-          <IconButton name="chevron-back" label="이전" onPress={() => setStep(step - 1)} color={colors.text} />
-          <Steps at={step} />
+          <IconButton
+            name="chevron-back"
+            label="이전"
+            onPress={() => (addMode ? (router.canGoBack() ? router.back() : router.replace('/' as never)) : setStep(step - 1))}
+            color={colors.text}
+          />
+          {addMode ? <View /> : <Steps at={step} />}
           <View style={{ width: 44 }} />
         </View>
       ) : null}
@@ -110,7 +123,7 @@ export function WelcomeScreen({ startStep = 0 }: { startStep?: number }) {
       {step === 1 ? (
         <>
           <Text style={[type.display, { marginTop: 12 }]} accessibilityRole="header">
-            우리 아이를{'\n'}소개해 주세요
+            {addMode ? '아이를 한 명 더\n소개해 주세요' : '우리 아이를\n소개해 주세요'}
           </Text>
           <View style={{ alignItems: 'center', marginVertical: 22 }}>
             <Avatar emoji={avatar} size={96} online={false} />
@@ -149,7 +162,9 @@ export function WelcomeScreen({ startStep = 0 }: { startStep?: number }) {
               </Pressable>
             ))}
           </Row>
-          <Muted style={{ marginTop: 14 }}>나이에 맞춰 학원 포트폴리오를 분석해 드려요.</Muted>
+          <Muted style={{ marginTop: 14 }}>
+            {addMode ? '아이마다 일정·학원 분석이 따로 있어요. 함께 돌보는 사람은 같이 써요.' : '나이에 맞춰 학원 포트폴리오를 분석해 드려요. 아이가 더 있으면 시작한 뒤 ‘관리 → 아이 추가’에서 넣을 수 있어요.'}
+          </Muted>
         </>
       ) : null}
 

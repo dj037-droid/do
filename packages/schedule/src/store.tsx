@@ -38,22 +38,32 @@ export interface Settings {
   pay: PayRule;
 }
 
-interface Persisted {
+/** 아이 한 명의 정보. 아이마다 일정·완료 기록·배웅마중 담당·성향을 따로 가집니다 */
+export interface KidData {
+  id: string;
   child: Child;
   items: Item[];
   done: DoneMap;
   wishes: { small: string[]; big: string[] };
   coupons: Coupon[];
   investments: Investment[];
-  settings: Settings;
-  caregivers: Caregiver[];
   duty: DutyMap;
   paydays: Payday[];
+  /** 재미로 보는 성향 4글자 */
+  type?: string;
+}
+
+/** 저장되는 전체 정보. 돌보는 사람·설정·엄마 아빠 성향은 아이들이 함께 씁니다 */
+interface Persisted {
+  kids: KidData[];
+  activeId: string;
+  settings: Settings;
+  caregivers: Caregiver[];
   isSample: boolean;
   /** 처음 시작 화면을 마쳤는지 */
   onboarded: boolean;
-  /** 재미로 보는 성향 4글자. 엄마·아빠는 모르는 칸을 '-'로 둡니다 */
-  family: FamilyTypes;
+  /** 엄마·아빠 성향 4글자. 모르는 칸은 '-' */
+  parents: { mom?: string; dad?: string };
 }
 
 export interface FamilyTypes {
@@ -62,8 +72,16 @@ export interface FamilyTypes {
   dad?: string;
 }
 
-interface Store extends Persisted {
+/** 화면에서 쓰는 값: 지금 고른 아이의 정보를 예전처럼 child·items·done… 로 바로 꺼내 씁니다 */
+interface Store extends Omit<KidData, 'id' | 'type'> {
   ready: boolean;
+  kids: KidData[];
+  activeId: string;
+  settings: Settings;
+  caregivers: Caregiver[];
+  isSample: boolean;
+  onboarded: boolean;
+  family: FamilyTypes;
   /** 이번에 앱을 켠 동안 부모님 확인을 통과했는지 (저장하지 않음) */
   parentOk: boolean;
   passParent: () => void;
@@ -87,15 +105,41 @@ interface Store extends Persisted {
   /** 처음 시작: 샘플로 먼저 둘러봅니다 */
   browseSample: () => void;
   setFamily: (f: Partial<FamilyTypes>) => void;
+  /** 다자녀: 아이 고르기·추가·삭제 */
+  switchKid: (id: string) => void;
+  addKid: (child: Child) => void;
+  removeKid: (id: string) => void;
 }
 
-const DEFAULTS: Persisted = {
+const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+const SAMPLE_KID: KidData = {
+  id: 'k-sample',
   child: SAMPLE_CHILD,
   items: SAMPLE_ITEMS,
   done: sampleDone(SAMPLE_ITEMS),
   wishes: SAMPLE_WISHES,
   coupons: [],
   investments: [],
+  duty: SAMPLE_DUTY,
+  paydays: [],
+};
+
+const newKid = (child: Child, wishes = SAMPLE_WISHES): KidData => ({
+  id: uid(),
+  child,
+  items: [],
+  done: {},
+  wishes,
+  coupons: [],
+  investments: [],
+  duty: {},
+  paydays: [],
+});
+
+const DEFAULTS: Persisted = {
+  kids: [SAMPLE_KID],
+  activeId: SAMPLE_KID.id,
   settings: {
     goals: { weekGoal: 5, monthGoal: 4 },
     allowance: 10000,
@@ -103,34 +147,56 @@ const DEFAULTS: Persisted = {
     pay: { perStar: 500, perMedal: 2000, monthBonus: 10000, savePct: 40, investPct: 20 },
   },
   caregivers: SAMPLE_CAREGIVERS,
-  duty: SAMPLE_DUTY,
-  paydays: [],
   isSample: true,
   onboarded: false,
-  family: {},
+  parents: {},
 };
 
-const Ctx = createContext<Store | null>(null);
-
-/** 샘플에서 우리 아이 것으로 바꾸는 순간, 샘플로 보여 주던 지난 기록은 지웁니다. */
-function leaveSample(s: Persisted): Persisted {
-  return s.isSample ? { ...s, isSample: false, done: {}, coupons: [], investments: [], paydays: [] } : s;
+/** 예전(아이 한 명) 저장 형식을 새 형식으로 옮깁니다 */
+type Legacy = Partial<Omit<KidData, 'id'>> & { family?: FamilyTypes; settings?: Settings; caregivers?: Caregiver[]; isSample?: boolean; onboarded?: boolean };
+function migrate(saved: Partial<Persisted> & Legacy): Persisted {
+  const settings = { ...DEFAULTS.settings, ...saved.settings, pay: { ...DEFAULTS.settings.pay, ...saved.settings?.pay } };
+  if (saved.kids?.length) {
+    const activeId = saved.kids.some((k) => k.id === saved.activeId) ? saved.activeId! : saved.kids[0].id;
+    return { ...DEFAULTS, ...saved, kids: saved.kids, activeId, settings, parents: saved.parents ?? {} } as Persisted;
+  }
+  const kid: KidData = {
+    ...SAMPLE_KID,
+    id: saved.isSample === false ? uid() : SAMPLE_KID.id,
+    ...(saved.child ? { child: saved.child } : {}),
+    ...(saved.items ? { items: saved.items } : {}),
+    ...(saved.done ? { done: saved.done } : {}),
+    ...(saved.wishes ? { wishes: saved.wishes } : {}),
+    coupons: saved.coupons ?? [],
+    investments: saved.investments ?? [],
+    duty: saved.duty ?? SAMPLE_DUTY,
+    paydays: saved.paydays ?? [],
+    type: saved.family?.child,
+  };
+  return {
+    kids: [kid],
+    activeId: kid.id,
+    settings,
+    caregivers: saved.caregivers ?? DEFAULTS.caregivers,
+    isSample: saved.isSample ?? true,
+    onboarded: saved.onboarded ?? saved.isSample === false,
+    parents: { mom: saved.family?.mom, dad: saved.family?.dad },
+  };
 }
-const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+const Ctx = createContext<Store | null>(null);
 
 export function KidsProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [state, setState] = useState<Persisted>(DEFAULTS);
   const [parentOk, setParentOk] = useState(false);
   const passParent = useCallback(() => setParentOk(true), []);
-  const lastItems = useRef<string>('');
+  const lastAlarms = useRef<string>('');
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
-        if (!raw) return;
-        const saved = JSON.parse(raw) as Partial<Persisted>;
-        setState({ ...DEFAULTS, ...saved, onboarded: saved.onboarded ?? saved.isSample === false, settings: { ...DEFAULTS.settings, ...saved.settings, pay: { ...DEFAULTS.settings.pay, ...saved.settings?.pay } } });
+        if (raw) setState(migrate(JSON.parse(raw)));
       })
       .catch(() => {})
       .finally(() => setReady(true));
@@ -139,84 +205,157 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
-    // 일정이 바뀌었을 때만 알람을 다시 맞춥니다.
-    const sig = JSON.stringify(state.items);
-    if (sig !== lastItems.current) {
-      lastItems.current = sig;
-      syncAlarms(state.items, state.child.name).catch(() => {});
+    // 일정이나 아이 이름이 바뀌었을 때만 알람을 다시 맞춥니다 (모든 아이 것을 함께).
+    const groups = state.kids.map((k) => ({ items: k.items, name: k.child.name }));
+    const sig = JSON.stringify(groups);
+    if (sig !== lastAlarms.current) {
+      lastAlarms.current = sig;
+      syncAlarms(groups).catch(() => {});
     }
   }, [state, ready]);
 
-  const saveItem = useCallback((item: Item) => {
+  /** 지금 고른 아이 정보만 바꿉니다. leave면 샘플에서 우리 아이 것으로 넘어갑니다 */
+  const updateKid = useCallback((fn: (k: KidData) => KidData, leave = false) => {
     setState((s) => {
-      const exists = s.items.some((i) => i.id === item.id);
-      return { ...leaveSample(s), items: exists ? s.items.map((i) => (i.id === item.id ? item : i)) : [...s.items, { ...item, id: item.id || uid() }] };
+      const leaving = leave && s.isSample;
+      return {
+        ...s,
+        isSample: leaving ? false : s.isSample,
+        kids: s.kids.map((k) => {
+          if (k.id !== s.activeId) return k;
+          const base = leaving ? { ...k, done: {}, coupons: [], investments: [], paydays: [] } : k;
+          return fn(base);
+        }),
+      };
     });
   }, []);
 
-  const removeItem = useCallback((id: string) => {
-    let removed: Item | undefined;
-    setState((s) => {
-      removed = s.items.find((i) => i.id === id);
-      return { ...s, items: s.items.filter((i) => i.id !== id) };
-    });
-    return removed;
-  }, []);
+  const saveItem = useCallback(
+    (item: Item) =>
+      updateKid((k) => {
+        const exists = k.items.some((i) => i.id === item.id);
+        return { ...k, items: exists ? k.items.map((i) => (i.id === item.id ? item : i)) : [...k.items, { ...item, id: item.id || uid() }] };
+      }, true),
+    [updateKid],
+  );
 
-  const restoreItem = useCallback((item: Item) => setState((s) => ({ ...s, items: [...s.items, item] })), []);
+  const removeItem = useCallback(
+    (id: string) => {
+      let removed: Item | undefined;
+      updateKid((k) => {
+        removed = k.items.find((i) => i.id === id);
+        return { ...k, items: k.items.filter((i) => i.id !== id) };
+      });
+      return removed;
+    },
+    [updateKid],
+  );
 
-  const toggleDone = useCallback((dateKey: string, itemId: string) => {
-    setState((s) => {
-      const d = s.done[dateKey] ?? [];
-      return { ...s, done: { ...s.done, [dateKey]: d.includes(itemId) ? d.filter((x) => x !== itemId) : [...d, itemId] } };
-    });
-  }, []);
+  const restoreItem = useCallback((item: Item) => updateKid((k) => ({ ...k, items: [...k.items, item] })), [updateKid]);
 
-  const setChild = useCallback((child: Child) => setState((s) => ({ ...leaveSample(s), child })), []);
-  const setWishes = useCallback((wishes: Persisted['wishes']) => setState((s) => ({ ...s, wishes })), []);
-  const claimCoupon = useCallback((c: Omit<Coupon, 'id' | 'earnedAt'>) => {
-    setState((s) =>
-      s.coupons.some((x) => x.kind === c.kind && x.period === c.period)
-        ? s
-        : { ...s, coupons: [...s.coupons, { ...c, id: uid(), earnedAt: new Date().toISOString() }] },
-    );
-  }, []);
-  const markCouponUsed = useCallback((id: string) => {
-    setState((s) => ({ ...s, coupons: s.coupons.map((c) => (c.id === id ? { ...c, usedAt: new Date().toISOString() } : c)) }));
-  }, []);
-  const addInvestment = useCallback((inv: Omit<Investment, 'id'>) => {
-    setState((s) => ({ ...s, investments: [...s.investments, { ...inv, id: uid() }] }));
-  }, []);
+  const toggleDone = useCallback(
+    (dateKey: string, itemId: string) =>
+      updateKid((k) => {
+        const d = k.done[dateKey] ?? [];
+        return { ...k, done: { ...k.done, [dateKey]: d.includes(itemId) ? d.filter((x) => x !== itemId) : [...d, itemId] } };
+      }),
+    [updateKid],
+  );
+
+  const setChild = useCallback((child: Child) => updateKid((k) => ({ ...k, child }), true), [updateKid]);
+  const setWishes = useCallback((wishes: KidData['wishes']) => updateKid((k) => ({ ...k, wishes })), [updateKid]);
+  const claimCoupon = useCallback(
+    (c: Omit<Coupon, 'id' | 'earnedAt'>) =>
+      updateKid((k) =>
+        k.coupons.some((x) => x.kind === c.kind && x.period === c.period) ? k : { ...k, coupons: [...k.coupons, { ...c, id: uid(), earnedAt: new Date().toISOString() }] },
+      ),
+    [updateKid],
+  );
+  const markCouponUsed = useCallback(
+    (id: string) => updateKid((k) => ({ ...k, coupons: k.coupons.map((c) => (c.id === id ? { ...c, usedAt: new Date().toISOString() } : c)) })),
+    [updateKid],
+  );
+  const addInvestment = useCallback((inv: Omit<Investment, 'id'>) => updateKid((k) => ({ ...k, investments: [...k.investments, { ...inv, id: uid() }] })), [updateKid]);
   const setSettings = useCallback((settings: Settings) => setState((s) => ({ ...s, settings })), []);
   const setCaregivers = useCallback((caregivers: Caregiver[]) => setState((s) => ({ ...s, caregivers })), []);
-  const setDuty = useCallback((key: string, who?: string) => {
-    setState((s) => {
-      const duty = { ...s.duty };
-      if (who) duty[key] = who;
-      else delete duty[key];
-      return { ...s, duty };
-    });
-  }, []);
-  const receivePay = useCallback((p: Omit<Payday, 'paidAt'>) => {
-    setState((s) => (s.paydays.some((x) => x.month === p.month) ? s : { ...s, paydays: [...s.paydays, { ...p, paidAt: new Date().toISOString() }] }));
-  }, []);
-  const markPaydayInvested = useCallback((month: string) => {
-    setState((s) => ({ ...s, paydays: s.paydays.map((x) => (x.month === month ? { ...x, invested: true } : x)) }));
-  }, []);
+  const setDuty = useCallback(
+    (key: string, who?: string) =>
+      updateKid((k) => {
+        const duty = { ...k.duty };
+        if (who) duty[key] = who;
+        else delete duty[key];
+        return { ...k, duty };
+      }),
+    [updateKid],
+  );
+  const receivePay = useCallback(
+    (p: Omit<Payday, 'paidAt'>) =>
+      updateKid((k) => (k.paydays.some((x) => x.month === p.month) ? k : { ...k, paydays: [...k.paydays, { ...p, paidAt: new Date().toISOString() }] })),
+    [updateKid],
+  );
+  const markPaydayInvested = useCallback(
+    (month: string) => updateKid((k) => ({ ...k, paydays: k.paydays.map((x) => (x.month === month ? { ...x, invested: true } : x)) })),
+    [updateKid],
+  );
 
   const startOwn = useCallback(({ child, keepSample, caregivers }: { child: Child; keepSample: boolean; caregivers: Caregiver[] }) => {
     setState((s) => {
       const ids = new Set(caregivers.map((c) => c.id));
-      const duty = keepSample ? Object.fromEntries(Object.entries(SAMPLE_DUTY).filter(([, who]) => ids.has(who))) : {};
-      return { ...DEFAULTS, settings: s.settings, wishes: s.wishes, family: s.family, child, caregivers, duty, items: keepSample ? SAMPLE_ITEMS : [], done: {}, isSample: false, onboarded: true };
+      const kid: KidData = {
+        ...newKid(child),
+        items: keepSample ? SAMPLE_ITEMS : [],
+        duty: keepSample ? Object.fromEntries(Object.entries(SAMPLE_DUTY).filter(([, who]) => ids.has(who))) : {},
+        type: s.kids.find((k) => k.id === s.activeId)?.type,
+      };
+      return { ...s, kids: [kid], activeId: kid.id, caregivers, isSample: false, onboarded: true };
     });
   }, []);
-  const setFamily = useCallback((f: Partial<FamilyTypes>) => setState((s) => ({ ...s, family: { ...s.family, ...f } })), []);
+  const setFamily = useCallback(
+    (f: Partial<FamilyTypes>) =>
+      setState((s) => ({
+        ...s,
+        parents: { mom: 'mom' in f ? f.mom : s.parents.mom, dad: 'dad' in f ? f.dad : s.parents.dad },
+        kids: 'child' in f ? s.kids.map((k) => (k.id === s.activeId ? { ...k, type: f.child } : k)) : s.kids,
+      })),
+    [],
+  );
   const browseSample = useCallback(() => setState((s) => ({ ...s, onboarded: true })), []);
 
+  const switchKid = useCallback((id: string) => setState((s) => (s.kids.some((k) => k.id === id) ? { ...s, activeId: id } : s)), []);
+  /** 아이 추가. 샘플을 보던 중이면 샘플 아이를 비우고 새 아이부터 시작합니다 */
+  const addKid = useCallback((child: Child) => {
+    setState((s) => {
+      const kid = newKid(child);
+      const kids = s.isSample ? [kid] : [...s.kids, kid];
+      return { ...s, kids, activeId: kid.id, isSample: false, onboarded: true };
+    });
+  }, []);
+  const removeKid = useCallback((id: string) => {
+    setState((s) => {
+      if (s.kids.length <= 1) return s;
+      const kids = s.kids.filter((k) => k.id !== id);
+      return { ...s, kids, activeId: s.activeId === id ? kids[0].id : s.activeId };
+    });
+  }, []);
+
+  const active = state.kids.find((k) => k.id === state.activeId) ?? state.kids[0];
   const value = useMemo<Store>(
     () => ({
-      ...state,
+      child: active.child,
+      items: active.items,
+      done: active.done,
+      wishes: active.wishes,
+      coupons: active.coupons,
+      investments: active.investments,
+      duty: active.duty,
+      paydays: active.paydays,
+      kids: state.kids,
+      activeId: active.id,
+      settings: state.settings,
+      caregivers: state.caregivers,
+      isSample: state.isSample,
+      onboarded: state.onboarded,
+      family: { child: active.type, mom: state.parents.mom, dad: state.parents.dad },
       ready,
       parentOk,
       passParent,
@@ -237,8 +376,11 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       startOwn,
       browseSample,
       setFamily,
+      switchKid,
+      addKid,
+      removeKid,
     }),
-    [state, ready, parentOk, passParent, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily],
+    [state, active, ready, parentOk, passParent, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

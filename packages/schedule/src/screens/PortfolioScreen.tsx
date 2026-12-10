@@ -18,6 +18,7 @@ import {
   type Level,
   type Suggestion,
 } from '../portfolio';
+import { KidSwitcher } from './parts';
 import { useKids } from '../store';
 import { ParentGate } from './ManageScreen';
 import { CHILD_TYPES, josa } from '../personality';
@@ -226,6 +227,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
 
   return (
     <Screen>
+      <KidSwitcher style={{ marginTop: 4 }} />
       {asTab ? null : (
         <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -10 }}>
           <IconButton

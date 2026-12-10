@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { Avatar, Button, Card, Celebration, colors, DISPLAY, Divider, Glow, Icon, Muted, Pill, Screen, SectionTitle, type } from '../ui';
+import { KidSwitcher } from './parts';
 import { useKids } from '../store';
 import { dutyFor, needsDuty } from '../care';
 import { entriesOn, leftLabel, toDateKey, toMin } from '../time';
@@ -86,6 +87,7 @@ export function SoloScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Screen>
+        <KidSwitcher style={{ marginTop: 4 }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
           <Pressable
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as never))}

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Chip, colors, DISPLAY, Glow, IconButton, Muted, Pill, Row, Screen, SectionTitle, type } from '../ui';
+import { KidSwitcher } from './parts';
 import { useKids } from '../store';
 import { shareText } from '../share';
 import {
@@ -102,6 +103,7 @@ export function FamilyTypeScreen() {
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/academy' as never))}
         />
       </View>
+      <KidSwitcher />
       <Text style={type.display} accessibilityRole="header">
         우리 가족 성향
       </Text>

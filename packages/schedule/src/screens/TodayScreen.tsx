@@ -9,7 +9,7 @@ import { dateLabel, entriesOn, leftLabel, nextShuttle, toDateKey, WEEKDAY } from
 import { dayComplete, itemsToCheck, monthBadges, monthKey, weekDays, weekKey } from '../rewards';
 import { describe } from '../parse';
 import type { Item } from '../types';
-import { EntryRow, SharePreview, VoicePanel } from './parts';
+import { EntryRow, SharePreview, VoicePanel, KidSwitcher } from './parts';
 
 /** 30초마다 화면 시계를 갱신 (다음 셔틀 남은 시간) */
 function useNow() {
@@ -22,7 +22,7 @@ function useNow() {
 }
 
 export function TodayScreen() {
-  const { child, items, done, toggleDone, removeItem, isSample, settings, duty, caregivers } = useKids();
+  const { child, items, done, toggleDone, removeItem, isSample, settings, caregivers, kids } = useKids();
   const now = useNow();
   const today = toDateKey(now);
   const entries = entriesOn(items, today);
@@ -52,6 +52,7 @@ export function TodayScreen() {
         ) : null
       }
     >
+      <KidSwitcher style={{ marginTop: 4 }} />
       {/* 프로필: 아바타 + 말풍선 상태 */}
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 8 }}>
         <Avatar emoji={child.avatar ?? '🐰'} size={84} />
@@ -161,7 +162,7 @@ export function TodayScreen() {
       )}
       <Muted style={{ marginTop: 4 }}>동그라미를 누르면 완료 체크. 노란 이름표를 누르면 배웅·마중 담당을 바꿀 수 있어요.</Muted>
       {entries.length ? (
-        <Button label="오늘 일정 가족에게 보내기" icon="share-social" variant="outline" onPress={() => setShareMsg(dayText(items, duty, caregivers, child, today))} style={{ marginTop: 12 }} />
+        <Button label="오늘 일정 가족에게 보내기" icon="share-social" variant="outline" onPress={() => setShareMsg(dayText(kids, caregivers, today))} style={{ marginTop: 12 }} />
       ) : null}
       <SharePreview text={shareMsg} title="오늘 일정 보내기" onClose={() => setShareMsg(null)} />
     </Screen>

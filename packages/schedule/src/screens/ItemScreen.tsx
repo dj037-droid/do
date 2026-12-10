@@ -52,7 +52,7 @@ function Field({
 
 /** 한 일정 자세히 고치기 (학원 정보, 셔틀, 학습 내용까지) */
 export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> }) {
-  const { items, saveItem, removeItem } = useKids();
+  const { items, saveItem, removeItem, kids, child } = useKids();
   const existing = items.find((i) => i.id === id);
   const [it, setIt] = useState<Item>(
     existing ?? { id: '', kind: 'academy', title: '', days: [], date: toDateKey(new Date()), start: '15:00', remindMins: 10, alarm: true, ...draft },
@@ -85,7 +85,7 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
   return (
     <Screen>
       <Stack.Screen options={{ title: existing ? existing.title : '새 일정' }} />
-      <Title>{existing ? '일정 고치기' : '새 일정'}</Title>
+      <Title sub={kids.length > 1 ? `${child.avatar ?? '🧒'} ${child.name}의 일정이에요` : undefined}>{existing ? '일정 고치기' : '새 일정'}</Title>
 
       <Card style={{ gap: 12 }}>
         <Row>

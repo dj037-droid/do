@@ -19,7 +19,7 @@ import {
 import { notificationPermission } from "../notify";
 import { CARE_EMOJIS, honor } from "../care";
 import { caregiverWeekText } from "../share";
-import { SharePreview } from "./parts";
+import { KidSwitcher, SharePreview } from "./parts";
 import { RuleLadder } from "./StickerScreen";
 import { FEATURES } from "../features";
 import { useKids } from "../store";
@@ -325,7 +325,11 @@ export function ManageScreen() {
     duty,
     parentOk,
     passParent,
+    kids,
+    activeId,
+    removeKid,
   } = useKids();
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [shareMsg, setShareMsg] = useState<{
     title: string;
     text: string;
@@ -366,7 +370,20 @@ export function ManageScreen() {
       />
 
 
-      <SectionTitle>아이</SectionTitle>
+      <SectionTitle
+        right={
+          <Button
+            label="아이 추가"
+            icon="add"
+            variant="outline"
+            onPress={() => router.push("/welcome?step=1&add=1" as never)}
+            style={{ minHeight: 40, paddingHorizontal: 14 }}
+          />
+        }
+      >
+        {kids.length > 1 ? `아이 ${kids.length}명` : "아이"}
+      </SectionTitle>
+      <KidSwitcher />
       <Card style={{ gap: 10 }}>
         <TextInput
           value={child.name}
@@ -413,6 +430,19 @@ export function ManageScreen() {
             />
           ))}
         </Row>
+        {kids.length > 1 ? (
+          <Button
+            label={confirmRemove === activeId ? `정말 ${child.name}의 일정을 모두 지울까요? 한 번 더 누르세요` : `${child.name} 지우기`}
+            variant="outline"
+            onPress={() => {
+              if (confirmRemove === activeId) {
+                removeKid(activeId);
+                setConfirmRemove(null);
+              } else setConfirmRemove(activeId);
+            }}
+            style={{ minHeight: 44 }}
+          />
+        ) : null}
       </Card>
 
       <SectionTitle>함께 돌보는 사람</SectionTitle>
@@ -431,7 +461,7 @@ export function ManageScreen() {
               onShare={() =>
                 setShareMsg({
                   title: `${honor(c.name)}께 이번 주 부탁 보내기`,
-                  text: caregiverWeekText(items, duty, caregivers, child, c),
+                  text: caregiverWeekText(kids, caregivers, c),
                 })
               }
             />

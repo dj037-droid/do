@@ -401,3 +401,45 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
     </View>
   );
 }
+
+/**
+ * 다자녀 집: 화면 위에서 아이를 고르는 줄. 아이가 한 명이면 보이지 않습니다.
+ * 고른 아이의 일정·완료·성향이 화면 전체에 보여요.
+ */
+export function KidSwitcher({ style }: { style?: object }) {
+  const { kids, activeId, switchKid } = useKids();
+  if (kids.length < 2) return null;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ marginBottom: 12, flexGrow: 0 }, style]} contentContainerStyle={{ gap: 8 }}>
+      {kids.map((k) => {
+        const on = k.id === activeId;
+        return (
+          <Pressable
+            key={k.id}
+            onPress={() => switchKid(k.id)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={`${k.child.name} 보기`}
+            style={({ pressed }) => [
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 44,
+                paddingHorizontal: 14,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: on ? colors.primary : colors.line,
+                backgroundColor: on ? colors.primary : colors.card,
+              },
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <Text style={{ fontSize: 20 }}>{k.child.avatar ?? '🧒'}</Text>
+            <Text style={{ fontSize: 15, fontWeight: '800', color: on ? '#fff' : colors.text }}>{k.child.name}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
