@@ -213,7 +213,7 @@ export const MORE_RECIPES: Recipe[] = [
       { name: '양파', amount: '1개', category: '채소' },
       { name: '양배추', amount: '1/8통', category: '채소' },
       { name: '간장', amount: '3큰술', category: '양념' },
-      { name: '배즙(또는 설탕 1큰술)', amount: '3큰술', category: '양념' },
+      { name: '배즙', amount: '3큰술 (없으면 설탕 1큰술)', category: '양념' },
       { name: '다진 마늘', amount: '1큰술', category: '양념' },
       { name: '참기름', amount: '1작은술', category: '양념' },
     ],

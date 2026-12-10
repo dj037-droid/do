@@ -175,7 +175,7 @@ const BASE_RECIPES: Recipe[] = [
       { name: '양파', amount: '1개', category: '채소' },
       { name: '당근', amount: '1/3개', category: '채소' },
       { name: '간장', amount: '4큰술', category: '양념' },
-      { name: '배즙(또는 설탕 1큰술)', amount: '3큰술', category: '양념' },
+      { name: '배즙', amount: '3큰술 (없으면 설탕 1큰술)', category: '양념' },
       { name: '다진 마늘', amount: '1큰술', category: '양념' },
       { name: '참기름', amount: '1큰술', category: '양념' },
     ],
@@ -297,7 +297,7 @@ const BASE_RECIPES: Recipe[] = [
       { name: '달걀', amount: '4개', category: '달걀·유제품' },
       { name: '우유', amount: '3큰술', category: '달걀·유제품' },
       { name: '버터', amount: '1큰술', category: '달걀·유제품' },
-      { name: '방울토마토', amount: '8개', category: '과일' },
+      { name: '방울토마토', amount: '8개', category: '채소' },
     ],
     steps: [
       '달걀에 우유를 넣고 풉니다.',
@@ -371,7 +371,8 @@ const BASE_RECIPES: Recipe[] = [
     ingredients: [
       { name: '두부', amount: '1모', category: '기타' },
       { name: '다진 소고기', amount: '100g', category: '육류·생선' },
-      { name: '당근·양파 다진 것', amount: '1/2컵', category: '채소' },
+      { name: '당근', amount: '1/4개', category: '채소' },
+      { name: '양파', amount: '1/4개', category: '채소' },
       { name: '달걀', amount: '1개', category: '달걀·유제품' },
       { name: '부침가루', amount: '3큰술', category: '곡류·면' },
     ],
@@ -401,7 +402,7 @@ const BASE_RECIPES: Recipe[] = [
     ingredients: [
       { name: '밥', amount: '2공기', category: '곡류·면' },
       { name: '익은 김치', amount: '1컵', category: '채소' },
-      { name: '스팸 또는 햄', amount: '100g', category: '육류·생선' },
+      { name: '햄', amount: '100g (스팸도 좋아요)', category: '육류·생선' },
       { name: '달걀', amount: '2개', category: '달걀·유제품' },
       { name: '간장', amount: '1작은술', category: '양념' },
       { name: '참기름', amount: '1작은술', category: '양념' },
@@ -464,7 +465,8 @@ const BASE_RECIPES: Recipe[] = [
       { name: '김밥용 김', amount: '4장', category: '기타' },
       { name: '달걀', amount: '3개', category: '달걀·유제품' },
       { name: '오이', amount: '1/2개', category: '채소' },
-      { name: '참기름·소금', amount: '약간', category: '양념' },
+      { name: '참기름', amount: '약간', category: '양념' },
+      { name: '소금', amount: '약간', category: '양념' },
     ],
     steps: [
       '달걀을 풀어 얇게 지단을 부치고 길게 썹니다. 오이도 길게 썹니다.',
@@ -496,7 +498,8 @@ const BASE_RECIPES: Recipe[] = [
       { name: '감자', amount: '2개', category: '채소' },
       { name: '브로콜리', amount: '1/2송이', category: '채소' },
       { name: '버터', amount: '1큰술', category: '달걀·유제품' },
-      { name: '소금·후추', amount: '약간', category: '양념' },
+      { name: '소금', amount: '약간', category: '양념' },
+      { name: '후추', amount: '약간', category: '양념' },
     ],
     steps: [
       '감자는 웨지 모양으로 썰어 전자레인지에 5분 익히고, 브로콜리는 데칩니다.',

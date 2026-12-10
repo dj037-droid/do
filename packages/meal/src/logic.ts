@@ -1,3 +1,4 @@
+import { shopQuery } from './shop';
 import { dislikedBy } from './dislikes';
 import { RECIPES } from './recipes';
 import { planBalancedWeek, type Candidate } from './nutrition';
@@ -189,9 +190,11 @@ export function shoppingList(plan: DayPlan[], recipes: Recipe[] = RECIPES): Shop
       const r = recipes.find((x) => x.id === id);
       if (!r) continue;
       r.ingredients.forEach((ing: Ingredient) => {
-        const item = map.get(ing.name) ?? { key: ing.name, name: ing.name, category: ing.category, uses: [] };
+        // '소고기(국거리)'·'손질 새우'·'닭가슴살(익힌 것)'처럼 같은 재료를 한 줄로 모읍니다.
+        const name = shopQuery(ing.name);
+        const item = map.get(name) ?? { key: name, name, category: ing.category, uses: [] };
         item.uses.push({ recipe: r.title, amount: ing.amount });
-        map.set(ing.name, item);
+        map.set(name, item);
       });
     }
   }
