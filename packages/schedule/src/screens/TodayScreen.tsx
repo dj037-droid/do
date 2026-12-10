@@ -11,6 +11,7 @@ import { describe } from '../parse';
 import { balanceOf } from '../coins';
 import type { Item } from '../types';
 import { EntryRow, SharePreview, VoicePanel, KidSwitcher } from './parts';
+import { GemTree } from './GemTree';
 
 /** 30초마다 화면 시계를 갱신 (다음 셔틀 남은 시간) */
 function useNow() {
@@ -150,6 +151,9 @@ export function TodayScreen() {
           </Text>
         </Glow>
       ) : null}
+
+      {/* 보석 나무: 할 일 하나에 보석 하나 */}
+      <GemTree items={items} done={done} name={child.name} today={today} />
 
       {/* 엄마 아빠가 없는 날: 아이 혼자 보는 화면 */}
       <PressableScale
