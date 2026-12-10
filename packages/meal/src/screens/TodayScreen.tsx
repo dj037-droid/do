@@ -6,16 +6,15 @@ import {
   DateStrip,
   FadeSwap,
   Icon,
-  IconButton,
   Muted,
+  NightCard,
   Notice,
-  Photo,
-  PressableScale,
   Screen,
   SectionTitle,
+  ThumbChip,
   type,
+  type IconName,
 } from '@woorizip/ui';
-import { recipeVisual } from '../images';
 import { ALLERGEN_LABEL, recipeById, RECIPES } from '../recipes';
 import { ageText, dateLabel, dayParts, eatsMeals, familyScore, recommendSafe, toDateKey } from '../logic';
 import { useMeal } from '../store';
@@ -25,6 +24,20 @@ import { DayBalanceBox } from './Nutrition';
 import { dayBalance } from '../nutrition';
 import { MiniRecipeCard, RecipeMeta } from './RecipeCard';
 
+/** 회색 동그라미 아이콘 버튼 (위쪽 줄) */
+function RoundButton({ name, label, onPress }: { name: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? '#E8E7EA' : colors.tile, alignItems: 'center', justifyContent: 'center' })}
+    >
+      <Icon name={name} size={20} color={colors.ink} />
+    </Pressable>
+  );
+}
+
 const MEAL_LABEL: Record<MealTime, string> = { breakfast: '아침', dinner: '저녁' };
 
 function allergySummary(m: Member) {
@@ -33,51 +46,16 @@ function allergySummary(m: Member) {
 }
 
 /** 화면 가장자리까지 이어지는 가로 스크롤 (카드가 잘려 보여 넘길 수 있음을 알려 줍니다). */
-function Shelf({ children }: { children: React.ReactNode }) {
+function Shelf({ children, style }: { children: React.ReactNode; style?: object }) {
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -20 }}
-      contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
+      style={[{ marginHorizontal: -20 }, style]}
+      contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}
     >
       {children}
     </ScrollView>
-  );
-}
-
-/** 그날 확정된 한 끼: 배달앱의 가게 카드처럼 큰 그림 + 굵은 이름 + 한 줄 정보. */
-function MealHero({ recipe, meal }: { recipe: Recipe; meal: MealTime }) {
-  const { members, recipeHref, favorites } = useMeal();
-  const fav = favorites.includes(recipe.id);
-  return (
-    <PressableScale
-      onPress={() => router.push(recipeHref(recipe.id) as never)}
-      accessibilityRole="link"
-      accessibilityLabel={`${MEAL_LABEL[meal]} ${recipe.title} 레시피 보기`}
-      scaleTo={0.985}
-      style={{ marginBottom: 16 }}
-    >
-      <View>
-        <Photo {...recipeVisual(recipe.id)} emojiSize={84} radius={14} label={recipe.title} style={{ width: '100%', height: 184 }} />
-        <View style={{ position: 'absolute', top: 12, left: 12, backgroundColor: colors.ink, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
-          <Text style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>{MEAL_LABEL[meal]}</Text>
-        </View>
-        <View style={{ position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={fav ? 'heart' : 'heart-outline'} size={18} color={fav ? colors.red : colors.ink} />
-        </View>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, gap: 8 }}>
-        <Text style={[type.title, { flex: 1, fontSize: 19 }]} numberOfLines={1}>
-          {recipe.title}
-        </Text>
-        <Icon name="chevron-forward" size={18} color={colors.muted} />
-      </View>
-      <View style={{ marginTop: 6, gap: 10 }}>
-        <RecipeMeta recipe={recipe} />
-        <FamilyBand recipe={recipe} members={members} />
-      </View>
-    </PressableScale>
   );
 }
 
@@ -104,8 +82,8 @@ function Promo({
         alignItems: 'center',
         gap: 12,
         backgroundColor: tone === 'green' ? colors.greenSoft : '#FFF1EC',
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 22,
+        padding: 18,
         marginTop: 14,
       }}
     >
@@ -155,10 +133,21 @@ function MealSection({ meal, date }: { meal: MealTime; date: string }) {
   }, [members, meal, date, favorites, current?.id]);
 
   return (
-    <View style={{ marginTop: 8 }}>
+    <View style={{ marginTop: 24 }}>
       {current ? (
         <FadeSwap swapKey={current.id}>
-          <MealHero recipe={current} meal={meal} />
+          <View style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={{ backgroundColor: colors.ink, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+                <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{MEAL_LABEL[meal]}</Text>
+              </View>
+              <Text style={[type.title, { flex: 1, fontSize: 18 }]} numberOfLines={1}>
+                {current.title}
+              </Text>
+            </View>
+            <RecipeMeta recipe={current} />
+            <FamilyBand recipe={current} members={members} />
+          </View>
         </FadeSwap>
       ) : (
         <Notice icon="alert-circle" title={`${MEAL_LABEL[meal]}에 맞는 메뉴가 아직 없어요`}>
@@ -169,11 +158,11 @@ function MealSection({ meal, date }: { meal: MealTime; date: string }) {
       )}
 
       {alternatives.length ? (
-        <View style={{ marginBottom: 8 }}>
-          <Text style={[type.label, { marginBottom: 10 }]}>다른 {MEAL_LABEL[meal]} 메뉴</Text>
+        <View style={{ marginTop: 16 }}>
+          <Text style={[type.label, { marginBottom: 10 }]}>다른 {MEAL_LABEL[meal]} 메뉴로 바꾸기</Text>
           <Shelf>
             {alternatives.map((r) => (
-              <MiniRecipeCard key={r.id} recipe={r} onPick={() => setMeal(date, meal, r.id)} />
+              <MiniRecipeCard key={r.id} recipe={r} size={140} onPick={() => setMeal(date, meal, r.id)} />
             ))}
           </Shelf>
         </View>
@@ -192,32 +181,42 @@ export function TodayScreen() {
   const littleOnes = members.filter((m) => eatsMeals(m) && m.ageMonths !== undefined && m.ageMonths < 36);
   const favRecipes = RECIPES.filter((r) => favorites.includes(r.id));
   const { month } = dayParts(date);
+  const dayPlan = plan.find((d) => d.date === date);
 
   const hour = new Date().getHours();
   const hello = hour < 11 ? '좋은 아침이에요!' : hour < 17 ? '맛있는 하루 보내세요!' : '좋은 저녁이에요!';
   return (
     <Screen>
-      {/* 윗줄: 우리 집 + 가족·장보기 버튼 */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+      {/* 윗줄: 우리 집 알약 + 동그라미 버튼 */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
         <Pressable
           onPress={() => router.navigate('/family' as never)}
           accessibilityRole="button"
           accessibilityLabel="우리 가족 편집"
-          style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, flex: 1 }, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            minHeight: 44,
+            paddingHorizontal: 16,
+            borderRadius: 999,
+            backgroundColor: pressed ? '#E8E7EA' : colors.tile,
+          })}
         >
-          <Text style={{ fontSize: 17, fontWeight: '800', color: colors.ink }}>우리 집</Text>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: colors.ink }}>🏠 우리 집</Text>
           <Icon name="chevron-down" size={16} color={colors.ink} />
         </Pressable>
-        <IconButton name="people-outline" label="우리 가족" color={colors.ink} onPress={() => router.navigate('/family' as never)} />
-        <IconButton name="cart-outline" label="장보기" color={colors.ink} onPress={() => router.navigate('/shopping' as never)} />
+        <View style={{ flex: 1 }} />
+        <RoundButton name="search" label="메뉴 검색" onPress={() => router.push('/search' as never)} />
+        <RoundButton name="cart-outline" label="장보기" onPress={() => router.navigate('/shopping' as never)} />
       </View>
 
-      <Text style={[type.display, { marginTop: 10 }]} accessibilityRole="header">
+      <Text style={[type.display, { marginTop: 18 }]} accessibilityRole="header">
         {hello}
       </Text>
       <Text style={[type.numeral, { marginTop: 2 }]}>{dateLabel(today)} · 오늘 뭐 먹지?</Text>
 
-      {/* 메뉴 검색: 배달앱처럼 회색 알약 검색창 (누르면 검색 화면) */}
+      {/* 메뉴 검색: 회색 알약 (누르면 검색 화면) */}
       <Pressable
         onPress={() => router.push('/search' as never)}
         accessibilityRole="search"
@@ -226,11 +225,11 @@ export function TodayScreen() {
           flexDirection: 'row',
           alignItems: 'center',
           gap: 10,
-          backgroundColor: pressed ? '#EBEBEB' : colors.surface,
+          backgroundColor: pressed ? '#E8E7EA' : colors.tile,
           borderRadius: 999,
-          paddingHorizontal: 16,
-          minHeight: 48,
-          marginTop: 14,
+          paddingHorizontal: 18,
+          minHeight: 52,
+          marginTop: 16,
         })}
       >
         <Icon name="search" size={18} color={colors.ink} />
@@ -239,18 +238,13 @@ export function TodayScreen() {
         </Text>
       </Pressable>
 
-      {/* 우리 가족: 회색 알약 칩 */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
+      {/* 우리 가족: 작은 그림이 붙은 알약 칩 */}
+      <Shelf style={{ marginTop: 14 }}>
         {members.map((m) => (
-          <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, minHeight: 36 }}>
-            <Text style={{ fontSize: 16 }}>{memberEmoji(m)}</Text>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.ink }}>
-              {m.name}
-              {m.ageMonths === undefined ? '' : ` ${ageText(m)}`}
-            </Text>
-          </View>
+          <ThumbChip key={m.id} emoji={memberEmoji(m)} label={`${m.name}${m.ageMonths === undefined ? '' : ` ${ageText(m)}`}`} />
         ))}
-      </View>
+        <ThumbChip emoji="✏️" label="가족 편집" onPress={() => router.navigate('/family' as never)} />
+      </Shelf>
 
       {isSample ? (
         <Promo
@@ -289,12 +283,33 @@ export function TodayScreen() {
         onSelect={setSelected}
       />
 
-      <SectionTitle>{date === today ? '오늘의 식단' : `${dateLabel(date)} 식단`}</SectionTitle>
+      {/* 어두운 카드 안의 가로 선반: 그날 아침·저녁 */}
+      {dayPlan ? (
+        <NightCard
+          title={date === today ? '오늘의 식단' : `${dateLabel(date)} 식단`}
+          sub="사진을 누르면 레시피, 하트는 즐겨찾기"
+          action={{ label: '주간 식단 보기', onPress: () => router.navigate('/week' as never) }}
+          style={{ marginTop: 20 }}
+        >
+          {(['breakfast', 'dinner'] as const).map((meal) => {
+            const r = recipeById(dayPlan[meal]);
+            return r ? (
+              <FadeSwap key={meal} swapKey={r.id}>
+                <MiniRecipeCard recipe={r} dark size={196} label={MEAL_LABEL[meal]} />
+              </FadeSwap>
+            ) : null;
+          })}
+          {favRecipes.slice(0, 4).map((r) => (
+            <MiniRecipeCard key={`fav-${r.id}`} recipe={r} dark size={196} label="즐겨찾기" />
+          ))}
+        </NightCard>
+      ) : null}
+
       <MealSection meal="breakfast" date={date} />
       <MealSection meal="dinner" date={date} />
 
       {plan.some((d) => d.date === date) ? (
-        <View style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 16, gap: 10, marginTop: 4 }}>
+        <View style={{ backgroundColor: colors.tile, borderRadius: 22, padding: 18, gap: 10, marginTop: 24 }}>
           <Text style={[type.label]}>{date === today ? '오늘' : dateLabel(date)} 영양 균형</Text>
           <DayBalanceBox
             balance={dayBalance([recipeById(plan.find((d) => d.date === date)!.breakfast), recipeById(plan.find((d) => d.date === date)!.dinner)])}

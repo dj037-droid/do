@@ -33,7 +33,7 @@ export function WeekScreen() {
             accessibilityLabel={r ? `${label} ${r.title} 레시피 보기` : `${label} 맞는 메뉴 없음`}
             disabled={!r}
           >
-            <Photo {...(r ? recipeVisual(r.id) : {})} emojiSize={28} style={{ width: 52, height: 52 }} radius={14} />
+            <Photo {...(r ? recipeVisual(r.id) : {})} tint={colors.tile} emojiSize={28} style={{ width: 52, height: 52 }} radius={16} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[type.caption, { fontWeight: '700' }]}>{label}</Text>
               <Text style={[type.label, !r && { color: colors.muted, fontWeight: '500' }]} numberOfLines={1}>

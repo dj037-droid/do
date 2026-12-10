@@ -9,6 +9,7 @@ import {
   colors,
   Divider,
   FloatingButton,
+  HeartButton,
   Icon,
   type IconName,
   Muted,
@@ -66,18 +67,25 @@ export function RecipeScreen({ id }: { id: string }) {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: recipe.title, headerShown: false }} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 48 }}>
-        {/* 큰 그림 위에 흰 동그라미 버튼, 아래 흰 바탕에 굵은 이름 (배달앱 가게 화면처럼) */}
-        <Photo {...recipeVisual(recipe.id)} emojiSize={110} radius={0} label={recipe.title} style={{ width: '100%', height: insets.top + 240 }} />
-        {PHOTO_CREDITS[recipe.id] ? (
-          <Text
-            onPress={() => Linking.openURL(PHOTO_CREDITS[recipe.id].url)}
-            accessibilityRole="link"
-            style={{ position: 'absolute', top: insets.top + 240 - 22, right: 8, fontSize: 10, color: '#fff', backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}
-            numberOfLines={1}
-          >
-            사진: {PHOTO_CREDITS[recipe.id].artist} · {PHOTO_CREDITS[recipe.id].license}
-          </Text>
-        ) : null}
+        {/* 연한 회색 둥근 타일 위의 큰 사진 + 오른쪽 아래 하트 */}
+        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 12, maxWidth: 664, width: '100%', alignSelf: 'center' }}>
+          <View>
+            <Photo {...recipeVisual(recipe.id)} tint={colors.tile} emojiSize={120} radius={28} label={recipe.title} style={{ width: '100%', height: 300 }} />
+            {PHOTO_CREDITS[recipe.id] ? (
+              <Text
+                onPress={() => Linking.openURL(PHOTO_CREDITS[recipe.id].url)}
+                accessibilityRole="link"
+                style={{ position: 'absolute', bottom: 14, left: 14, maxWidth: '70%', fontSize: 10, color: '#fff', backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}
+                numberOfLines={1}
+              >
+                사진: {PHOTO_CREDITS[recipe.id].artist} · {PHOTO_CREDITS[recipe.id].license}
+              </Text>
+            ) : null}
+            <View style={{ position: 'absolute', right: 14, bottom: 14 }}>
+              <HeartButton on={fav} size={48} label="즐겨찾기" onPress={() => toggleFavorite(recipe.id)} />
+            </View>
+          </View>
+        </View>
         <View>
           <View style={{ padding: 20, paddingTop: 18, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
             <Text accessibilityRole="header" style={[type.display, { fontSize: 26, lineHeight: 32 }]}>
@@ -218,15 +226,9 @@ export function RecipeScreen({ id }: { id: string }) {
       {/* 사진 위에 떠 있는 버튼 */}
       <View
         pointerEvents="box-none"
-        style={{ position: 'absolute', top: insets.top + 10, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' }}
+        style={{ position: 'absolute', top: insets.top + 22, left: 26, flexDirection: 'row' }}
       >
         <FloatingButton name="chevron-back" label="뒤로" onPress={goBack} />
-        <FloatingButton
-          name={fav ? 'heart' : 'heart-outline'}
-          label={fav ? '즐겨찾기에서 빼기' : '즐겨찾기에 저장'}
-          color={colors.ink}
-          onPress={() => toggleFavorite(recipe.id)}
-        />
       </View>
     </View>
   );

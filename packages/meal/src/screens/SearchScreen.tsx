@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Chip, colors, Icon, IconButton, Photo, PressableScale, type } from '@woorizip/ui';
+import { Chip, colors, Icon, IconButton, Photo, PressableScale, ThumbChip, type } from '@woorizip/ui';
 import { recipeVisual } from '../images';
 import { PROTEIN_LABEL } from '../nutrition';
 import { searchRecipes, SEARCH_SUGGESTIONS, type SearchFilter, type SearchHit } from '../search';
@@ -15,6 +15,16 @@ const MEALS: [MealTime, string][] = [
 ];
 const PROTEINS: ProteinSource[] = ['beef', 'pork', 'chicken', 'fish', 'seafood', 'tofu', 'egg', 'none'];
 const proteinChip = (p: ProteinSource) => (p === 'none' ? '고기 없이' : PROTEIN_LABEL[p]);
+const PROTEIN_EMOJI: Record<ProteinSource, string> = {
+  beef: '🥩',
+  pork: '🥓',
+  chicken: '🍗',
+  fish: '🐟',
+  seafood: '🦐',
+  tofu: '🧈',
+  egg: '🥚',
+  none: '🥦',
+};
 
 function ResultRow({ hit, fav }: { hit: SearchHit; fav: boolean }) {
   const { recipeHref } = useMeal();
@@ -29,7 +39,7 @@ function ResultRow({ hit, fav }: { hit: SearchHit; fav: boolean }) {
       style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 }}
     >
       <View>
-        <Photo {...recipeVisual(r.id)} emojiSize={36} radius={12} style={{ width: 76, height: 76 }} />
+        <Photo {...recipeVisual(r.id)} tint={colors.tile} emojiSize={36} radius={18} style={{ width: 76, height: 76 }} />
         {fav ? (
           <View style={{ position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="heart" size={12} color={colors.red} />
@@ -91,9 +101,9 @@ export function SearchScreen() {
             flexDirection: 'row',
             alignItems: 'center',
             gap: 8,
-            backgroundColor: focused ? colors.bg : colors.surface,
+            backgroundColor: focused ? colors.bg : colors.tile,
             borderWidth: 1.5,
-            borderColor: focused ? colors.ink : colors.surface,
+            borderColor: focused ? colors.ink : colors.tile,
             borderRadius: 999,
             paddingHorizontal: 14,
             minHeight: 46,
@@ -136,7 +146,7 @@ export function SearchScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingBottom: 12 }}
+          contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingBottom: 12, alignItems: 'center' }}
         >
           <Chip label="✓ 우리 가족 OK" selected={!!filter.familyOnly} onPress={() => setFilter((f) => ({ ...f, familyOnly: !f.familyOnly }))} />
           <Chip label="20분 이하" selected={filter.quick === 20} onPress={() => toggle('quick', 20)} />
@@ -144,7 +154,7 @@ export function SearchScreen() {
             <Chip key={m} label={label} selected={filter.meal === m} onPress={() => toggle('meal', m)} />
           ))}
           {PROTEINS.map((p) => (
-            <Chip key={p} label={proteinChip(p)} selected={filter.protein === p} onPress={() => toggle('protein', p)} />
+            <ThumbChip key={p} emoji={PROTEIN_EMOJI[p]} label={proteinChip(p)} selected={filter.protein === p} onPress={() => toggle('protein', p)} />
           ))}
         </ScrollView>
       </View>

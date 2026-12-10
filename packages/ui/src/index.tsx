@@ -52,10 +52,16 @@ export const colors = {
   greenSoft: '#E7F6EC',
   warn: '#B3261E',
   warnSoft: '#FDECEA',
+  /** 어두운 카드(가로 스크롤 선반) 바탕과 그 위의 옅은 글자 */
+  night: '#1E1C21',
+  nightSoft: '#2D2A31',
+  nightMuted: '#B9B5BF',
+  /** 사진 타일 바탕 (연한 회색) */
+  tile: '#F2F1F3',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 28 };
-export const radius = { sm: 8, md: 10, lg: 14 };
+export const radius = { sm: 10, md: 14, lg: 22, xl: 28 };
 
 /**
  * 제목 글꼴: 시스템 고딕을 아주 굵게 (SF Pro / Apple SD Gothic Neo / Roboto).
@@ -649,6 +655,167 @@ export function Wash({ children, style }: { children?: React.ReactNode; style?: 
   );
 }
 
+/**
+ * 하트 버튼: 사진 타일 오른쪽 아래에 붙는 진한 브랜드색 동그라미.
+ * 저장하면 하트가 꽉 찹니다. onPress가 없으면 표시만 합니다.
+ */
+export function HeartButton({
+  on,
+  onPress,
+  size = 36,
+  label = '즐겨찾기',
+}: {
+  on: boolean;
+  onPress?: () => void;
+  size?: number;
+  label?: string;
+}) {
+  const body = (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={on ? 'heart' : 'heart-outline'} size={Math.round(size * 0.5)} color="#FFFFFF" />
+    </View>
+  );
+  if (!onPress) return <View accessibilityElementsHidden>{body}</View>;
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={on ? `${label} 해제` : `${label}에 추가`}
+      hitSlop={6}
+      scaleTo={0.9}
+    >
+      {body}
+    </PressableScale>
+  );
+}
+
+/**
+ * 어두운 둥근 카드. 안에 가로 스크롤 선반을 넣어 "지금 볼 것"을 한눈에 모읍니다.
+ * 글자는 흰색·옅은 회색만 씁니다.
+ */
+export function NightCard({
+  title,
+  sub,
+  action,
+  children,
+  style,
+}: {
+  title: string;
+  sub?: string;
+  action?: { label: string; onPress: () => void };
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[{ backgroundColor: colors.night, borderRadius: radius.xl, paddingVertical: 20, overflow: 'hidden' }, style]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginBottom: 14, gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={[type.title, { color: '#FFFFFF' }]} accessibilityRole="header">
+            {title}
+          </Text>
+          {sub ? <Text style={{ fontSize: 13, lineHeight: 18, color: colors.nightMuted, marginTop: 2 }}>{sub}</Text> : null}
+        </View>
+        {action ? (
+          <Pressable
+            onPress={action.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            style={({ pressed }) => [styles.arrowButton, { backgroundColor: pressed ? '#3A3740' : colors.nightSoft }]}
+          >
+            <Icon name="arrow-forward" size={18} color="#FFFFFF" />
+          </Pressable>
+        ) : null}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** 작은 동그라미 그림(이모지·사진)이 붙은 알약 칩. 카테고리·가족 구성원에 씁니다. */
+export function ThumbChip({
+  label,
+  emoji,
+  source,
+  selected,
+  onPress,
+}: {
+  label: string;
+  emoji?: string;
+  source?: ImageSourcePropType;
+  selected?: boolean;
+  onPress?: () => void;
+}) {
+  const inner = ({ pressed }: { pressed: boolean }) => (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        backgroundColor: selected ? colors.ink : pressed ? '#E8E7EA' : colors.tile,
+        borderRadius: 999,
+        paddingLeft: 5,
+        paddingRight: 14,
+        minHeight: 40,
+      }}
+    >
+      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: selected ? '#3A3740' : '#FFFFFF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        {source ? (
+          <Image source={source} style={{ width: 30, height: 30 }} resizeMode="cover" />
+        ) : (
+          <Text style={{ fontSize: 16, lineHeight: 20 }}>{emoji}</Text>
+        )}
+      </View>
+      <Text style={{ fontSize: 14, fontWeight: '700', color: selected ? '#FFFFFF' : colors.ink }}>{label}</Text>
+    </View>
+  );
+  if (!onPress) return inner({ pressed: false });
+  return (
+    <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: !!selected }}>
+      {inner}
+    </Pressable>
+  );
+}
+
+/**
+ * 떠 있는 알약 모양 하단 탭. 아이콘 위주이고, 지금 탭만 이름을 함께 보여 줍니다.
+ * 화면 바닥 공간을 차지하므로 아래 고정 버튼(footer)을 가리지 않습니다.
+ */
+export function PillTabBar({
+  items,
+  bottomInset = 0,
+}: {
+  items: { key: string; label: string; icon: IconName; iconOn: IconName; focused: boolean; onPress: () => void; onLongPress?: () => void }[];
+  bottomInset?: number;
+}) {
+  return (
+    <View style={{ backgroundColor: colors.bg, paddingTop: 6, paddingBottom: Math.max(bottomInset, 12), alignItems: 'center' }}>
+      <View style={styles.pillBar} accessibilityRole="tablist">
+        {items.map((it) => (
+          <Pressable
+            key={it.key}
+            onPress={it.onPress}
+            onLongPress={it.onLongPress}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: it.focused }}
+            accessibilityLabel={it.label}
+            style={({ pressed }) => [
+              styles.pillItem,
+              it.focused && { backgroundColor: colors.redSoft, paddingHorizontal: 16 },
+              pressed && !it.focused && { backgroundColor: colors.tile },
+            ]}
+          >
+            <Icon name={it.focused ? it.iconOn : it.icon} size={22} color={it.focused ? colors.red : colors.ink} />
+            {it.focused ? <Text style={{ fontSize: 14, fontWeight: '800', color: colors.red }}>{it.label}</Text> : null}
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export function Divider() {
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginVertical: 2 }} />;
 }
@@ -663,7 +830,7 @@ const styles = StyleSheet.create({
     marginTop: space.xl,
     marginBottom: space.md,
   },
-  arrowButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  arrowButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.tile, alignItems: 'center', justifyContent: 'center' },
   textButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 4 },
   textButtonLabel: { color: colors.red, fontWeight: '800', fontSize: 14 },
   iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
@@ -671,10 +838,10 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
-    padding: space.lg,
+    padding: space.lg + 2,
     marginBottom: space.md,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: '#EFEFEF',
   },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
   floating: {
@@ -725,5 +892,21 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,
   },
-  notice: { flexDirection: 'row', gap: 10, borderRadius: radius.md, padding: 14, marginBottom: space.md },
+  pillBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    padding: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+    borderWidth: Platform.OS === 'web' ? 1 : 0,
+    borderColor: '#EEEEEE',
+  },
+  pillItem: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, minWidth: 52, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center' },
+  notice: { flexDirection: 'row', gap: 10, borderRadius: radius.lg, padding: 16, marginBottom: space.md },
 });
