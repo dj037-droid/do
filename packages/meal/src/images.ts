@@ -7,7 +7,7 @@ import { recipeById } from './recipes';
  * 직접 찍은 사진으로 바꾸려면 packages/meal/assets/food/<레시피id>.jpg 를 바꾸고 photos.ts 의 출처를 고치세요.
  */
 
-const TINTS = ['#FFF4CC', '#FFF4D6', '#F4F4F2', '#FDEBD3', '#F3EFEA'];
+const TINTS = ['#F4F4F2', '#FFF4D6', '#F4F4F2', '#FDEBD3', '#F3EFEA'];
 
 export interface RecipeVisual {
   source?: ImageSourcePropType;

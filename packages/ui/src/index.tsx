@@ -23,7 +23,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
  * 색상: 화이트 + 노랑. 흰 바탕 + 먹색 글자 + 노란 포인트.
- * - 노란 면(sun)은 버튼·하트·선택된 탭에, 진한 앰버(red/primary)는 강조 글자에만 주요 버튼·강조 글자에만 씁니다 (흰 바탕 대비 5.7:1).
+ * - 노란 면(sun)은 하트와 선택된 탭에만 (나머지는 흰색·회색·먹색), 진한 앰버(red/primary)는 강조 글자에만 주요 버튼·강조 글자에만 씁니다 (흰 바탕 대비 5.7:1).
  * - 선택된 칩·날짜는 먹색 알약 + 흰 글자.
  * - green/greenSoft는 '덜어내기' 같은 좋은 소식에 쓰는 진한 노랑입니다 (이름은 호환용).
  * 본문 글자는 모두 WCAG AA(4.5:1) 이상입니다.
@@ -34,15 +34,15 @@ export const colors = {
   red: '#866000',
   /** 노란 포인트 면: 버튼·하트·선택된 탭 (그 위 글자는 먹색) */
   sun: '#FFC83D',
-  redSoft: '#FFF1C2',
+  redSoft: '#F4F4F2',
   lime: '#1E1E1C',
-  limeSoft: '#FFF4CC',
+  limeSoft: '#F4F4F2',
   limeInk: '#7A5800',
   brand: '#866000',
   ink: '#1E1E1C',
   primary: '#866000',
   primarySoft: '#F4F4F2',
-  yellow: '#FFF4CC',
+  yellow: '#F4F4F2',
   accent: '#866000',
   bg: '#FFFFFF',
   surface: '#F4F4F2',
@@ -52,11 +52,11 @@ export const colors = {
   faint: '#6A6A66',
   line: '#ECECE8',
   green: '#7A5800',
-  greenSoft: '#FFF4CC',
+  greenSoft: '#F4F4F2',
   warn: '#B3261E',
   warnSoft: '#FDECEA',
   /** 강조 카드(가로 선반): 연한 노랑 바탕 + 흰 타일 + 먹색 글자 */
-  night: '#FFF1C2',
+  night: '#F4F4F2',
   nightSoft: '#FFFFFF',
   nightMuted: '#5F5F5B',
   /** 사진 타일 바탕 (아주 연한 회색) */
@@ -204,7 +204,7 @@ export function WebGlobalStyle() {
     const el = document.createElement('style');
     el.id = id;
     el.textContent = `
-      ::selection { background: ${'#FFE79A'}; color: ${'#191919'}; }
+      ::selection { background: ${'#E8E8E4'}; color: ${'#191919'}; }
       * { caret-color: ${'#111111'}; -webkit-tap-highlight-color: transparent; }
       :focus { outline: none; }
       :focus-visible { outline: 2px solid ${'#111111'}; outline-offset: 2px; border-radius: 12px; }
@@ -576,7 +576,7 @@ export function Button({
 }) {
   const solid = variant === 'solid';
   // 비활성: 배경을 옅게 바꾸되 글자 대비(4.5:1)는 유지합니다.
-  const fg = disabled ? colors.muted : colors.ink;
+  const fg = disabled ? colors.muted : solid ? '#FFFFFF' : colors.ink;
   return (
     <PressableScale
       onPress={onPress}
@@ -588,7 +588,7 @@ export function Button({
         disabled
           ? { backgroundColor: '#E8E8E4' }
           : solid
-            ? { backgroundColor: colors.sun }
+            ? { backgroundColor: colors.ink }
             : { backgroundColor: colors.surface },
         style,
       ]}
@@ -652,7 +652,7 @@ export function Notice({
  */
 export function Wash({ children, style }: { children?: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <LinearGradient colors={['#FFFDF5', '#FFF1C2']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={style}>
+    <LinearGradient colors={['#FFFFFF', '#F4F4F2']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={style}>
       {children}
     </LinearGradient>
   );
@@ -724,7 +724,7 @@ export function NightCard({
             onPress={action.onPress}
             accessibilityRole="button"
             accessibilityLabel={action.label}
-            style={({ pressed }) => [styles.arrowButton, { backgroundColor: pressed ? '#FFF9E6' : colors.nightSoft }]}
+            style={({ pressed }) => [styles.arrowButton, { backgroundColor: pressed ? '#ECECE8' : colors.nightSoft }]}
           >
             <Icon name="arrow-forward" size={18} color={colors.ink} />
           </Pressable>
