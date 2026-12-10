@@ -36,7 +36,7 @@ export function TodayScreen() {
   const [saved, setSaved] = useState<Item | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const coins = balanceOf(done, bank);
-  const status = complete ? '오늘 다 했어! 🎉' : left ? `할 일 ${left}개 남았어 · 하나에 🪙1개` : '오늘은 쉬는 날';
+  const status = complete ? '오늘 다 했어! 🎉' : left ? `할 일 ${left}개 남았어` : '오늘은 쉬는 날';
 
   return (
     <Screen
@@ -92,6 +92,7 @@ export function TodayScreen() {
       ) : null}
 
       {/* 저금통 줄 */}
+      {FEATURES.piggy ? (
       <Pressable
         onPress={() => router.push('/piggy' as never)}
         accessibilityRole="link"
@@ -109,6 +110,7 @@ export function TodayScreen() {
           <Icon name="chevron-forward" size={16} color={colors.muted} />
         </Card>
       </Pressable>
+      ) : null}
 
       {/* 별 잔액 줄 */}
       {FEATURES.rewards ? (
