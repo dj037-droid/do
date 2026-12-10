@@ -1,7 +1,11 @@
 import type { Entry, Item, Kind } from './types';
 
 export const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
-export const KIND_LABEL: Record<Kind, string> = { kinder: '유치원', academy: '학원', study: '학습', other: '일정' };
+/** 고를 수 있는 나이 (만 나이): 만 1세 어린이집부터 초등 6학년까지 */
+export const AGES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+export const ageLabel = (y: number) => `만 ${y}세`;
+
+export const KIND_LABEL: Record<Kind, string> = { kinder: '어린이집·유치원', academy: '학원', study: '학습', other: '일정' };
 
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const toMin = (hhmm: string) => {

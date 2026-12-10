@@ -23,7 +23,7 @@ import { KidSwitcher, SharePreview } from "./parts";
 import { RuleLadder } from "./StickerScreen";
 import { FEATURES } from "../features";
 import { useKids } from "../store";
-import { daysLabel, KIND_LABEL, toMin } from "../time";
+import { AGES, ageLabel, daysLabel, KIND_LABEL, toMin } from "../time";
 import type { Caregiver, Item, PayRule } from "../types";
 import { uid } from "../store";
 
@@ -421,10 +421,10 @@ export function ManageScreen() {
           ))}
         </Row>
         <Row>
-          {[4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((y) => (
+          {AGES.map((y) => (
             <Chip
               key={y}
-              label={`${y}세`}
+              label={ageLabel(y)}
               selected={child.ageYears === y}
               onPress={() => setChild({ ...child, ageYears: y })}
             />
@@ -491,7 +491,7 @@ export function ManageScreen() {
         정해요. 공유 버튼으로 그분이 맡은 이번 주 일정을 카톡·문자로 보내요.
       </Muted>
 
-      <SectionTitle>유치원 · 기타</SectionTitle>
+      <SectionTitle>어린이집·유치원 · 기타</SectionTitle>
       <ListCard items={others} />
       <SectionTitle>학원 · 셔틀</SectionTitle>
       <ListCard items={academies} />

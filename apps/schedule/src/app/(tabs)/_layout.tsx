@@ -49,6 +49,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: '오늘', tabBarIcon: icon('planet', 'planet-outline') }} />
       <Tabs.Screen name="week" options={{ title: '일주일', tabBarIcon: icon('calendar', 'calendar-outline') }} />
+      <Tabs.Screen name="challenge" options={{ title: '도전', tabBarIcon: icon('trophy', 'trophy-outline') }} />
       <Tabs.Screen name="academy" options={{ title: '학원', tabBarIcon: icon('school', 'school-outline') }} />
       <Tabs.Screen name="stickers" options={{ title: '칭찬', href: FEATURES.rewards ? undefined : null, tabBarIcon: icon('diamond', 'diamond-outline') }} />
       <Tabs.Screen name="manage" options={{ title: '관리', tabBarIcon: icon('settings', 'settings-outline') }} />

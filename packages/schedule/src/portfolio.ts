@@ -43,23 +43,39 @@ export function domainOf(item: Item): Domain | null {
 
 const minutesOf = (it: Item) => (it.end ? Math.max(0, toMin(it.end) - toMin(it.start)) : 40);
 
-export type AgeBand = 'preschool' | 'lower' | 'upper';
-export const AGE_BAND_LABEL: Record<AgeBand, string> = { preschool: '유아(4~7세)', lower: '초등 저학년', upper: '초등 고학년' };
-export const ageBand = (age: number): AgeBand => (age <= 7 ? 'preschool' : age <= 10 ? 'lower' : 'upper');
+export type AgeBand = 'toddler' | 'preschool' | 'lower' | 'upper';
+export const AGE_BAND_LABEL: Record<AgeBand, string> = {
+  toddler: '영아(만 1~2세)',
+  preschool: '유아(만 3~6세)',
+  lower: '초등 저학년',
+  upper: '초등 고학년',
+};
+/** 만 나이 기준 */
+export const ageBand = (age: number): AgeBand => (age <= 2 ? 'toddler' : age <= 6 ? 'preschool' : age <= 9 ? 'lower' : 'upper');
 
 /** 나이대별 일주일 참고 기준 (분). 학원과 집 학습을 합친 시간입니다. */
 const TARGET: Record<AgeBand, Record<Domain, number>> = {
+  // 영아: 어린이집 생활과 바깥 놀이·그림책이 중심. 학습 기준은 두지 않아요.
+  toddler: { body: 120, art: 40, language: 60, english: 0, math: 0, science: 0 },
   preschool: { body: 120, art: 60, language: 60, english: 0, math: 40, science: 30 },
   lower: { body: 120, art: 60, language: 90, english: 60, math: 90, science: 40 },
   upper: { body: 90, art: 0, language: 90, english: 90, math: 120, science: 40 },
 };
 /** 하루 학원 개수 상한 (넘으면 쉬는 시간이 부족해요) */
-const MAX_PER_DAY: Record<AgeBand, number> = { preschool: 2, lower: 3, upper: 3 };
+const MAX_PER_DAY: Record<AgeBand, number> = { toddler: 1, preschool: 2, lower: 3, upper: 3 };
 /** 학원이 없는 평일이 이만큼은 있으면 좋아요 */
-const FREE_DAYS: Record<AgeBand, number> = { preschool: 2, lower: 1, upper: 1 };
+const FREE_DAYS: Record<AgeBand, number> = { toddler: 3, preschool: 2, lower: 1, upper: 1 };
 
 /** 영역별 추천 수업 (나이대별) — 지도 검색어로도 씁니다. */
 export const SUGGEST_CLASSES: Record<AgeBand, Record<Domain, string[]>> = {
+  toddler: {
+    body: ['아기 체육', '문화센터 신체 놀이', '유아 물놀이'],
+    art: ['오감 놀이', '음악 놀이', '촉감 미술'],
+    language: ['그림책 놀이', '도서관 책 놀이'],
+    english: ['영어 동요 놀이'],
+    math: ['블록 놀이'],
+    science: ['숲 놀이', '자연 관찰'],
+  },
   preschool: {
     body: ['수영', '태권도', '놀이체육', '발레'],
     art: ['미술', '피아노', '음악 놀이'],
@@ -266,7 +282,9 @@ export function analyzePortfolio(items: Item[], ageYears: number): Portfolio {
       title: `${info.emoji} ${info.label} ${g.level === 'none' ? '활동이 없어요' : '조금 더 하면 좋아요'}`,
       why: `일주일에 ${g.minutes}분 하고 있어요. ${AGE_BAND_LABEL[band]} 참고 기준은 ${g.target}분이라 ${need}분쯤 더 하면 좋아요.`,
       actions: [
-        `학원: ${SUGGEST_CLASSES[band][g.domain].slice(0, 3).join(', ')} 중 하나를 주 1~2회`,
+        band === 'toddler'
+          ? `수업: ${SUGGEST_CLASSES[band][g.domain].slice(0, 3).join(', ')} 중 하나를 주 1회 (문화센터·육아종합지원센터)`
+          : `학원: ${SUGGEST_CLASSES[band][g.domain].slice(0, 3).join(', ')} 중 하나를 주 1~2회`,
         `집에서: ${AT_HOME[g.domain]}`,
         ...(slotText(g.domain) ? [slotText(g.domain)] : []),
       ],
@@ -287,12 +305,13 @@ export function analyzePortfolio(items: Item[], ageYears: number): Portfolio {
     });
   }
 
-  if (band === 'preschool' && domains.find((d) => d.domain === 'english')!.academyMinutes + domains.find((d) => d.domain === 'math')!.academyMinutes > 180) {
+  const studyAcademy = domains.find((d) => d.domain === 'english')!.academyMinutes + domains.find((d) => d.domain === 'math')!.academyMinutes;
+  if ((band === 'toddler' && studyAcademy > 0) || (band === 'preschool' && studyAcademy > 180)) {
     suggestions.push({
       id: 'early-study',
       tone: 'rest',
-      title: '유아기 학습 학원 비중이 높아요',
-      why: '이 나이에는 앉아서 배우는 시간보다 놀이·몸 쓰기·책 읽기가 더 중요해요.',
+      title: band === 'toddler' ? '영아기에는 학습 수업이 아직 일러요' : '유아기 학습 학원 비중이 높아요',
+      why: band === 'toddler' ? '만 1~2세는 어린이집 생활, 바깥 놀이, 엄마·아빠와 함께 읽는 그림책이 가장 좋은 공부예요.' : '이 나이에는 앉아서 배우는 시간보다 놀이·몸 쓰기·책 읽기가 더 중요해요.',
       actions: ['학습 학원 하나를 놀이형 수업이나 운동으로 바꾸는 것을 고려해 보세요.'],
     });
   }

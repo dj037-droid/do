@@ -242,7 +242,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         학원 분석
       </Text>
       <Text style={[type.body, { color: colors.muted, marginTop: 6 }]}>
-        {child.name} · {child.ageYears}세 · {AGE_BAND_LABEL[p.band]} 기준으로 일주일을 살펴봤어요
+        {child.name} · 만 {child.ageYears}세 · {AGE_BAND_LABEL[p.band]} 기준으로 일주일을 살펴봤어요
       </Text>
 
       {/* 요약 */}
@@ -332,7 +332,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: 130 }}>
           {p.days.map((d) => {
-            const over = d.tight.length > 0 || d.academies > (p.band === 'preschool' ? 2 : 3);
+            const over = d.tight.length > 0 || d.academies > (p.band === 'toddler' ? 1 : p.band === 'preschool' ? 2 : 3);
             return (
               <View key={d.day} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessible accessibilityLabel={`${WEEKDAY[d.day]}요일 학원 ${d.academies}개, 오후 ${d.minutes}분`}>
                 <Text style={{ fontSize: 11, fontWeight: '800', color: colors.muted }}>{d.minutes ? hm(d.minutes).replace('시간', 'h').replace('분', 'm').replace(' ', '') : ''}</Text>

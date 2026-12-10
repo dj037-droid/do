@@ -1,3 +1,4 @@
+import { AGES, ageLabel } from '../time';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
@@ -7,7 +8,6 @@ import { notificationPermission } from '../notify';
 import type { Caregiver } from '../types';
 
 const AVATARS = ['🐰', '🐯', '🦊', '🐼', '🦄', '🐶', '🐱', '🦖'];
-const AGES = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
 /** 처음 고를 수 있는 돌보는 사람. id는 샘플 일정의 담당과 맞춰 둡니다 */
 const PEOPLE: Caregiver[] = [
@@ -42,7 +42,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
   const [step, setStep] = useState(addMode ? 1 : startStep);
   const fresh = isSample || addMode;
   const [name, setName] = useState(fresh ? '' : child.name);
-  const [age, setAge] = useState(fresh ? 6 : child.ageYears);
+  const [age, setAge] = useState(fresh ? 5 : child.ageYears);
   const [avatar, setAvatar] = useState(addMode ? '🐯' : child.avatar ?? '🐰');
   const [keepSample, setKeepSample] = useState(true);
   const [people, setPeople] = useState<string[]>(['c-mom', 'c-dad']);
@@ -144,7 +144,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
           <Text style={[type.label, { marginTop: 20, marginBottom: 8 }]}>나이</Text>
           <Row>
             {AGES.map((y) => (
-              <Chip key={y} label={`${y}세`} selected={age === y} onPress={() => setAge(y)} />
+              <Chip key={y} label={ageLabel(y)} selected={age === y} onPress={() => setAge(y)} />
             ))}
           </Row>
           <Text style={[type.label, { marginTop: 20, marginBottom: 8 }]}>프로필 그림</Text>
@@ -179,7 +179,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
               onPress={() => setKeepSample(true)}
               emoji="✏️"
               head="예시 일정을 고쳐 쓸게요"
-              body="유치원·태권도·미술·피아노 셔틀 예시가 들어 있어요. 학원 이름과 시간만 바꾸면 돼요."
+              body="어린이집·유치원, 태권도·미술·피아노 셔틀 예시가 들어 있어요. 학원 이름과 시간만 바꾸면 돼요."
             />
             <Option
               selected={!keepSample}
