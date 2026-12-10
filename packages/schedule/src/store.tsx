@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { achievements, coinsEarned, EMPTY_BANK, type Bank } from './achievements';
-import { toDateKey } from './time';
+import { coinsEarned, EMPTY_BANK, type Bank } from './coins';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { syncAlarms } from './notify';
 import { SAMPLE_CAREGIVERS, SAMPLE_CHILD, SAMPLE_DUTY, SAMPLE_ITEMS, SAMPLE_WISHES, sampleDone } from './sample';
@@ -53,7 +52,7 @@ export interface KidData {
   paydays: Payday[];
   /** 재미로 보는 성향 4글자 */
   type?: string;
-  /** 코인 세 통 (경제 습관) */
+  /** 저금통 (경제 습관) */
   bank?: Bank;
 }
 
@@ -120,9 +119,8 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const SAMPLE_DONE = sampleDone(SAMPLE_ITEMS);
-const sampleAch = achievements(SAMPLE_ITEMS, SAMPLE_DONE, toDateKey(new Date()));
-/** 샘플은 나눌 코인이 3개 남아 있게 맞춥니다 */
-const SAMPLE_PUT = Math.max(0, coinsEarned(sampleAch.list, sampleAch.stats) - 3);
+/** 샘플 저금통은 코인 18개로 맞춥니다 */
+const SAMPLE_SPENT = Math.max(0, coinsEarned(SAMPLE_DONE) - 18);
 
 const SAMPLE_KID: KidData = {
   id: 'k-sample',
@@ -134,7 +132,7 @@ const SAMPLE_KID: KidData = {
   investments: [],
   duty: SAMPLE_DUTY,
   paydays: [],
-  bank: { save: 18, spend: 4, share: 3, put: SAMPLE_PUT, goal: { title: '레고 공룡 세트', price: 40 }, log: [] },
+  bank: { spent: SAMPLE_SPENT, bonus: 0, goal: { title: '레고 공룡 세트', price: 30 }, log: [] },
 };
 
 const newKid = (child: Child, wishes = SAMPLE_WISHES): KidData => ({
@@ -274,7 +272,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     [updateKid],
   );
 
-  const setBank = useCallback((fn: (b: Bank) => Bank) => updateKid((k) => ({ ...k, bank: fn(k.bank ?? EMPTY_BANK) })), [updateKid]);
+  const setBank = useCallback((fn: (b: Bank) => Bank) => updateKid((k) => ({ ...k, bank: fn({ ...EMPTY_BANK, ...k.bank }) })), [updateKid]);
   const setChild = useCallback((child: Child) => updateKid((k) => ({ ...k, child }), true), [updateKid]);
   const setWishes = useCallback((wishes: KidData['wishes']) => updateKid((k) => ({ ...k, wishes })), [updateKid]);
   const claimCoupon = useCallback(
@@ -362,7 +360,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       investments: active.investments,
       duty: active.duty,
       paydays: active.paydays,
-      bank: active.bank ?? EMPTY_BANK,
+      bank: { ...EMPTY_BANK, ...active.bank },
       setBank,
       kids: state.kids,
       activeId: active.id,

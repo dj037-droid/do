@@ -8,7 +8,7 @@ import { FEATURES } from '../features';
 import { dateLabel, entriesOn, leftLabel, nextShuttle, toDateKey, WEEKDAY } from '../time';
 import { dayComplete, itemsToCheck, monthBadges, monthKey, weekDays, weekKey } from '../rewards';
 import { describe } from '../parse';
-import { achievements, coinsEarned } from '../achievements';
+import { balanceOf } from '../coins';
 import type { Item } from '../types';
 import { EntryRow, SharePreview, VoicePanel, KidSwitcher } from './parts';
 
@@ -35,9 +35,8 @@ export function TodayScreen() {
   const badges = monthBadges(items, done, monthKey(today), settings.goals);
   const [saved, setSaved] = useState<Item | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
-  const ach = achievements(items, done, today);
-  const waiting = Math.max(0, coinsEarned(ach.list, ach.stats) - bank.put);
-  const status = complete ? '오늘 다 했어! 🎉 +1코인' : left ? `할 일 ${left}개 남았어` : '오늘은 쉬는 날';
+  const coins = balanceOf(done, bank);
+  const status = complete ? '오늘 다 했어! 🎉' : left ? `할 일 ${left}개 남았어 · 하나에 🪙1개` : '오늘은 쉬는 날';
 
   return (
     <Screen
@@ -92,23 +91,21 @@ export function TodayScreen() {
         </Pressable>
       ) : null}
 
-      {/* 도전·코인 줄 */}
+      {/* 저금통 줄 */}
       <Pressable
-        onPress={() => router.push('/challenge' as never)}
+        onPress={() => router.push('/piggy' as never)}
         accessibilityRole="link"
-        accessibilityLabel={`코인 ${bank.save + bank.spend + bank.share}개${waiting ? `, 나눌 코인 ${waiting}개` : ''}. 도전 보기`}
+        accessibilityLabel={`저금통 코인 ${coins}개. 저금통 보기`}
         style={({ pressed }) => [{ marginTop: 18 }, pressed && { opacity: 0.8 }]}
       >
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 0 }}>
           <View style={{ flex: 1 }}>
-            <Text style={type.label}>{waiting ? `🪙 ${waiting}코인을 통에 넣어 주세요` : '내 도전'}</Text>
-            {ach.next ? (
-              <Muted numberOfLines={1}>
-                다음 {ach.next.emoji} {ach.next.title} · {ach.next.now}/{ach.next.goal}
-              </Muted>
-            ) : null}
+            <Text style={type.label}>🐷 내 저금통</Text>
+            <Muted numberOfLines={1}>
+              {bank.goal ? (coins >= bank.goal.price ? `${bank.goal.title} 살 수 있어요!` : `${bank.goal.title}까지 ${bank.goal.price - coins}개 남았어요`) : '할 일 하나 끝내면 🪙 1개'}
+            </Muted>
           </View>
-          <Pill tone="gold">🐷 {bank.save}</Pill>
+          <Pill tone="gold">🪙 {coins}</Pill>
           <Icon name="chevron-forward" size={16} color={colors.muted} />
         </Card>
       </Pressable>
