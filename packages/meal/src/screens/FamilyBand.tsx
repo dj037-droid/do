@@ -49,27 +49,27 @@ export function FamilyBand({ recipe, members }: { recipe: Recipe; members: Membe
   return (
     <View
       style={{
-        backgroundColor: allTogether ? colors.greenSoft : colors.warnSoft,
-        borderRadius: 14,
-        padding: 12,
+        backgroundColor: allTogether ? colors.tile : colors.warnSoft,
+        borderRadius: 18,
+        padding: 14,
         gap: 6,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Icon name={allTogether ? 'people' : 'people-outline'} size={16} color={allTogether ? colors.green : colors.warn} />
-        <Text style={{ fontSize: 14, fontWeight: '800', color: allTogether ? colors.green : colors.warn }}>
+        <Text style={{ fontSize: 14, fontWeight: '700', color: allTogether ? colors.ink : colors.warn }}>
           {allTogether ? '한 냄비로 온 가족' : '가족 일부는 따로'}
         </Text>
       </View>
       {lines.length === 0 ? (
-        <Text style={{ fontSize: 14, lineHeight: 20, color: colors.green }}>온 가족이 같은 음식을 그대로 먹어요</Text>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: colors.muted }}>온 가족이 같은 음식을 그대로 먹어요</Text>
       ) : (
         lines.map((l, i) => (
           <View key={i} style={{ flexDirection: 'row', gap: 6 }}>
             <View style={{ paddingTop: 2 }}>
               <Icon name={l.icon} size={14} color={l.tone} />
             </View>
-            <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: l.tone }}>{l.text}</Text>
+            <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: l.tone === colors.green ? colors.text : l.tone }}>{l.text}</Text>
           </View>
         ))
       )}

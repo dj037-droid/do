@@ -22,7 +22,7 @@ import type { MealTime, Member, Recipe } from '../types';
 import { FamilyBand } from './FamilyBand';
 import { DayBalanceBox } from './Nutrition';
 import { dayBalance } from '../nutrition';
-import { MiniRecipeCard, RecipeMeta } from './RecipeCard';
+import { MiniRecipeCard } from './RecipeCard';
 
 /** 회색 동그라미 아이콘 버튼 (위쪽 줄) */
 function RoundButton({ name, label, onPress }: { name: IconName; label: string; onPress: () => void }) {
@@ -59,56 +59,27 @@ function Shelf({ children, style }: { children: React.ReactNode; style?: object 
   );
 }
 
-/** 연한 색 띠 위의 안내 + 검은 알약 버튼 (배달앱의 할인 배너 자리) */
-function Promo({
-  tone = 'warm',
-  title,
-  body,
-  action,
-  onPress,
-  emoji,
-}: {
-  tone?: 'warm' | 'green';
-  title: string;
-  body: string;
-  action: string;
-  onPress: () => void;
-  emoji: string;
-}) {
+/** 회색 둥근 띠 위의 짧은 안내 + 먹색 알약 버튼 (그림 없이 간결하게) */
+function Promo({ title, body, action, onPress }: { tone?: 'warm' | 'green'; title: string; body: string; action: string; onPress: () => void; emoji?: string }) {
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        backgroundColor: tone === 'green' ? colors.greenSoft : '#FFF1EC',
-        borderRadius: 22,
-        padding: 18,
-        marginTop: 14,
-      }}
-    >
-      <View style={{ flex: 1, gap: 4 }}>
-        <Text style={[type.label, { color: tone === 'green' ? colors.green : colors.ink }]}>{title}</Text>
-        <Text style={{ fontSize: 13, lineHeight: 19, color: tone === 'green' ? colors.green : colors.muted }}>{body}</Text>
-        <Pressable
-          onPress={onPress}
-          accessibilityRole="button"
-          style={({ pressed }) => ({
-            alignSelf: 'flex-start',
-            marginTop: 6,
-            backgroundColor: pressed ? '#333' : colors.ink,
-            borderRadius: 999,
-            paddingHorizontal: 14,
-            minHeight: 36,
-            justifyContent: 'center',
-          })}
-        >
-          <Text style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>{action}</Text>
-        </Pressable>
-      </View>
-      <Text style={{ fontSize: 52, lineHeight: 62 }} accessibilityElementsHidden>
-        {emoji}
-      </Text>
+    <View style={{ backgroundColor: colors.tile, borderRadius: 22, padding: 18, marginTop: 14, gap: 4 }}>
+      <Text style={type.label}>{title}</Text>
+      <Text style={{ fontSize: 13, lineHeight: 19, color: colors.muted }}>{body}</Text>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        style={({ pressed }) => ({
+          alignSelf: 'flex-start',
+          marginTop: 8,
+          backgroundColor: pressed ? '#333' : colors.ink,
+          borderRadius: 999,
+          paddingHorizontal: 16,
+          minHeight: 38,
+          justifyContent: 'center',
+        })}
+      >
+        <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{action}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -145,7 +116,6 @@ function MealSection({ meal, date }: { meal: MealTime; date: string }) {
                 {current.title}
               </Text>
             </View>
-            <RecipeMeta recipe={current} />
             <FamilyBand recipe={current} members={members} />
           </View>
         </FadeSwap>
@@ -162,7 +132,7 @@ function MealSection({ meal, date }: { meal: MealTime; date: string }) {
           <Text style={[type.label, { marginBottom: 10 }]}>다른 {MEAL_LABEL[meal]} 메뉴로 바꾸기</Text>
           <Shelf>
             {alternatives.map((r) => (
-              <MiniRecipeCard key={r.id} recipe={r} size={140} onPick={() => setMeal(date, meal, r.id)} />
+              <MiniRecipeCard key={r.id} recipe={r} size={132} onPick={() => setMeal(date, meal, r.id)} />
             ))}
           </Shelf>
         </View>
@@ -203,7 +173,7 @@ export function TodayScreen() {
             backgroundColor: pressed ? '#E8E7EA' : colors.tile,
           })}
         >
-          <Text style={{ fontSize: 16, fontWeight: '800', color: colors.ink }}>🏠 우리 집</Text>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: colors.ink }}>우리 집</Text>
           <Icon name="chevron-down" size={16} color={colors.ink} />
         </Pressable>
         <View style={{ flex: 1 }} />
@@ -287,7 +257,6 @@ export function TodayScreen() {
       {dayPlan ? (
         <NightCard
           title={date === today ? '오늘의 식단' : `${dateLabel(date)} 식단`}
-          sub="사진을 누르면 레시피, 하트는 즐겨찾기"
           action={{ label: '주간 식단 보기', onPress: () => router.navigate('/week' as never) }}
           style={{ marginTop: 20 }}
         >

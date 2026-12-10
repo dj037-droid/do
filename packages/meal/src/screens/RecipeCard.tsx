@@ -93,7 +93,7 @@ export function MiniRecipeCard({
           {recipe.title}
         </Text>
         <Text style={[type.caption, { marginTop: 2 }, dark && { color: colors.nightMuted }]} numberOfLines={1}>
-          {recipe.minutes}분 · {recipe.nutrition.kcal}kcal{recipe.split ? ' · 🥄 덜어내기' : ''}
+          {recipe.minutes}분 · {recipe.nutrition.kcal}kcal
         </Text>
       </PressableScale>
       {onPick ? (

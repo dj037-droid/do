@@ -22,25 +22,25 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
- * 색상: 배달앱처럼 밝고 또렷한 톤. 흰 바탕 + 토마토 빨강 + 진한 먹색.
- * - 빨강(primary/brand)은 주요 버튼·강조 글자에만 씁니다 (흰 글자 대비 4.9:1).
+ * 색상: 흰 바탕 + 진한 보라 포인트 + 연한 라벤더 + 거의 검은 카드.
+ * - 보라(primary/brand, 이름은 호환용 red)는 주요 버튼·강조 글자에만 씁니다 (흰 글자 대비 약 7:1).
  * - 선택된 칩·날짜는 먹색 알약 + 흰 글자.
  * - green/greenSoft는 '덜어내기' 같은 좋은 소식에 쓰는 진짜 초록입니다.
  * 본문 글자는 모두 WCAG AA(4.5:1) 이상입니다.
  * (lime 이름은 예전 코드 호환용: 이제 '선택됨' 바탕 = 먹색)
  */
 export const colors = {
-  red: '#D72B17',
-  redSoft: '#FFEDEA',
+  red: '#5433EB',
+  redSoft: '#EEEAFF',
   lime: '#191919',
   limeSoft: '#E7F6EC',
   limeInk: '#0B6B35',
-  brand: '#D72B17',
+  brand: '#5433EB',
   ink: '#191919',
-  primary: '#D72B17',
+  primary: '#5433EB',
   primarySoft: '#F4F4F4',
   yellow: '#FFF4D6',
-  accent: '#D72B17',
+  accent: '#5433EB',
   bg: '#FFFFFF',
   surface: '#F4F4F4',
   card: '#FFFFFF',
@@ -53,8 +53,8 @@ export const colors = {
   warn: '#B3261E',
   warnSoft: '#FDECEA',
   /** 어두운 카드(가로 스크롤 선반) 바탕과 그 위의 옅은 글자 */
-  night: '#1E1C21',
-  nightSoft: '#2D2A31',
+  night: '#1B1A1F',
+  nightSoft: '#2B2933',
   nightMuted: '#B9B5BF',
   /** 사진 타일 바탕 (연한 회색) */
   tile: '#F2F1F3',
@@ -76,9 +76,9 @@ export const HEAVY = '800' as const;
 
 export const type = StyleSheet.create({
   /** 화면 제목 */
-  display: { fontFamily: SERIF, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, color: colors.text },
+  display: { fontFamily: SERIF, fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.8, color: colors.text },
   /** 구역 제목·메뉴 이름 */
-  title: { fontFamily: SERIF, fontSize: 20, lineHeight: 26, fontWeight: '800', letterSpacing: -0.4, color: colors.text },
+  title: { fontFamily: SERIF, fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.5, color: colors.text },
   /** 큰 숫자 */
   numeral: { fontFamily: SERIF, fontSize: 15, lineHeight: 20, fontWeight: '700', color: colors.muted },
   body: { fontSize: 15, lineHeight: 22, color: colors.text },
@@ -201,7 +201,7 @@ export function WebGlobalStyle() {
     const el = document.createElement('style');
     el.id = id;
     el.textContent = `
-      ::selection { background: ${'#FFD9D3'}; color: ${'#191919'}; }
+      ::selection { background: ${'#DCD3FF'}; color: ${'#191919'}; }
       * { caret-color: ${'#111111'}; -webkit-tap-highlight-color: transparent; }
       :focus { outline: none; }
       :focus-visible { outline: 2px solid ${'#111111'}; outline-offset: 2px; border-radius: 12px; }
@@ -286,7 +286,7 @@ export function Snackbar({
         accessibilityRole="button"
         style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }, pressed && { opacity: 0.6 }]}
       >
-        <Text style={{ color: '#FF8A7A', fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
+        <Text style={{ color: '#B8A6FF', fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -458,13 +458,13 @@ export function Badge({
   tone?: 'neutral' | 'green' | 'brand' | 'warn';
 }) {
   const [fg, bg] = {
-    neutral: [colors.muted, 'transparent'],
+    neutral: [colors.muted, colors.tile],
     green: [colors.limeInk, colors.limeSoft],
     brand: [colors.ink, colors.surface],
     warn: [colors.warn, colors.warnSoft],
   }[tone];
   return (
-    <View style={[styles.badge, { backgroundColor: bg }, tone === 'neutral' && { borderWidth: 1, borderColor: colors.line }]}>
+    <View style={[styles.badge, { backgroundColor: bg }]}>
       {icon ? <Icon name={icon} size={13} color={fg} /> : null}
       <Text style={{ color: fg, fontSize: 12, fontWeight: '700' }}>{label}</Text>
     </View>
@@ -649,7 +649,7 @@ export function Notice({
  */
 export function Wash({ children, style }: { children?: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <LinearGradient colors={['#FFF6F2', '#FFE7E0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={style}>
+    <LinearGradient colors={['#F7F5FF', '#E9E3FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={style}>
       {children}
     </LinearGradient>
   );
