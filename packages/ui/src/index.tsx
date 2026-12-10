@@ -22,42 +22,42 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /**
- * 색상: 흰 바탕 + 진한 보라 포인트 + 연한 라벤더 + 거의 검은 카드.
- * - 보라(primary/brand, 이름은 호환용 red)는 주요 버튼·강조 글자에만 씁니다 (흰 글자 대비 약 7:1).
+ * 색상: 웜 뉴트럴. 크림 바탕 + 따뜻한 먹색 + 테라코타 포인트 하나.
+ * - 테라코타(primary/brand, 이름은 호환용 red)는 주요 버튼·강조 글자에만 씁니다 (흰 글자 대비 약 5.3:1).
  * - 선택된 칩·날짜는 먹색 알약 + 흰 글자.
  * - green/greenSoft는 '덜어내기' 같은 좋은 소식에 쓰는 진짜 초록입니다.
  * 본문 글자는 모두 WCAG AA(4.5:1) 이상입니다.
  * (lime 이름은 예전 코드 호환용: 이제 '선택됨' 바탕 = 먹색)
  */
 export const colors = {
-  red: '#5433EB',
-  redSoft: '#EEEAFF',
-  lime: '#191919',
+  red: '#A04A25',
+  redSoft: '#F5E4DA',
+  lime: '#2B2622',
   limeSoft: '#E7F6EC',
   limeInk: '#0B6B35',
-  brand: '#5433EB',
-  ink: '#191919',
-  primary: '#5433EB',
-  primarySoft: '#F4F4F4',
+  brand: '#A04A25',
+  ink: '#2B2622',
+  primary: '#A04A25',
+  primarySoft: '#EFE9E1',
   yellow: '#FFF4D6',
-  accent: '#5433EB',
-  bg: '#FFFFFF',
-  surface: '#F4F4F4',
+  accent: '#A04A25',
+  bg: '#FAF7F2',
+  surface: '#EFE9E1',
   card: '#FFFFFF',
-  text: '#191919',
-  muted: '#5E5E5E',
-  faint: '#6B6B6B',
-  line: '#E8E8E8',
+  text: '#2B2622',
+  muted: '#665C53',
+  faint: '#73685E',
+  line: '#E7DFD4',
   green: '#0B6B35',
   greenSoft: '#E7F6EC',
   warn: '#B3261E',
   warnSoft: '#FDECEA',
   /** 어두운 카드(가로 스크롤 선반) 바탕과 그 위의 옅은 글자 */
-  night: '#1B1A1F',
-  nightSoft: '#2B2933',
-  nightMuted: '#B9B5BF',
+  night: '#2B2622',
+  nightSoft: '#3B342E',
+  nightMuted: '#CBBFB2',
   /** 사진 타일 바탕 (연한 회색) */
-  tile: '#F2F1F3',
+  tile: '#EFE9E1',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 28 };
@@ -201,7 +201,7 @@ export function WebGlobalStyle() {
     const el = document.createElement('style');
     el.id = id;
     el.textContent = `
-      ::selection { background: ${'#DCD3FF'}; color: ${'#191919'}; }
+      ::selection { background: ${'#F0D6C8'}; color: ${'#191919'}; }
       * { caret-color: ${'#111111'}; -webkit-tap-highlight-color: transparent; }
       :focus { outline: none; }
       :focus-visible { outline: 2px solid ${'#111111'}; outline-offset: 2px; border-radius: 12px; }
@@ -286,7 +286,7 @@ export function Snackbar({
         accessibilityRole="button"
         style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }, pressed && { opacity: 0.6 }]}
       >
-        <Text style={{ color: '#B8A6FF', fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
+        <Text style={{ color: '#F0A887', fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -326,7 +326,7 @@ export function SectionTitle({
             onPress={action.onPress}
             accessibilityRole="button"
             accessibilityLabel={action.label}
-            style={({ pressed }) => [styles.arrowButton, pressed && { backgroundColor: '#E6E6E6' }]}
+            style={({ pressed }) => [styles.arrowButton, pressed && { backgroundColor: '#E5DDD2' }]}
           >
             <Icon name="arrow-forward" size={18} color={colors.ink} />
           </Pressable>
@@ -583,7 +583,7 @@ export function Button({
       style={[
         styles.button,
         disabled
-          ? { backgroundColor: '#E4E4E4' }
+          ? { backgroundColor: '#E5DDD2' }
           : solid
             ? { backgroundColor: colors.red }
             : { backgroundColor: colors.surface },
@@ -649,7 +649,7 @@ export function Notice({
  */
 export function Wash({ children, style }: { children?: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <LinearGradient colors={['#F7F5FF', '#E9E3FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={style}>
+    <LinearGradient colors={['#FBF7F1', '#F3E6DA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={style}>
       {children}
     </LinearGradient>
   );
@@ -721,7 +721,7 @@ export function NightCard({
             onPress={action.onPress}
             accessibilityRole="button"
             accessibilityLabel={action.label}
-            style={({ pressed }) => [styles.arrowButton, { backgroundColor: pressed ? '#3A3740' : colors.nightSoft }]}
+            style={({ pressed }) => [styles.arrowButton, { backgroundColor: pressed ? '#4A4139' : colors.nightSoft }]}
           >
             <Icon name="arrow-forward" size={18} color="#FFFFFF" />
           </Pressable>
@@ -754,14 +754,14 @@ export function ThumbChip({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
-        backgroundColor: selected ? colors.ink : pressed ? '#E8E7EA' : colors.tile,
+        backgroundColor: selected ? colors.ink : pressed ? '#E5DDD2' : colors.tile,
         borderRadius: 999,
         paddingLeft: 5,
         paddingRight: 14,
         minHeight: 40,
       }}
     >
-      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: selected ? '#3A3740' : '#FFFFFF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: selected ? '#4A4139' : '#FFFFFF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {source ? (
           <Image source={source} style={{ width: 30, height: 30 }} resizeMode="cover" />
         ) : (
@@ -841,7 +841,7 @@ const styles = StyleSheet.create({
     padding: space.lg + 2,
     marginBottom: space.md,
     borderWidth: 1,
-    borderColor: '#EFEFEF',
+    borderColor: '#EAE2D7',
   },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
   floating: {
@@ -905,7 +905,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
     borderWidth: Platform.OS === 'web' ? 1 : 0,
-    borderColor: '#EEEEEE',
+    borderColor: '#EAE2D7',
   },
   pillItem: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, minWidth: 52, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center' },
   notice: { flexDirection: 'row', gap: 10, borderRadius: radius.lg, padding: 16, marginBottom: space.md },

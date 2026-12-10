@@ -31,7 +31,7 @@ function RoundButton({ name, label, onPress }: { name: IconName; label: string; 
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? '#E8E7EA' : colors.tile, alignItems: 'center', justifyContent: 'center' })}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? '#E5DDD2' : colors.tile, alignItems: 'center', justifyContent: 'center' })}
     >
       <Icon name={name} size={20} color={colors.ink} />
     </Pressable>
@@ -170,7 +170,7 @@ export function TodayScreen() {
             minHeight: 44,
             paddingHorizontal: 16,
             borderRadius: 999,
-            backgroundColor: pressed ? '#E8E7EA' : colors.tile,
+            backgroundColor: pressed ? '#E5DDD2' : colors.tile,
           })}
         >
           <Text style={{ fontSize: 16, fontWeight: '800', color: colors.ink }}>우리 집</Text>
@@ -195,7 +195,7 @@ export function TodayScreen() {
           flexDirection: 'row',
           alignItems: 'center',
           gap: 10,
-          backgroundColor: pressed ? '#E8E7EA' : colors.tile,
+          backgroundColor: pressed ? '#E5DDD2' : colors.tile,
           borderRadius: 999,
           paddingHorizontal: 18,
           minHeight: 52,
