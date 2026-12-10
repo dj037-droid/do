@@ -4,7 +4,6 @@ import React, { useEffect, useState } from 'react';
 import { Linking, Text, TextInput, View } from 'react-native';
 import { Button, Card, Chip, colors, IconButton, Muted, Row, Screen, SectionTitle, Snackbar, TextButton, Title } from '@woorizip/ui';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../legal';
-import { usePremium } from '../premium';
 import { ALLERGEN_LABEL } from '../recipes';
 import { DISLIKES } from '../dislikes';
 import { ageText, GROUP_LABEL, ageGroup, josa } from '../logic';
@@ -260,18 +259,11 @@ export function FamilyScreen() {
   );
 }
 
-/** 앱 정보: 프리미엄, 건강 안내, 약관 링크 (스토어 심사에서 앱 안에서 찾을 수 있어야 합니다) */
+/** 앱 정보: 건강 안내, 약관 링크 (스토어 심사에서 앱 안에서 찾을 수 있어야 합니다) */
 function AppInfo() {
-  const { isPremium } = usePremium();
   return (
     <View style={{ marginTop: 40, gap: 12 }}>
       <SectionTitle>앱 정보</SectionTitle>
-      <Button
-        label={isPremium ? '프리미엄 사용 중' : '프리미엄 알아보기'}
-        icon={isPremium ? 'checkmark-circle' : 'star-outline'}
-        variant="outline"
-        onPress={() => router.push('/premium' as never)}
-      />
       <Muted style={{ lineHeight: 19 }}>
         영양 정보는 어른 1인분 기준의 추정치이고, 레시피와 이유식 안내는 일반적인 정보예요. 알레르기가 있거나 이유식을 처음 시작한다면
         소아청소년과 의사나 영양사와 먼저 상의해 주세요. 입력한 가족 정보는 이 기기에만 저장돼요.
