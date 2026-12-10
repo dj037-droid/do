@@ -41,6 +41,8 @@ export interface Child {
   ageYears: number;
   /** 프로필 그림 (이모지) */
   avatar?: string;
+  /** 부모님이 바라는 방향 (학원 추천 기준). 없으면 골고루 */
+  goal?: import('./portfolio').EduGoal;
 }
 
 /** 하루 타임라인의 한 줄 (수업, 셔틀 승차·하차가 각각 한 줄) */

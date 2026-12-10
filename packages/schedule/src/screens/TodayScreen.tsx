@@ -55,7 +55,7 @@ export function TodayScreen() {
         ) : null
       }
     >
-      <KidSwitcher style={{ marginTop: 4 }} />
+      <KidSwitcher style={{ marginTop: 4 }} showAdd />
       {/* 프로필: 아바타 + 말풍선 상태 */}
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 8 }}>
         <Avatar emoji={child.avatar ?? '🐰'} size={84} />

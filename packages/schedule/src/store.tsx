@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { coinsEarned, EMPTY_BANK, type Bank } from './coins';
+import type { EduGoal } from './portfolio';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { syncAlarms } from './notify';
 import { SAMPLE_CAREGIVERS, SAMPLE_CHILD, SAMPLE_DUTY, SAMPLE_ITEMS, SAMPLE_WISHES, sampleDone } from './sample';
@@ -118,6 +119,8 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
   setBank: (fn: (b: Bank) => Bank) => void;
   gems: { date: string; gem: string }[];
   hangGem: (date: string, gem: string) => void;
+  /** 부모님이 바라는 방향 (샘플에서도 바꿔 볼 수 있어요) */
+  setGoal: (goal: EduGoal) => void;
 }
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -283,6 +286,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     (date: string, gem: string) => updateKid((k) => ((k.gems ?? []).some((g) => g.date === date) ? k : { ...k, gems: [...(k.gems ?? []), { date, gem }] })),
     [updateKid],
   );
+  const setGoal = useCallback((goal: EduGoal) => updateKid((k) => ({ ...k, child: { ...k.child, goal } })), [updateKid]);
   const setChild = useCallback((child: Child) => updateKid((k) => ({ ...k, child }), true), [updateKid]);
   const setWishes = useCallback((wishes: KidData['wishes']) => updateKid((k) => ({ ...k, wishes })), [updateKid]);
   const claimCoupon = useCallback(
@@ -373,6 +377,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       bank: { ...EMPTY_BANK, ...active.bank },
       setBank,
       gems: active.gems ?? [],
+      setGoal,
       hangGem,
       kids: state.kids,
       activeId: active.id,
@@ -405,7 +410,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       addKid,
       removeKid,
     }),
-    [state, active, ready, parentOk, passParent, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, hangGem],
+    [state, active, ready, parentOk, passParent, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, hangGem, setGoal],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

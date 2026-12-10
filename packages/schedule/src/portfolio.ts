@@ -102,6 +102,99 @@ export const SUGGEST_CLASSES: Record<AgeBand, Record<Domain, string[]>> = {
   },
 };
 
+/* ── 부모님이 바라는 방향(교육 목표) ──
+ * 같은 나이라도 집마다 원하는 방향이 달라요. 목표에 따라 영역별 기준 시간과 추천 수업이 바뀌어요.
+ */
+export type EduGoal = 'balance' | 'gifted' | 'global' | 'arts' | 'play';
+export const EDU_GOALS: { id: EduGoal; emoji: string; label: string; desc: string }[] = [
+  { id: 'balance', emoji: '⚖️', label: '골고루', desc: '운동·예술·공부를 고르게' },
+  { id: 'gifted', emoji: '🔬', label: '영재고·과학고', desc: '수학·과학을 깊게' },
+  { id: 'global', emoji: '🌍', label: '외고·국제고', desc: '영어·독서·글쓰기를 깊게' },
+  { id: 'arts', emoji: '🎨', label: '예체능', desc: '미술·음악·운동을 깊게' },
+  { id: 'play', emoji: '🌳', label: '놀이·쉼 우선', desc: '학원은 적게, 노는 시간 넉넉히' },
+];
+
+/** 목표별 영역 기준 배율 (골고루 = 1) */
+const GOAL_WEIGHT: Record<EduGoal, Partial<Record<Domain, number>>> = {
+  balance: {},
+  gifted: { math: 1.6, science: 2, language: 1.2, art: 0.5, body: 0.8 },
+  global: { english: 1.8, language: 1.5, science: 0.8 },
+  arts: { art: 2, body: 1.3, math: 0.8, science: 0.6 },
+  play: { body: 1.2, language: 0.8, english: 0.5, math: 0.5, science: 0.7 },
+};
+
+/** 목표별 추천 수업 (없는 칸은 나이대 기본 추천을 써요) */
+const GOAL_CLASSES: Record<EduGoal, Partial<Record<AgeBand, Partial<Record<Domain, string[]>>>>> = {
+  balance: {},
+  play: {},
+  gifted: {
+    preschool: { math: ['사고력 수학', '수학 교구'], science: ['과학 실험', '레고 블록', '숲 체험'] },
+    lower: { math: ['사고력 수학', '수학 학원', '영재원 준비'], science: ['과학 실험', '코딩', '로봇'], language: ['독서 논술'] },
+    upper: { math: ['수학 학원', '경시 수학', '영재원 준비'], science: ['과학 심화', '영재원 준비', '코딩'], language: ['독서 논술'] },
+  },
+  global: {
+    preschool: { english: ['놀이 영어', '영어 그림책'], language: ['독서 교실'] },
+    lower: { english: ['영어 학원', '영어 도서관', '파닉스'], language: ['독서 논술', '글쓰기'] },
+    upper: { english: ['영어 학원', '영어 토론', '영어 글쓰기'], language: ['독서 논술', '국어'] },
+  },
+  arts: {
+    preschool: { art: ['미술', '피아노', '발레'], body: ['발레', '수영'] },
+    lower: { art: ['미술', '피아노', '바이올린', '발레'], body: ['수영', '발레', '태권도'] },
+    upper: { art: ['미술', '악기', '입시 미술'], body: ['수영', '무용'] },
+  },
+};
+
+export function targetFor(band: AgeBand, goal: EduGoal, d: Domain): number {
+  if (band === 'toddler') return TARGET.toddler[d]; // 만 1~2세는 목표와 관계없이 놀이 중심
+  const base = TARGET[band][d] || (goal === 'arts' && d === 'art' ? 60 : 0);
+  return Math.round((base * (GOAL_WEIGHT[goal][d] ?? 1)) / 10) * 10;
+}
+export function classesFor(band: AgeBand, goal: EduGoal, d: Domain): string[] {
+  return (band === 'toddler' ? undefined : GOAL_CLASSES[goal][band]?.[d]) ?? SUGGEST_CLASSES[band][d];
+}
+
+/**
+ * 나이대별로 흔히 다니는 학원 (일반적으로 알려진 경향을 정리한 참고용이에요. 설문·통계 자료가 아니에요)
+ */
+export const COMMON_BY_BAND: Record<AgeBand, string[]> = {
+  toddler: ['문화센터 오감 놀이', '아기 체육', '음악 놀이'],
+  preschool: ['태권도', '수영', '미술', '놀이 영어', '피아노'],
+  lower: ['태권도', '피아노', '영어', '수학', '수영'],
+  upper: ['영어', '수학', '독서 논술', '과학'],
+};
+
+/** 목표별로 흔히 알려진 준비 흐름 (참고용) */
+export const GOAL_PATH: Record<EduGoal, Partial<Record<AgeBand, string>>> = {
+  balance: {
+    preschool: '몸 쓰기 하나 + 예술 하나에, 그림책을 매일 읽어요.',
+    lower: '운동·악기 중 하나는 꾸준히, 영어·수학은 주 2회 정도로 시작해요.',
+    upper: '영어·수학 비중이 커지는 때예요. 운동 하나는 남겨 두세요.',
+  },
+  gifted: {
+    preschool: '이른 학습보다 수·과학 놀이, 블록·교구, 책 많이 읽기가 바탕이에요.',
+    lower: '사고력 수학과 독서로 생각하는 힘을 키우고, 과학 실험·코딩으로 흥미를 넓혀요. 초3 무렵 영재원(교육청·대학 부설) 준비를 시작하는 집이 많아요.',
+    upper: '수학 심화·선행과 과학 심화, 영재원 선발을 거쳐 중학교 때 영재고·과학고를 준비하는 흐름이 흔해요. 지치지 않게 쉬는 날도 꼭 두세요.',
+  },
+  global: {
+    preschool: '영어는 노래·그림책으로 즐겁게, 한글 책 읽기를 충분히 해요.',
+    lower: '영어 리딩·영어 도서관으로 읽는 양을 늘리고, 독서 논술로 한국어 글쓰기 힘도 같이 키워요.',
+    upper: '영어 독해·작문·토론과 국어 독서 논술을 함께 해요. 외고·국제고는 영어와 글쓰기·면접이 중요해요.',
+  },
+  arts: {
+    preschool: '여러 가지를 경험해 보며 아이가 좋아하는 것을 찾아요.',
+    lower: '좋아하는 분야 하나를 정해 꾸준히 레슨을 받고, 작은 발표회·대회를 경험해요.',
+    upper: '예중·예고를 생각한다면 전공 레슨 시간을 늘리고, 실기 준비를 시작하는 시기예요.',
+  },
+  play: {
+    preschool: '학원은 1~2곳이면 충분해요. 바깥 놀이와 그림책이 가장 좋은 공부예요.',
+    lower: '운동 하나와 꼭 필요한 공부 하나 정도로, 평일에 노는 날을 넉넉히 두세요.',
+    upper: '꼭 필요한 과목만 고르고, 스스로 공부하는 습관을 만드는 데 집중해요.',
+  },
+};
+
+/** 학군지: 지도에서 바로 찾아볼 수 있게 자주 찾는 동네를 모아 두었어요 */
+export const SCHOOL_DISTRICTS = ['대치동', '목동', '중계동', '분당 수내동', '일산 후곡'];
+
 /** 학원 대신 집에서 해 볼 수 있는 방법 */
 const AT_HOME: Record<Domain, string> = {
   body: '놀이터·공원에서 하루 1시간 뛰어놀기, 주말 자전거·등산',
@@ -148,6 +241,7 @@ export interface Suggestion {
 
 export interface Portfolio {
   band: AgeBand;
+  goal: EduGoal;
   academyCount: number;
   academySessions: number;
   academyMinutes: number;
@@ -188,13 +282,13 @@ function freeSlotsOf(items: Item[], day: number): { from: string; to: string }[]
   return out;
 }
 
-export function analyzePortfolio(items: Item[], ageYears: number): Portfolio {
+export function analyzePortfolio(items: Item[], ageYears: number, goal: EduGoal = 'balance'): Portfolio {
   const band = ageBand(ageYears);
   const weekly = items.filter((i) => BUSY_KINDS.has(i.kind) && i.days.length > 0);
   const academies = weekly.filter((i) => i.kind === 'academy');
 
   const unknown: string[] = [];
-  const domains: DomainStat[] = DOMAINS.map((d) => ({ domain: d, minutes: 0, academyMinutes: 0, target: TARGET[band][d], level: 'none' as Level, items: [] }));
+  const domains: DomainStat[] = DOMAINS.map((d) => ({ domain: d, minutes: 0, academyMinutes: 0, target: targetFor(band, goal, d), level: 'none' as Level, items: [] }));
   for (const it of weekly) {
     const d = domainOf(it);
     if (!d) {
@@ -283,12 +377,12 @@ export function analyzePortfolio(items: Item[], ageYears: number): Portfolio {
       why: `일주일에 ${g.minutes}분 하고 있어요. ${AGE_BAND_LABEL[band]} 참고 기준은 ${g.target}분이라 ${need}분쯤 더 하면 좋아요.`,
       actions: [
         band === 'toddler'
-          ? `수업: ${SUGGEST_CLASSES[band][g.domain].slice(0, 3).join(', ')} 중 하나를 주 1회 (문화센터·육아종합지원센터)`
-          : `학원: ${SUGGEST_CLASSES[band][g.domain].slice(0, 3).join(', ')} 중 하나를 주 1~2회`,
+          ? `수업: ${classesFor(band, goal, g.domain).slice(0, 3).join(', ')} 중 하나를 주 1회 (문화센터·육아종합지원센터)`
+          : `학원: ${classesFor(band, goal, g.domain).slice(0, 3).join(', ')} 중 하나를 주 1~2회`,
         `집에서: ${AT_HOME[g.domain]}`,
         ...(slotText(g.domain) ? [slotText(g.domain)] : []),
       ],
-      classes: SUGGEST_CLASSES[band][g.domain],
+      classes: classesFor(band, goal, g.domain),
     });
   }
 
@@ -335,6 +429,7 @@ export function analyzePortfolio(items: Item[], ageYears: number): Portfolio {
 
   return {
     band,
+    goal,
     academyCount: new Set(academies.map((a) => a.title)).size,
     academySessions: academies.reduce((a, i) => a + i.days.length, 0),
     academyMinutes: academies.reduce((a, i) => a + minutesOf(i) * i.days.length, 0),
@@ -438,7 +533,7 @@ export function planClass(items: Item[], ageYears: number, p: Portfolio, domain:
   const perWeek = Math.min(2, Math.max(1, Math.ceil(need / info.minutes)));
   // 덜 바쁜 요일의 빈 시간부터, 요일이 겹치지 않게, 다른 추천과 같은 시간은 피해서
   const load = (d: number) => p.days.find((x) => x.day === d)?.academies ?? 0;
-  const max = p.band === 'preschool' ? 2 : 3;
+  const max = MAX_PER_DAY[p.band];
   const slots: Recommendation['slots'] = [];
   for (const s of [...p.freeSlots].sort((a, b) => load(a.day) - load(b.day) || a.from.localeCompare(b.from))) {
     if (slots.length >= perWeek) break;
@@ -449,7 +544,7 @@ export function planClass(items: Item[], ageYears: number, p: Portfolio, domain:
     used.add(key);
     slots.push({ day: s.day, start: s.from, end: fromMin(toMin(s.from) + info.minutes) });
   }
-  const after = slots.length ? analyzePortfolio([...items, ...draftItems(cls, slots)], ageYears).score : p.score;
+  const after = slots.length ? analyzePortfolio([...items, ...draftItems(cls, slots)], ageYears, p.goal).score : p.score;
   const heavy = p.domains.filter((d) => d.level === 'much').flatMap((d) => d.items);
   const label = DOMAIN_INFO[domain].label;
   return {
@@ -474,16 +569,16 @@ export function planClass(items: Item[], ageYears: number, p: Portfolio, domain:
  * 포트폴리오에서 부족한 영역을 찾아, 그 영역을 채울 학원을 우선순위대로 추천합니다.
  * 이미 다니는 수업은 빼고, 나이에 맞는 수업 중 첫째를 추천하고 나머지는 대안으로 둡니다.
  */
-export function recommendAcademies(items: Item[], ageYears: number, limit = 3): Recommendation[] {
-  const p = analyzePortfolio(items, ageYears);
+export function recommendAcademies(items: Item[], ageYears: number, goal: EduGoal = 'balance', limit = 3): Recommendation[] {
+  const p = analyzePortfolio(items, ageYears, goal);
   const taking = items.filter((i) => i.kind === 'academy').map((i) => i.title);
   const gaps = p.domains
     .filter((s) => s.target > 0 && (s.level === 'none' || s.level === 'low'))
     .sort((a, b) => a.minutes / a.target - b.minutes / b.target);
   const used = new Set<string>();
   return gaps.slice(0, limit).map((g, i) => {
-    const options = SUGGEST_CLASSES[p.band][g.domain].filter((c) => !taking.some((t) => t.includes(c) || c.includes(t)));
-    const list = options.length ? options : SUGGEST_CLASSES[p.band][g.domain];
+    const options = classesFor(p.band, p.goal, g.domain).filter((c) => !taking.some((t) => t.includes(c) || c.includes(t)));
+    const list = options.length ? options : classesFor(p.band, p.goal, g.domain);
     const plan = planClass(items, ageYears, p, g.domain, list[0], used);
     return { ...plan, id: `rec-${g.domain}`, rank: i + 1, alternatives: list };
   });

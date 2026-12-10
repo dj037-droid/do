@@ -6,6 +6,10 @@ import { Badge, Button, Card, Chip, colors, Glow, Icon, IconButton, Muted, Row, 
 import {
   ACADEMY_CHECKLIST,
   AGE_BAND_LABEL,
+  COMMON_BY_BAND,
+  EDU_GOALS,
+  GOAL_PATH,
+  SCHOOL_DISTRICTS,
   analyzePortfolio,
   DOMAIN_INFO,
   LEVEL_LABEL,
@@ -215,11 +219,13 @@ export function PortfolioScreen({ asTab = false }: { asTab?: boolean } = {}) {
 }
 
 function PortfolioBody({ asTab }: { asTab: boolean }) {
-  const { child, items, settings, setSettings, family } = useKids();
+  const { child, items, settings, setSettings, family, setGoal } = useKids();
+  const goal = child.goal ?? 'balance';
   const [area, setArea] = useState(settings.area ?? '');
   const saveArea = () => area.trim() !== (settings.area ?? '') && setSettings({ ...settings, area: area.trim() || undefined });
-  const p = useMemo(() => analyzePortfolio(items, child.ageYears), [items, child.ageYears]);
-  const recs = useMemo(() => recommendAcademies(items, child.ageYears), [items, child.ageYears]);
+  const p = useMemo(() => analyzePortfolio(items, child.ageYears, goal), [items, child.ageYears, goal]);
+  const recs = useMemo(() => recommendAcademies(items, child.ageYears, goal), [items, child.ageYears, goal]);
+  const path = GOAL_PATH[goal][p.band];
   const checks = p.suggestions.filter((s) => s.tone !== 'add');
   const maxDay = Math.max(60, ...p.days.map((d) => d.minutes));
   const verdict =
@@ -286,6 +292,35 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         <Icon name="chevron-forward" size={18} color={colors.muted} />
       </Pressable>
 
+      <SectionTitle>우리 집 교육 목표</SectionTitle>
+      <Muted style={{ marginTop: -4, marginBottom: 12 }}>집마다 바라는 방향이 달라요. 고르면 추천 학원과 영역별 기준이 목표에 맞게 바뀌어요.</Muted>
+      <Row>
+        {EDU_GOALS.map((g) => (
+          <Chip key={g.id} label={`${g.emoji} ${g.label}`} selected={goal === g.id} onPress={() => setGoal(g.id)} />
+        ))}
+      </Row>
+      <Card style={{ marginTop: 12, gap: 8 }}>
+        <Text style={type.label}>
+          {EDU_GOALS.find((g) => g.id === goal)!.emoji} {EDU_GOALS.find((g) => g.id === goal)!.label} · {EDU_GOALS.find((g) => g.id === goal)!.desc}
+        </Text>
+        {p.band === 'toddler' ? (
+          <Muted>만 1~2세는 목표와 관계없이 어린이집 생활, 바깥 놀이, 그림책이 가장 좋아요. 목표에 맞춘 추천은 만 3세부터 달라져요.</Muted>
+        ) : path ? (
+          <>
+            <Text style={[type.caption, { fontWeight: '800', color: colors.primary }]}>{AGE_BAND_LABEL[p.band]} · 흔히 알려진 준비 흐름</Text>
+            <Text style={type.body}>{path}</Text>
+          </>
+        ) : null}
+        <View style={{ height: 1, backgroundColor: colors.line, marginVertical: 4 }} />
+        <Text style={[type.caption, { fontWeight: '800', color: colors.text }]}>만 {child.ageYears}세 또래가 많이 다니는 학원</Text>
+        <Row>
+          {COMMON_BY_BAND[p.band].map((c) => (
+            <Badge key={c} label={c} />
+          ))}
+        </Row>
+        <Muted style={{ fontSize: 12 }}>일반적으로 알려진 경향을 정리한 참고 정보예요. 설문·통계 자료는 아니에요.</Muted>
+      </Card>
+
       <SectionTitle right={recs.length ? <Badge label={`${recs.length}곳`} tone="brand" /> : null}>추천 학원</SectionTitle>
       {recs.length ? (
         <>
@@ -306,10 +341,24 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
               style={{ minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: colors.ink, backgroundColor: colors.card }}
             />
             <Muted>한 번 넣어 두면 추천 학원마다 우리 동네 학원을 자동으로 찾아 드려요.</Muted>
+            <Text style={[type.caption, { fontWeight: '800', color: colors.text, marginTop: 4 }]}>학군지에서 찾아보기</Text>
+            <Row>
+              {SCHOOL_DISTRICTS.map((d) => (
+                <Chip
+                  key={d}
+                  label={d}
+                  selected={settings.area === d}
+                  onPress={() => {
+                    setArea(d);
+                    setSettings({ ...settings, area: d });
+                  }}
+                />
+              ))}
+            </Row>
           </Card>
           <View style={{ gap: 12 }}>
             {recs.map((r) => (
-              <RecommendCard key={r.id} r={r} p={p} area={settings.area} />
+              <RecommendCard key={`${r.id}-${r.cls}`} r={r} p={p} area={settings.area} />
             ))}
           </View>
         </>

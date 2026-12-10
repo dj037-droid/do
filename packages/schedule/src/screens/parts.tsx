@@ -406,9 +406,10 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
  * 다자녀 집: 화면 위에서 아이를 고르는 줄. 아이가 한 명이면 보이지 않습니다.
  * 고른 아이의 일정·완료·성향이 화면 전체에 보여요.
  */
-export function KidSwitcher({ style }: { style?: object }) {
+/** 아이 이름표. showAdd면 아이가 한 명이어도 보이고, 끝에 '아이 추가'가 붙어요 */
+export function KidSwitcher({ style, showAdd = false }: { style?: object; showAdd?: boolean }) {
   const { kids, activeId, switchKid } = useKids();
-  if (kids.length < 2) return null;
+  if (kids.length < 2 && !showAdd) return null;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ marginBottom: 12, flexGrow: 0 }, style]} contentContainerStyle={{ gap: 8 }}>
       {kids.map((k) => {
@@ -440,6 +441,19 @@ export function KidSwitcher({ style }: { style?: object }) {
           </Pressable>
         );
       })}
+      {showAdd ? (
+        <Pressable
+          onPress={() => router.push('/welcome?step=1&add=1' as never)}
+          accessibilityRole="button"
+          accessibilityLabel="아이 추가"
+          style={({ pressed }) => [
+            { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.primary },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <Text style={{ fontSize: 15, fontWeight: '800', color: colors.primary }}>＋ 아이 추가</Text>
+        </Pressable>
+      ) : null}
     </ScrollView>
   );
 }
