@@ -6,5 +6,5 @@
  */
 export const PRIVACY_URL = 'https://claude.ai/artifact/XxibzymnpDEMCpPBkeEQ1e';
 export const TERMS_URL = 'https://claude.ai/artifact/9SL1sj4JrMoR6Eb327YVXZ';
-/** 문의 메일 (스토어에 적는 개발자 연락처와 같게) — 출시 전에 실제 주소로 바꿔야 합니다 */
-export const SUPPORT_EMAIL = 'support@example.com';
+/** 문의 메일 (스토어에 적는 개발자 연락처와 같게) */
+export const SUPPORT_EMAIL = 'woorizipofficial@gmail.com';
