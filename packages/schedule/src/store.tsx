@@ -12,6 +12,8 @@ import {
   joinFamily as apiJoin,
   leaveFamily as apiLeave,
   signupAccount,
+  recoverAccount,
+  newRecoveryCode,
   loginAccount,
   deleteAccount,
   mergeDocs,
@@ -153,8 +155,13 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
   leaveFamily: () => Promise<void>;
   /** 계정: 휴대폰을 잃어버려도 새 휴대폰에서 로그인하면 그대로 이어져요 */
   account?: { email: string };
-  signUp: (email: string, password: string, me: { name: string; emoji?: string }) => Promise<string | null>;
+  /** 성공하면 { code: 복구 코드 }, 실패하면 { error } */
+  signUp: (email: string, password: string, me: { name: string; emoji?: string }) => Promise<{ error?: string; code?: string }>;
   logIn: (email: string, password: string) => Promise<string | null>;
+  /** 비밀번호를 잊었을 때 복구 코드로 새 비밀번호 + 로그인. 새 복구 코드를 돌려줘요 */
+  recover: (email: string, code: string, newPassword: string) => Promise<{ error?: string; code?: string }>;
+  /** 복구 코드 새로 만들기 (비밀번호 필요) */
+  makeRecoveryCode: (password: string) => Promise<{ error?: string; code?: string }>;
   logOut: () => void;
   removeAccount: (password: string) => Promise<string | null>;
   resetInviteCode: () => Promise<string | null>;
@@ -393,9 +400,29 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       const r = await signupAccount(link, email.trim(), password);
       setState((s) => ({ ...s, account: { email: r.email } }));
       setSync({ state: 'ok', at: Date.now() });
-      return null;
+      return { code: r.recoveryCode };
     } catch (e) {
-      return familyErrorText(e);
+      return { error: familyErrorText(e) };
+    }
+  }, []);
+  const recover = useCallback(async (email: string, code: string, newPassword: string) => {
+    try {
+      const r = await recoverAccount(email.trim(), code, newPassword);
+      const link = r.link;
+      setState((s) => ({ ...applyShared(s, link.base ?? { kids: [], caregivers: [] }), link, account: { email: email.trim().toLowerCase() }, isSample: false, onboarded: true }));
+      setSync({ state: 'ok', at: Date.now() });
+      return { code: r.recoveryCode };
+    } catch (e) {
+      return { error: familyErrorText(e) };
+    }
+  }, []);
+  const makeRecoveryCode = useCallback(async (password: string) => {
+    const acct = stateRef.current.account;
+    if (!acct) return { error: '먼저 로그인해 주세요.' };
+    try {
+      return { code: (await newRecoveryCode(acct.email, password)).recoveryCode };
+    } catch (e) {
+      return { error: familyErrorText(e) };
     }
   }, []);
   const logIn = useCallback(async (email: string, password: string) => {
@@ -597,6 +624,8 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       account: state.account,
       signUp,
       logIn,
+      recover,
+      makeRecoveryCode,
       logOut,
       removeAccount,
       resetInviteCode,
@@ -630,7 +659,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       addKid,
       removeKid,
     }),
-    [state, active, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, logOut, removeAccount],
+    [state, active, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, recover, makeRecoveryCode, logOut, removeAccount],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

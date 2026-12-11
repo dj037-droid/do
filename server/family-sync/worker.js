@@ -18,6 +18,9 @@
  * POST /account/login    { email, password }                   → 새 토큰 발급 (예전 휴대폰의 토큰은 더 못 써요)
  * POST /account/password { email, password, newPassword }      → 비밀번호 바꾸기
  * POST /account/delete   { email, password }                   → 계정 지우기 (가족 일정은 그대로)
+ * POST /account/recovery-code { email, password }               → 복구 코드 새로 만들기 (예전 코드는 못 써요)
+ * POST /account/recover  { email, code, newPassword }           → 비밀번호를 잊었을 때 복구 코드로 새 비밀번호 + 로그인
+ * 가입할 때 복구 코드(12자리)를 한 번 보여 주고, 서버에는 해시로만 저장해요.
  * 비밀번호는 PBKDF2(SHA-256, 10만 번)로만 저장하고, 5번 틀리면 15분 동안 잠가요.
  */
 
@@ -108,10 +111,13 @@ export default {
     }
 
     // 계정
-    if (req.method === 'POST' && parts.length === 2 && parts[0] === 'account' && ['signup', 'login', 'password', 'delete'].includes(parts[1])) {
+    if (req.method === 'POST' && parts.length === 2 && parts[0] === 'account' && ['signup', 'login', 'password', 'delete', 'recovery-code', 'recover'].includes(parts[1])) {
       const email = cleanEmail(body.email);
       if (!validEmail(email)) return fail(400, 'email_invalid');
-      if (typeof body.password !== 'string' || body.password.length < 8 || body.password.length > 200) return fail(400, 'password_short');
+      if (parts[1] === 'recover') {
+        if (cleanCode(body.code).length !== 12) return fail(400, 'code_invalid');
+        if (typeof body.newPassword !== 'string' || body.newPassword.length < 8 || body.newPassword.length > 200) return fail(400, 'password_short');
+      } else if (typeof body.password !== 'string' || body.password.length < 8 || body.password.length > 200) return fail(400, 'password_short');
       return env.ACCOUNT.get(env.ACCOUNT.idFromName(`acct:${email}`)).fetch(`https://do/${parts[1]}`, {
         method: 'POST',
         body: JSON.stringify({ ...body, email }),
@@ -276,10 +282,27 @@ export class Family {
   }
 }
 
+/** 복구 코드: 헷갈리는 글자를 뺀 12자리, 4자리씩 끊어 보여 줘요 */
+async function newRecovery() {
+  const code = Array.from(rand(12), (b) => CODE_ABC[b % CODE_ABC.length]).join('');
+  const recSalt = hex(rand(16));
+  return { shown: code.match(/.{4}/g).join('-'), recSalt, recHash: await hashPassword(code, recSalt) };
+}
+
 export class Account {
   constructor(state, env) {
     this.storage = state.storage;
     this.env = env;
+  }
+
+  /** 가족 공간에서 새 토큰을 받아요 (예전 휴대폰 토큰은 못 써요) */
+  async reissue(acct) {
+    const fam = this.env.FAMILY.get(this.env.FAMILY.idFromName(acct.familyId));
+    const r = await fam.fetch('https://do/reissue', { method: 'POST', body: JSON.stringify({ memberId: acct.memberId, member: acct.member }) });
+    if (!r.ok) return { res: r.status === 404 ? fail(404, 'family_gone') : r };
+    const view = await r.json();
+    if (view.memberId !== acct.memberId) await this.storage.put('acct', { ...acct, memberId: view.memberId });
+    return { view };
   }
 
   /** 비밀번호 확인. 5번 틀리면 15분 잠가요 */
@@ -317,7 +340,10 @@ export class Account {
         return json({ ok: true, email: acct.email });
       }
       const salt = hex(rand(16));
+      const rec = await newRecovery();
       await this.storage.put('acct', {
+        recSalt: rec.recSalt,
+        recHash: rec.recHash,
         email: body.email,
         salt,
         iterations: PBKDF2_ITER,
@@ -327,20 +353,44 @@ export class Account {
         member: me ? { name: me.name, emoji: me.emoji } : null,
         createdAt: Date.now(),
       });
-      return json({ ok: true, email: body.email });
+      return json({ ok: true, email: body.email, recoveryCode: rec.shown });
     }
 
     if (!acct) return fail(404, 'account_not_found');
+
+    if (path === '/recover') {
+      const now = Date.now();
+      if (acct.lockUntil && acct.lockUntil > now) return fail(429, 'locked');
+      if (!acct.recHash) return fail(400, 'no_recovery');
+      const ok = sameText(await hashPassword(cleanCode(body.code), acct.recSalt), acct.recHash);
+      if (!ok) {
+        const fails = (acct.fails ?? 0) + 1;
+        await this.storage.put('acct', { ...acct, fails: fails >= 5 ? 0 : fails, lockUntil: fails >= 5 ? now + 15 * 60_000 : 0 });
+        return fail(401, fails >= 5 ? 'locked' : 'wrong_code');
+      }
+      // 코드는 한 번만: 새 비밀번호와 새 복구 코드로 바꿔요
+      const salt = hex(rand(16));
+      const rec = await newRecovery();
+      const next = { ...acct, salt, iterations: PBKDF2_ITER, hash: await hashPassword(body.newPassword, salt), recSalt: rec.recSalt, recHash: rec.recHash, fails: 0, lockUntil: 0 };
+      await this.storage.put('acct', next);
+      const { view, res } = await this.reissue(next);
+      if (res) return res;
+      return json({ ...view, email: acct.email, recoveryCode: rec.shown });
+    }
+
     const bad = await this.check(acct, body.password);
     if (bad) return bad;
 
     if (path === '/login') {
-      const fam = this.env.FAMILY.get(this.env.FAMILY.idFromName(acct.familyId));
-      const r = await fam.fetch('https://do/reissue', { method: 'POST', body: JSON.stringify({ memberId: acct.memberId, member: acct.member }) });
-      if (!r.ok) return r.status === 404 ? fail(404, 'family_gone') : r;
-      const view = await r.json();
-      if (view.memberId !== acct.memberId) await this.storage.put('acct', { ...acct, memberId: view.memberId });
+      const { view, res } = await this.reissue(acct);
+      if (res) return res;
       return json({ ...view, email: acct.email });
+    }
+
+    if (path === '/recovery-code') {
+      const rec = await newRecovery();
+      await this.storage.put('acct', { ...acct, recSalt: rec.recSalt, recHash: rec.recHash });
+      return json({ ok: true, recoveryCode: rec.shown });
     }
 
     if (path === '/password') {
