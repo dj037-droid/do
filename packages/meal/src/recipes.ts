@@ -1,6 +1,7 @@
 import { MORE_RECIPES } from './recipes-more';
 import { BREAKFAST_RECIPES } from './recipes-breakfast';
 import { DINNER_RECIPES } from './recipes-dinner';
+import { KIDS_RECIPES } from './recipes-kids';
 import { withDetail } from './recipe-details';
 import './details-1';
 import './details-2';
@@ -514,6 +515,6 @@ const BASE_RECIPES: Recipe[] = [
 ];
 
 /** 전체 메뉴: 기본 + 추가 메뉴 */
-export const RECIPES: Recipe[] = [...BASE_RECIPES, ...MORE_RECIPES, ...BREAKFAST_RECIPES, ...DINNER_RECIPES].map(withDetail);
+export const RECIPES: Recipe[] = [...BASE_RECIPES, ...MORE_RECIPES, ...BREAKFAST_RECIPES, ...DINNER_RECIPES, ...KIDS_RECIPES].map(withDetail);
 
 export const recipeById = (id: string) => RECIPES.find((r) => r.id === id);

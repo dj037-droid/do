@@ -23,7 +23,7 @@ export const DISLIKES: DislikeDef[] = [
   { key: 'chicken', label: '닭고기', emoji: '🍗', names: ['닭', '치킨'], protein: ['chicken'] },
   { key: 'fish', label: '생선', emoji: '🐟', names: ['고등어', '연어', '대구', '동태', '갈치', '삼치', '참치', '북어', '생선', '멸치'], protein: ['fish'], ignore: ['육수', '다시', '액젓'] },
   { key: 'seafood', label: '해산물', emoji: '🦐', names: ['새우', '오징어', '바지락', '홍합', '조개'], exact: ['굴'], protein: ['seafood'], ignore: ['새우젓', '굴소스', '육수'] },
-  { key: 'tofu', label: '두부', emoji: '🧈', names: ['두부'], protein: ['tofu'] },
+  { key: 'tofu', label: '두부', emoji: '🧈', names: ['두부', '유부'], protein: ['tofu'] },
   { key: 'mushroom', label: '버섯', emoji: '🍄', names: ['버섯'] },
   { key: 'onion', label: '양파', emoji: '🧅', names: ['양파'] },
   { key: 'greenonion', label: '파', emoji: '🌿', names: ['대파', '쪽파', '실파'], exact: ['파'] },
