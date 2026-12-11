@@ -396,11 +396,11 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         </Row>
       </Card>
 
-      <SectionTitle>학원비 · 이동 · 아이 반응</SectionTitle>
+      <SectionTitle>교육비 · 이동 · 아이 반응</SectionTitle>
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[
-            { k: '한 달 학원비', v: ex.fee ? won(ex.fee) : '입력 전' },
+            { k: '한 달 교육비', v: ex.fee ? won(ex.fee) : '입력 전' },
             { k: '일주일 바깥 시간', v: hm(ex.outsideWeek) },
             { k: '그중 오가는 시간', v: hm(ex.travelWeek) },
           ].map((x) => (
@@ -410,9 +410,13 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
             </View>
           ))}
         </View>
+        {ex.feeByKind.length ? <Muted>{ex.feeByKind.map((f) => `${f.label} ${won(f.fee)}`).join(' · ')}</Muted> : null}
+        {ex.otherFees.length ? (
+          <Muted>그 밖의 비용 (교육비에는 넣지 않아요): {ex.otherFees.map((f) => `${f.label} ${won(f.fee)}`).join(' · ')}</Muted>
+        ) : null}
         {ex.feeByDomain.length ? (
           <Muted>
-            학원비 비중: {ex.feeByDomain.map((f) => `${DOMAIN_INFO[f.domain].label} ${Math.round((f.fee / ex.fee) * 100)}%`).join(' · ')}
+            분야별 비중: {ex.feeByDomain.map((f) => `${DOMAIN_INFO[f.domain].label} ${Math.round((f.fee / ex.fee) * 100)}%`).join(' · ')}
           </Muted>
         ) : null}
         {ex.hard.length ? (
@@ -422,7 +426,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         ) : null}
         {ex.like.length ? <Muted>좋아하는 학원: {ex.like.map((i) => i.title).join(', ')}</Muted> : null}
         <Muted>
-          {ex.feeMissing ? `학원 ${ex.feeMissing}곳의 학원비가 비어 있어요. ` : ''}각 학원 일정을 눌러 학원비·아이 반응·이동 시간을 넣으면 더 정확해져요.
+          {ex.feeMissing ? `학원 ${ex.feeMissing}곳의 학원비가 비어 있어요. ` : ''}유치원·학원·화상 수업 일정을 눌러 한 달 비용과 아이 반응을 넣으면 더 정확해져요.
         </Muted>
       </Card>
 
@@ -442,7 +446,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         )}
         <Button label={Platform.OS === 'web' ? '이번 달 학원 리포트 인쇄' : '이번 달 학원 리포트 카톡으로 보내기'} icon="document-text-outline" onPress={sendReport} style={{ marginTop: 6 }} />
         {reportErr ? <Text style={{ color: colors.warn }}>리포트를 열지 못했어요. 잠시 뒤 다시 눌러 주세요.</Text> : null}
-        <Muted>A4 한 장에 균형 점수, 공식 기준 점검, 학원비·반응, 지난달 비교를 담아요.</Muted>
+        <Muted>A4 한 장에 균형 점수, 공식 기준 점검, 교육비·반응, 지난달 비교를 담아요.</Muted>
       </Card>
 
       <SectionTitle>우리 집 교육 목표</SectionTitle>

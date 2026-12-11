@@ -24,7 +24,7 @@ function Field({
   onChange: (v: string) => void;
   placeholder?: string;
   error?: boolean;
-  keyboard?: 'default' | 'phone-pad' | 'numbers-and-punctuation';
+  keyboard?: 'default' | 'phone-pad' | 'numbers-and-punctuation' | 'number-pad';
 }) {
   return (
     <View style={{ gap: 4, flex: 1, minWidth: 140 }}>
@@ -52,6 +52,34 @@ function Field({
 }
 
 /** 한 일정 자세히 고치기 (학원 정보, 셔틀, 학습 내용까지) */
+/** 일정 종류마다 비용 칸의 이름과 예시 */
+const FEE_TEXT: Record<Kind, { title: string; label: string; placeholder: string; note: string }> = {
+  kinder: {
+    title: '원비 · 아이 반응',
+    label: '한 달 원비 (원)',
+    placeholder: '예: 영어유치원 1500000',
+    note: '영어유치원처럼 원비가 있으면 적어 주세요. 학원 탭의 한 달 교육비에 함께 더해져요.',
+  },
+  academy: {
+    title: '학원비 · 아이 반응',
+    label: '한 달 학원비 (원)',
+    placeholder: '예: 150000',
+    note: '학원 탭에서 교육비 비중, 일주일 바깥 시간, 아이가 힘들어하는 학원을 알려 드려요. 한 달에 한 번 반응을 바꿔 주세요.',
+  },
+  study: {
+    title: '비용 · 아이 반응',
+    label: '한 달 비용 (원)',
+    placeholder: '예: 화상영어 120000',
+    note: '화상영어(줌 수업), 학습지처럼 회비가 있으면 적어 주세요. 학원 탭의 한 달 교육비에 함께 더해져요.',
+  },
+  other: {
+    title: '비용',
+    label: '비용 (원)',
+    placeholder: '예: 300000',
+    note: '여행·병원처럼 이 일정에 드는 비용을 적어 두세요. 학원 탭에 \'그 밖의 비용\'으로 따로 보여요. 교육비에는 더하지 않아요.',
+  },
+};
+
 export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> }) {
   const { items, saveItem, removeItem, kids, child } = useKids();
   const existing = items.find((i) => i.id === id);
@@ -63,6 +91,15 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
   const set = (p: Partial<Item>) => setIt((x) => ({ ...x, ...p }));
   const setS = (p: Partial<Shuttle>) => setIt((x) => ({ ...x, shuttle: { ...x.shuttle, ...p } }));
   const s = it.shuttle ?? {};
+  const fee = it.kind === 'other' && it.tag ? { ...FEE_TEXT.other, title: `${it.tag} 비용`, label: `${it.tag} 비용 (원)` } : FEE_TEXT[it.kind];
+  // 직접 만든 분류 (예: 여행): 다른 일정에 쓴 것도 다시 고를 수 있어요
+  const tags = [...new Set([...items.map((i) => (i.kind === 'other' ? i.tag : undefined)), it.tag].filter((t): t is string => !!t))];
+  const [newTag, setNewTag] = useState<string | null>(null);
+  const addTag = () => {
+    const t = (newTag ?? '').trim().slice(0, 10);
+    if (t) set({ kind: 'other', tag: t });
+    setNewTag(null);
+  };
 
   const badTime = (v?: string) => !!v && !HHMM.test(v);
   const errors = [
@@ -79,7 +116,7 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
     if (errors.length) return;
     const clean = Object.fromEntries(Object.entries(s).filter(([, v]) => v)) as Shuttle;
     const bring = bringText.split(/[,，、\n]/).map((x) => x.trim()).filter(Boolean);
-    saveItem({ ...it, bring: bring.length ? bring : undefined, id: it.id || uid(), title: it.title.trim(), date: it.days.length ? undefined : it.date, shuttle: Object.keys(clean).length ? clean : undefined, end: it.end || undefined });
+    saveItem({ ...it, bring: bring.length ? bring : undefined, id: it.id || uid(), title: it.title.trim(), date: it.days.length ? undefined : it.date, shuttle: Object.keys(clean).length ? clean : undefined, end: it.end || undefined, tag: it.kind === 'other' ? it.tag : undefined });
     router.back();
   };
 
@@ -91,9 +128,19 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
       <Card style={{ gap: 12 }}>
         <Row>
           {KINDS.map((k) => (
-            <Chip key={k} label={KIND_LABEL[k]} selected={it.kind === k} onPress={() => set({ kind: k })} />
+            <Chip key={k} label={KIND_LABEL[k]} selected={it.kind === k && !it.tag} onPress={() => set({ kind: k, tag: undefined })} />
           ))}
+          {tags.map((t) => (
+            <Chip key={t} label={t} selected={it.kind === 'other' && it.tag === t} onPress={() => set({ kind: 'other', tag: t })} />
+          ))}
+          <Chip label="＋ 기타" selected={newTag !== null} onPress={() => setNewTag(newTag === null ? '' : null)} />
         </Row>
+        {newTag !== null ? (
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+            <Field label="새 분류 이름" value={newTag} onChange={setNewTag} placeholder="예: 여행, 병원, 생일" />
+            <Button label="추가" onPress={addTag} disabled={!newTag.trim()} />
+          </View>
+        ) : null}
         <Field label="이름" value={it.title} onChange={(title) => set({ title })} placeholder="예: 태권도, 한글 쓰기" error={tried && !it.title.trim()} />
         <Text style={type.caption}>매주 반복 (안 고르면 하루만)</Text>
         <Row>
@@ -118,37 +165,37 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
         <Muted>인쇄한 체크리스트에도 챙길 것 칸이 생겨요.</Muted>
       </Card>
 
-      {it.kind === 'academy' ? (
-        <>
-          <SectionTitle>학원비 · 아이 반응</SectionTitle>
-          <Card style={{ gap: 12 }}>
-            <Field
-              label="한 달 학원비 (원)"
-              value={it.fee ? String(it.fee) : ''}
-              onChange={(v) => set({ fee: Number(v.replace(/[^0-9]/g, '')) || undefined })}
-              placeholder="예: 150000"
-              keyboard="numbers-and-punctuation"
-            />
+      <SectionTitle>{fee.title}</SectionTitle>
+      <Card style={{ gap: 12 }}>
+        <Field
+          label={fee.label}
+          value={it.fee ? String(it.fee) : ''}
+          onChange={(v) => set({ fee: Number(v.replace(/[^0-9]/g, '')) || undefined })}
+          placeholder={fee.placeholder}
+          keyboard="number-pad"
+        />
+        {it.kind !== 'other' ? (
+          <>
             <Text style={type.caption}>요즘 아이 반응</Text>
             <Row>
               {(['like', 'ok', 'hard'] as const).map((r) => (
                 <Chip key={r} label={REACTION_LABEL[r]} selected={it.reaction === r} onPress={() => set({ reaction: it.reaction === r ? undefined : r })} />
               ))}
             </Row>
-            {!s.pickupTime && !s.dropTime ? (
-              <>
-                <Text style={type.caption}>오가는 시간 (편도, 셔틀이 없을 때)</Text>
-                <Row>
-                  {[0, 10, 20, 30, 45].map((m) => (
-                    <Chip key={m} label={m ? `${m}분` : '바로 옆'} selected={(it.travelMins ?? 0) === m} onPress={() => set({ travelMins: m || undefined })} />
-                  ))}
-                </Row>
-              </>
-            ) : null}
-            <Muted>학원 탭에서 학원비 비중, 일주일 바깥 시간, 아이가 힘들어하는 학원을 알려 드려요. 한 달에 한 번 반응을 바꿔 주세요.</Muted>
-          </Card>
-        </>
-      ) : null}
+          </>
+        ) : null}
+        {it.kind === 'academy' && !s.pickupTime && !s.dropTime ? (
+          <>
+            <Text style={type.caption}>오가는 시간 (편도, 셔틀이 없을 때)</Text>
+            <Row>
+              {[0, 10, 20, 30, 45].map((m) => (
+                <Chip key={m} label={m ? `${m}분` : '바로 옆'} selected={(it.travelMins ?? 0) === m} onPress={() => set({ travelMins: m || undefined })} />
+              ))}
+            </Row>
+          </>
+        ) : null}
+        <Muted>{fee.note}</Muted>
+      </Card>
 
       <SectionTitle>셔틀</SectionTitle>
       <Card style={{ gap: 12 }}>

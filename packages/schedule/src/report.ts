@@ -38,7 +38,7 @@ export function reportHtml(o: {
     .map((s) => `<li><b>${esc(s.title)}</b> — ${esc(s.why)}</li>`)
     .join('');
   const change = o.prev ? compareChecks(o.prev.check, o.cur) : [];
-  const fees = ex.feeByDomain.map((f) => `${DOMAIN_INFO[f.domain].label} ${won(f.fee)}`).join(' · ');
+  const fees = ex.feeByKind.map((f) => `${f.label} ${won(f.fee)}`).join(' · ');
   const react = [...ex.like.map((i) => `${esc(i.title)}: ${REACTION_LABEL.like}`), ...ex.hard.map((i) => `${esc(i.title)}: ${REACTION_LABEL.hard}`)].join(' · ');
 
   return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(child.name)} ${Number(m)}월 학원 리포트</title>
@@ -78,7 +78,7 @@ export function reportHtml(o: {
   <ul>${official}</ul>
 
   <div class="grid" style="margin-top:12px">
-    <div class="box"><b>한 달 학원비</b>${ex.fee ? won(ex.fee) : '입력 안 함'}${fees ? `<br><span class="src">${fees}</span>` : ''}</div>
+    <div class="box"><b>한 달 교육비</b>${ex.fee ? won(ex.fee) : '입력 안 함'}${fees ? `<br><span class="src">${fees}</span>` : ''}</div>
     <div class="box"><b>일주일 바깥 시간</b>${hm(ex.outsideWeek)}<br><span class="src">수업 + 오가는 시간 ${hm(ex.travelWeek)}</span></div>
   </div>
   ${react ? `<div class="box" style="margin-top:8px"><b>아이 반응</b>${react}</div>` : ''}

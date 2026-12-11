@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Badge, Button, Chip, colors, Icon, inputStyle, Muted, Row, type, Text } from '../ui';
 import { parseSchedule } from '../parse';
 import { useKids } from '../store';
-import { daysLabel, dateLabel, KIND_LABEL, timeLabel } from '../time';
+import { daysLabel, dateLabel, KIND_LABEL, kindLabel, timeLabel } from '../time';
 import type { Entry, Item } from '../types';
 import { shareText } from '../share';
 
@@ -18,7 +18,7 @@ export function EntryRow({
   entry: Entry;
   checked?: boolean;
   onToggle?: () => void;
-  /** 줄 맨 앞에 붙는 것 (끌기 손잡이) */
+  /** 줄 맨 앞에 붙는 것 */
   leading?: React.ReactNode;
 }) {
   const { item, role, time } = entry;
@@ -44,7 +44,7 @@ export function EntryRow({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           {isShuttle ? <Icon name="bus-outline" size={15} color={colors.muted} /> : null}
           <Text style={[type.label, isShuttle && { fontWeight: '500', color: colors.muted }]}>{title}</Text>
-          {!isShuttle ? <Badge label={KIND_LABEL[item.kind]} tone={item.kind === 'study' ? 'green' : 'neutral'} /> : null}
+          {!isShuttle ? <Badge label={kindLabel(item)} tone={item.kind === 'study' ? 'green' : 'neutral'} /> : null}
         </View>
         {sub ? (
           <Muted numberOfLines={1}>

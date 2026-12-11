@@ -34,8 +34,10 @@ export interface Item {
   /** 몇 분 전에 알릴지 (0 = 정각) */
   remindMins: number;
   alarm: boolean;
-  /** 학원: 한 달 학원비 (원) */
+  /** 비용 (원). 유치원·학원·학습은 한 달 비용, 기타는 그 일정의 비용 */
   fee?: number;
+  /** 기타: 직접 만든 분류 이름 (예: 여행, 병원) */
+  tag?: string;
   /** 학원: 요즘 아이 반응 */
   reaction?: Reaction;
   /** 셔틀이 없을 때 편도 이동 시간 (분) */

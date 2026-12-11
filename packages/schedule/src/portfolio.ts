@@ -340,7 +340,7 @@ export function analyzePortfolio(items: Item[], ageYears: number, goal: EduGoal 
       tone: 'rest',
       title: `${dayName(d.day)}이 너무 바빠요`,
       why: `학원이 ${d.academies}개예요. ${AGE_BAND_LABEL[band]}는 하루 ${MAX_PER_DAY[band]}개까지가 무리 없어요.`,
-      actions: ['하나를 비어 있는 다른 요일로 옮겨 보세요 (일주일 화면에서 끌어서 옮길 수 있어요).'],
+      actions: ['하나를 비어 있는 다른 요일로 옮겨 보세요 (일정을 눌러 요일을 바꿀 수 있어요).'],
     });
   }
   for (const d of days.filter((x) => x.tight.length)) {

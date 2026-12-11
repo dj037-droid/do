@@ -159,7 +159,7 @@ export function summaryLine(p: Portfolio, name: string): string {
   return `${name}의 일주일 일정을 넣으면 강점과 약점을 알려 드려요.`;
 }
 
-/* ── 이동 시간 · 학원비 · 아이 반응 ── */
+/* ── 이동 시간 · 교육비 · 아이 반응 ── */
 export const REACTION_LABEL: Record<Reaction, string> = { like: '좋아해요', ok: '보통', hard: '힘들어해요' };
 
 /** 한 번 갈 때 오가는 시간 (분) */
@@ -173,7 +173,12 @@ export function travelOf(i: Item): number {
 }
 
 export interface Extras {
+  /** 한 달 교육비 합계 (유치원·학원·학습·화상 수업에 넣은 비용) */
   fee: number;
+  /** 종류별 교육비 (유치원 원비, 학원비, 학습·화상 수업 …) */
+  feeByKind: { label: string; fee: number }[];
+  /** 교육비에 넣지 않는 기타 비용 (예: 여행), 분류 이름별 */
+  otherFees: { label: string; fee: number }[];
   feeByDomain: { domain: Domain; fee: number }[];
   feeMissing: number;
   travelWeek: number;
@@ -184,15 +189,24 @@ export interface Extras {
 
 export function extrasOf(items: Item[], domainOf: (i: Item) => Domain | null): Extras {
   const acad = items.filter((i) => i.kind === 'academy' && i.days.length);
+  const paid = items.filter((i) => i.fee && i.kind !== 'other');
+  const others = new Map<string, number>();
+  for (const i of items) if (i.fee && i.kind === 'other') others.set(i.tag || '기타', (others.get(i.tag || '기타') ?? 0) + i.fee);
   const byDom = new Map<Domain, number>();
-  for (const i of acad) {
+  const byKind = new Map<Item['kind'], number>();
+  for (const i of paid) {
     const d = domainOf(i);
-    if (d && i.fee) byDom.set(d, (byDom.get(d) ?? 0) + i.fee);
+    if (d) byDom.set(d, (byDom.get(d) ?? 0) + (i.fee ?? 0));
+    byKind.set(i.kind, (byKind.get(i.kind) ?? 0) + (i.fee ?? 0));
   }
   const classMin = (i: Item) => (i.end ? Math.max(0, toMin(i.end) - toMin(i.start)) : 40);
   const travelWeek = acad.reduce((a, i) => a + travelOf(i) * i.days.length, 0);
   return {
-    fee: acad.reduce((a, i) => a + (i.fee ?? 0), 0),
+    fee: paid.reduce((a, i) => a + (i.fee ?? 0), 0),
+    otherFees: [...others.entries()].map(([label, fee]) => ({ label, fee })).sort((a, b) => b.fee - a.fee),
+    feeByKind: (['kinder', 'academy', 'study'] as const)
+      .filter((k) => byKind.get(k))
+      .map((k) => ({ label: FEE_LABEL[k], fee: byKind.get(k) ?? 0 })),
     feeByDomain: [...byDom.entries()].map(([domain, fee]) => ({ domain, fee })).sort((a, b) => b.fee - a.fee),
     feeMissing: acad.filter((i) => !i.fee).length,
     travelWeek,
@@ -201,6 +215,9 @@ export function extrasOf(items: Item[], domainOf: (i: Item) => Domain | null): E
     like: acad.filter((i) => i.reaction === 'like'),
   };
 }
+
+/** 일정 종류별 비용 이름 */
+export const FEE_LABEL: Record<Item['kind'], string> = { kinder: '유치원 원비', academy: '학원비', study: '학습·화상 수업', other: '기타' };
 
 export const won = (n: number) => (n >= 10000 ? `${Math.round(n / 1000) / 10}만 원` : `${n.toLocaleString()}원`);
 
@@ -232,6 +249,6 @@ export function compareChecks(prev: MonthCheck, cur: MonthCheck): string[] {
     if (Math.abs(b - a) >= 30) out.push(`${DOMAIN_INFO[d].label} 주 ${a}분 → ${b}분`);
   }
   if (cur.academies !== prev.academies) out.push(`학원 ${prev.academies}곳 → ${cur.academies}곳`);
-  if (cur.fee !== prev.fee && (cur.fee || prev.fee)) out.push(`학원비 ${won(prev.fee)} → ${won(cur.fee)}`);
+  if (cur.fee !== prev.fee && (cur.fee || prev.fee)) out.push(`교육비 ${won(prev.fee)} → ${won(cur.fee)}`);
   return out;
 }
