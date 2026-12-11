@@ -1,29 +1,20 @@
 import { AGES, ageLabel } from '../time';
 import { JoinForm } from './FamilyShare';
+import { LoginForm } from './Account';
+import { familyReady } from '../sync';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 import { Avatar, Button, Card, Chip, colors, Icon, IconButton, inputStyle, Muted, Row, Screen, type, Text, type IconName } from '../ui';
 import { useKids } from '../store';
 import { notificationPermission } from '../notify';
-import type { Caregiver } from '../types';
 
 const AVATARS = ['🐰', '🐯', '🦊', '🐼', '🦄', '🐶', '🐱', '🦖'];
-
-/** 처음 고를 수 있는 돌보는 사람. id는 샘플 일정의 담당과 맞춰 둡니다 */
-const PEOPLE: Caregiver[] = [
-  { id: 'c-mom', name: '엄마', emoji: '👩' },
-  { id: 'c-dad', name: '아빠', emoji: '👨' },
-  { id: 'c-grandma', name: '할머니', emoji: '👵' },
-  { id: 'c-grandpa', name: '할아버지', emoji: '👴' },
-  { id: 'c-nanny', name: '이모님', emoji: '🧑‍🍼' },
-  { id: 'c-helper', name: '도우미님', emoji: '👩‍🦱' },
-];
 
 const POINTS: { icon: IconName; head: string; body: string }[] = [
   { icon: 'calendar-outline', head: '학원·셔틀 일정을 한 화면에', body: '요일마다 다른 일정도 한눈에 봐요' },
   { icon: 'print-outline', head: '아이에게는 종이 체크리스트로', body: '일주일 치를 미리 뽑아 주면 연필로 체크해요' },
-  { icon: 'people-outline', head: '등하원은 가족과 함께', body: '초대 코드로 엄마·아빠·할머니가 같이 봐요' },
+  { icon: 'bus-outline', head: '등하원 셔틀 시간은 가족과 공유', body: '초대 코드로 엄마·아빠·할머니가 같이 봐요' },
   { icon: 'school-outline', head: '교육 목표에 맞춘 학원 분석', body: '나이와 목표에 맞게 부족한 영역을 짚어 줘요' },
 ];
 
@@ -45,11 +36,10 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
   const [age, setAge] = useState(fresh ? 5 : child.ageYears);
   const [avatar, setAvatar] = useState(addMode ? '🐯' : child.avatar ?? '🐰');
   const [keepSample, setKeepSample] = useState(true);
-  const [people, setPeople] = useState<string[]>(['c-mom', 'c-dad']);
   const trimmed = name.trim();
 
   const finish = async () => {
-    startOwn({ child: { name: trimmed, ageYears: age, avatar }, keepSample, caregivers: PEOPLE.filter((p) => people.includes(p.id)) });
+    startOwn({ child: { name: trimmed, ageYears: age, avatar }, keepSample });
     if (Platform.OS !== 'web') await notificationPermission(true).catch(() => 'denied');
     router.replace('/' as never);
   };
@@ -68,9 +58,12 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
       <View style={{ gap: 10 }}>
         <Button label="우리 아이로 시작하기" onPress={() => setStep(1)} />
         <Button label="샘플 먼저 둘러보기" variant="outline" onPress={browse} />
-        <Button label="가족에게 초대 코드를 받았어요" variant="outline" icon="people-outline" onPress={() => setStep(9)} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button label="초대 코드 받았어요" variant="ghost" onPress={() => setStep(9)} style={{ flex: 1 }} />
+          {familyReady() ? <Button label="계정으로 로그인" variant="ghost" onPress={() => setStep(8)} style={{ flex: 1 }} /> : null}
+        </View>
       </View>
-    ) : step === 9 ? null : step === 1 && addMode ? (
+    ) : step === 9 || step === 8 ? null : step === 1 && addMode ? (
       <Button label={trimmed ? `${trimmed} 추가하기` : '이름을 적어 주세요'} icon="add" disabled={!trimmed} onPress={add} />
     ) : step === 1 ? (
       <Button label={trimmed ? '다음' : '이름을 적어 주세요'} disabled={!trimmed} onPress={() => setStep(2)} />
@@ -88,7 +81,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
             onPress={() => (addMode ? (router.canGoBack() ? router.back() : router.replace('/' as never)) : setStep(step - 1))}
             color={colors.text}
           />
-          {addMode || step === 9 ? <View /> : <Steps at={step} />}
+          {addMode || step >= 8 ? <View /> : <Steps at={step} />}
           <View style={{ width: 44 }} />
         </View>
       ) : null}
@@ -119,7 +112,17 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
               </View>
             ))}
           </View>
-          <Muted style={{ marginTop: 20 }}>회원가입 없이 시작해요. 가족 초대를 쓰기 전까지 모든 정보는 이 휴대폰에만 저장돼요.</Muted>
+          <Muted style={{ marginTop: 20 }}>회원가입 없이 바로 시작해요. 계정은 나중에 ‘Settings → 계정 · 백업’에서 만들 수 있어요.</Muted>
+        </>
+      ) : null}
+
+      {step === 8 ? (
+        <>
+          <Text style={[type.display, { marginTop: 12 }]} accessibilityRole="header">
+            계정으로 로그인
+          </Text>
+          <Muted style={{ marginTop: 6, marginBottom: 20 }}>휴대폰을 바꿨거나 잃어버렸다면, 만들어 둔 이메일 계정으로 로그인하세요. 일정이 그대로 돌아와요.</Muted>
+          <LoginForm onDone={() => router.replace('/' as never)} />
         </>
       ) : null}
 
@@ -128,7 +131,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
           <Text style={[type.display, { marginTop: 12 }]} accessibilityRole="header">
             가족과 연결하기
           </Text>
-          <Muted style={{ marginTop: 6, marginBottom: 20 }}>엄마·아빠가 보낸 8자리 초대 코드를 넣으면, 같은 일정과 등하원 알림을 함께 받아요.</Muted>
+          <Muted style={{ marginTop: 6, marginBottom: 20 }}>엄마·아빠가 보낸 8자리 초대 코드를 넣으면, 같은 일정과 등하원 셔틀 알림을 함께 받아요.</Muted>
           <JoinForm onJoined={() => router.replace('/' as never)} />
         </>
       ) : null}
@@ -176,7 +179,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
             ))}
           </Row>
           <Muted style={{ marginTop: 14 }}>
-            {addMode ? '아이마다 일정·학원 분석이 따로 있어요. 함께 돌보는 사람은 같이 써요.' : '나이에 맞춰 학원 포트폴리오를 분석해 드려요. 아이가 더 있으면 시작한 뒤 ‘관리 → 아이 추가’에서 넣을 수 있어요.'}
+            {addMode ? '아이마다 일정·학원 분석이 따로 있어요. 가족 공유는 함께 써요.' : '나이에 맞춰 학원 포트폴리오를 분석해 드려요. 아이가 더 있으면 시작한 뒤 ‘관리 → 아이 추가’에서 넣을 수 있어요.'}
           </Muted>
         </>
       ) : null}
@@ -199,22 +202,10 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
               onPress={() => setKeepSample(false)}
               emoji="🌱"
               head="빈 일정에서 시작할게요"
-              body="다니는 곳을 하나씩 넣어요. 말로 불러 넣을 수도 있어요."
+              body="다니는 곳을 하나씩 넣어요. ‘수요일 4시 피아노’처럼 한 줄로 적어도 돼요."
             />
           </View>
 
-          <Text style={[type.title, { marginTop: 28 }]}>함께 돌보는 사람</Text>
-          <Muted style={{ marginTop: 4, marginBottom: 12 }}>셔틀 배웅·마중을 나눠 맡을 분을 골라 주세요. 연락처는 나중에 넣어도 돼요.</Muted>
-          <Row>
-            {PEOPLE.map((p) => (
-              <Chip
-                key={p.id}
-                label={`${p.emoji} ${p.name}`}
-                selected={people.includes(p.id)}
-                onPress={() => setPeople((cur) => (cur.includes(p.id) ? cur.filter((x) => x !== p.id) : [...cur, p.id]))}
-              />
-            ))}
-          </Row>
           {Platform.OS !== 'web' ? (
             <Card style={{ marginTop: 22, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               <Text style={{ fontSize: 24 }}>🔔</Text>

@@ -163,7 +163,7 @@ export function sheetCount(kids: SheetKid[], dateKeys: string[]): number {
   return dateKeys.reduce((n, d) => n + kids.filter((k) => studyOn(k.items, d).length).length, 0);
 }
 
-/** 인쇄 창을 열어요. 휴대폰에서는 프린터 선택이나 'PDF로 저장'을 고를 수 있어요 */
+/** 휴대폰: PDF를 만들어 카톡 등으로 보내요. 웹(PC): 바로 인쇄 창을 열어요 */
 export async function printChecklist(kids: SheetKid[], dateKeys: string[]): Promise<boolean> {
   const html = checklistHtml(kids, dateKeys);
   try {
@@ -181,8 +181,15 @@ export async function printChecklist(kids: SheetKid[], dateKeys: string[]): Prom
       setTimeout(() => frame.remove(), 60_000);
       return true;
     }
+    // 휴대폰: A4 PDF로 만든 뒤 공유 창을 띄워요 → 카톡 '나에게 보내기'·가족 단톡방으로 보내서 PC나 프린터에서 출력
     const Print = await import('expo-print');
-    await Print.printAsync({ html });
+    const Sharing = await import('expo-sharing');
+    const { uri } = await Print.printToFileAsync({ html, width: 595, height: 842 });
+    if (!(await Sharing.isAvailableAsync())) {
+      await Print.printAsync({ uri });
+      return true;
+    }
+    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: '체크리스트 보내기' });
     return true;
   } catch {
     return false;

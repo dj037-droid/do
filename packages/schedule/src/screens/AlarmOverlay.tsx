@@ -4,14 +4,13 @@ import { Button, colors, DISPLAY, type, Wash, Text } from '../ui';
 import { alarmsFor, type AlarmPayload } from '../notify';
 import { useKids } from '../store';
 import { fromMin, occursOn, toDateKey } from '../time';
-import { say } from '../voice';
 
 /**
  * 화면 알람 (웹 미리보기용). 앱이 열려 있는 동안 알람 시각이 되면 큰 카드로 알리고 소리 내어 읽어 줍니다.
  * 휴대폰 앱에서는 기기 알림이 울리므로 이 카드는 쓰지 않습니다.
  */
 export function AlarmOverlay() {
-  const { kids, settings } = useKids();
+  const { kids } = useKids();
   const [alarm, setAlarm] = useState<AlarmPayload | null>(null);
   const fired = useRef(new Set<string>());
 
@@ -29,7 +28,6 @@ export function AlarmOverlay() {
           if (a.at === hhmm && a.dayShift === 0 && !fired.current.has(key)) {
             fired.current.add(key);
             setAlarm(a.payload);
-            say(`${a.payload.title}. ${a.payload.body}`, settings.speak);
           }
         }
       }
@@ -37,7 +35,7 @@ export function AlarmOverlay() {
     check();
     const t = setInterval(check, 15000);
     return () => clearInterval(t);
-  }, [kids, settings.speak]);
+  }, [kids]);
 
   if (!alarm) return null;
   return (

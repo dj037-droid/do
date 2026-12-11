@@ -19,7 +19,6 @@ import {
 } from '../rewards';
 import { fromDateKey, toDateKey, WEEKDAY } from '../time';
 import type { Kind } from '../types';
-import { say } from '../voice';
 
 const KIND_EMOJI: Record<Kind, string> = { kinder: '🏫', academy: '🎒', study: '📚', other: '⭐' };
 const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
@@ -95,7 +94,6 @@ export function RuleLadder({ weekGoal, monthGoal, perStar }: { weekGoal: number;
     { emoji: '🏆', when: `메달 ${monthGoal}개를 모으면`, get: '트로피 + 큰 소원' },
     { emoji: '💰', when: '다음 달 1일에', get: '모은 만큼 월급' },
   ];
-  const script = `별 하나에 ${perStar}원. ` + steps.map((x) => `${x.when}, ${x.get}.`).join(' ').replace(/\+/g, '이랑');
   return (
     <Card style={{ gap: 4 }}>
       {steps.map((x, i) => (
@@ -112,8 +110,6 @@ export function RuleLadder({ weekGoal, monthGoal, perStar }: { weekGoal: number;
       ))}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
         <Pill tone="gold">⭐ 별 하나 = {won(perStar)}</Pill>
-        <View style={{ flex: 1 }} />
-        <Button label="읽어 주기" icon="volume-high" variant="outline" onPress={() => say(script, true)} style={{ minHeight: 44, paddingHorizontal: 14 }} />
       </View>
     </Card>
   );
@@ -214,10 +210,9 @@ export function StickerScreen() {
   useEffect(() => {
     if (complete && !praised.current) {
       setParty({ title: `별을 모았어요! ⭐ ${weekStarsN}개`, body: `${child.name}, 오늘 할 일을 다 했어! 별 ${Math.max(0, goals.weekGoal - weekStarsN)}개 더 모으면 소원 쿠폰이 생겨요.` });
-      say(`${child.name}, 오늘 할 일 다 했어! 정말 최고야!`, settings.speak);
     }
     praised.current = complete;
-  }, [complete, child.name, settings.speak, weekStarsN, goals.weekGoal]);
+  }, [complete, child.name, weekStarsN, goals.weekGoal]);
 
   const [company, setCompany] = useState('');
   const [why, setWhy] = useState('');
@@ -259,7 +254,7 @@ export function StickerScreen() {
                   key={it.id}
                   onPress={() => {
                     toggleDone(today, it.id);
-                    if (!on) say(`${it.title} 다 했어요!`, settings.speak);
+                    
                   }}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}
@@ -336,7 +331,6 @@ export function StickerScreen() {
           onChoose={(w) => {
             claimCoupon({ kind: 'week', period: wk, wish: w });
             setParty({ title: '메달을 받았어요!', body: `🏅 ${w}\n소원 쿠폰에 넣어 두었어요. 부모님께 보여 드려요.` });
-            say(`소원 쿠폰, ${w}!`, settings.speak);
           }}
         />
         <WishPlan
@@ -353,7 +347,6 @@ export function StickerScreen() {
           onChoose={(w) => {
             claimCoupon({ kind: 'month', period: mk, wish: w });
             setParty({ title: '트로피를 받았어요!', body: `🏆 ${w}\n다음 달 월급에 ${won(settings.pay.monthBonus)}이 더 붙어요!` });
-            say(`큰 소원, ${w}! 월급 보너스도 받아요!`, settings.speak);
           }}
         />
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -402,7 +395,6 @@ export function StickerScreen() {
               onPress={() => {
                 receivePay({ month: lastMonth, total: lastSlip.total, invest: lastSlip.invest, save: lastSlip.save });
                 setParty({ title: `월급 ${won(lastSlip.total)}!`, body: `🐷 저금통에 ${won(lastSlip.save)}\n🍭 사고 싶은 것에 ${won(lastSlip.spend)}\n🌱 회사 공부에 ${won(lastSlip.invest)}` });
-                say(`${child.name}, 월급 ${lastSlip.total}원을 받았어요! 한 달 동안 정말 잘했어!`, settings.speak);
               }}
             />
             <Text style={{ color: '#fff', fontSize: 13 }}>진짜 돈은 부모님이 주세요.</Text>
@@ -465,7 +457,6 @@ export function StickerScreen() {
                   title: '투자 공부 완료!',
                   body: real ? `부모님과 ${firm}의 조각을 ${won(Number(amount))}어치 샀어요.` : `${firm}를 ${won(Number(amount))}만큼 응원해 보기로 했어요. 다음 달에 어떻게 됐는지 같이 봐요.`,
                 });
-                say(`${firm}를 골랐어요! 이유도 멋져요!`, settings.speak);
                 setCompany('');
                 setWhy('');
               }}

@@ -87,7 +87,7 @@ export function FamilyShareCard() {
     return (
       <Card style={{ gap: 6 }}>
         <Text style={type.label}>가족과 함께 보기 · 준비 중</Text>
-        <Muted>엄마·아빠·할머니가 초대 코드로 같은 일정을 함께 보는 기능이에요. 가족 공유 서버를 연결하면 켜져요. 지금은 아래 ‘이번 주 맡은 일 보내기’로 카톡 공유를 할 수 있어요.</Muted>
+        <Muted>엄마·아빠·할머니가 초대 코드로 같은 일정을 함께 보는 기능이에요. 가족 공유 서버를 연결하면 켜져요. 지금은 오늘 화면의 ‘셔틀 시간 공유’로 카톡에 보낼 수 있어요.</Muted>
       </Card>
     );
   }
@@ -138,7 +138,7 @@ export function FamilyShareCard() {
   return (
     <Card style={{ gap: 12 }}>
       <Text style={type.label}>가족과 함께 보기</Text>
-      <Muted>엄마·아빠·할머니·돌봄 선생님이 같은 일정과 마중 담당을 함께 보고, 누가 고쳐도 모두에게 바로 반영돼요. 등하원 알림도 모두의 휴대폰에서 울려요.</Muted>
+      <Muted>엄마·아빠·할머니가 같은 일정과 등하원 셔틀 시간을 함께 보고, 누가 고쳐도 모두에게 바로 반영돼요. 셔틀 알림도 모두의 휴대폰에서 울려요.</Muted>
       {mode === 'idle' ? (
         <Row>
           <Button label="가족 초대하기" icon="person-add-outline" onPress={() => setMode('create')} style={{ flex: 1 }} />

@@ -11,6 +11,9 @@ import {
   familyReady,
   joinFamily as apiJoin,
   leaveFamily as apiLeave,
+  signupAccount,
+  loginAccount,
+  deleteAccount,
   mergeDocs,
   newInviteCode,
   pullFamily,
@@ -19,7 +22,7 @@ import {
   type FamilyLink,
   type SharedDoc,
 } from './sync';
-import { SAMPLE_CAREGIVERS, SAMPLE_CHILD, SAMPLE_DUTY, SAMPLE_ITEMS, SAMPLE_WISHES, sampleDone } from './sample';
+import { SAMPLE_CHILD, SAMPLE_ITEMS, SAMPLE_WISHES, sampleDone } from './sample';
 import type { Caregiver, Child, DutyMap, Item, Payday, PayRule } from './types';
 import type { DoneMap, Goals } from './rewards';
 
@@ -49,14 +52,13 @@ export interface Investment {
 export interface Settings {
   goals: Goals;
   allowance: number;
-  speak: boolean;
   /** 학원 찾기에 쓰는 동네 (예: 마포구 망원동) */
   area?: string;
   /** 칭찬 월급 규칙 */
   pay: PayRule;
 }
 
-/** 아이 한 명의 정보. 아이마다 일정·완료 기록·배웅마중 담당·성향을 따로 가집니다 */
+/** 아이 한 명의 정보. 아이마다 일정·완료 기록·성향을 따로 가집니다 (duty는 예전 버전 호환용으로만 남김) */
 export interface KidData {
   id: string;
   child: Child;
@@ -86,6 +88,8 @@ interface Persisted {
   parents: { mom?: string; dad?: string };
   /** 가족 공유 (초대 코드로 연결된 가족 공간) */
   link?: FamilyLink;
+  /** 이 휴대폰에서 로그인한 계정 (비밀번호는 저장하지 않아요) */
+  account?: { email: string };
 }
 
 export interface FamilyTypes {
@@ -120,7 +124,7 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
   receivePay: (p: Omit<Payday, 'paidAt'>) => void;
   markPaydayInvested: (month: string) => void;
   /** 처음 시작: 우리 아이로 바꿉니다. keepSample이면 샘플 일정을 고쳐 쓰고, 아니면 빈 일정에서 시작합니다 */
-  startOwn: (p: { child: Child; keepSample: boolean; caregivers: Caregiver[] }) => void;
+  startOwn: (p: { child: Child; keepSample: boolean }) => void;
   /** 처음 시작: 샘플로 먼저 둘러봅니다 */
   browseSample: () => void;
   setFamily: (f: Partial<FamilyTypes>) => void;
@@ -139,6 +143,12 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
   createFamily: (me: { name: string; emoji?: string }) => Promise<string | null>;
   joinFamily: (code: string, me: { name: string; emoji?: string }) => Promise<string | null>;
   leaveFamily: () => Promise<void>;
+  /** 계정: 휴대폰을 잃어버려도 새 휴대폰에서 로그인하면 그대로 이어져요 */
+  account?: { email: string };
+  signUp: (email: string, password: string, me: { name: string; emoji?: string }) => Promise<string | null>;
+  logIn: (email: string, password: string) => Promise<string | null>;
+  logOut: () => void;
+  removeAccount: (password: string) => Promise<string | null>;
   resetInviteCode: () => Promise<string | null>;
   syncNow: () => void;
 }
@@ -157,7 +167,7 @@ const SAMPLE_KID: KidData = {
   wishes: SAMPLE_WISHES,
   coupons: [],
   investments: [],
-  duty: SAMPLE_DUTY,
+  duty: {},
   paydays: [],
   bank: { spent: SAMPLE_SPENT, bonus: 0, goal: { title: '레고 공룡 세트', price: 30 }, log: [] },
 };
@@ -180,10 +190,9 @@ const DEFAULTS: Persisted = {
   settings: {
     goals: { weekGoal: 5, monthGoal: 4 },
     allowance: 10000,
-    speak: true,
     pay: { perStar: 500, perMedal: 2000, monthBonus: 10000, savePct: 40, investPct: 20 },
   },
-  caregivers: SAMPLE_CAREGIVERS,
+  caregivers: [],
   isSample: true,
   onboarded: false,
   parents: {},
@@ -230,7 +239,7 @@ function migrate(saved: Partial<Persisted> & Legacy): Persisted {
     ...(saved.wishes ? { wishes: saved.wishes } : {}),
     coupons: saved.coupons ?? [],
     investments: saved.investments ?? [],
-    duty: saved.duty ?? SAMPLE_DUTY,
+    duty: saved.duty ?? {},
     paydays: saved.paydays ?? [],
     type: saved.family?.child,
   };
@@ -364,6 +373,49 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, link: undefined }));
     setSync({ state: 'off' });
   }, []);
+  const signUp = useCallback(async (email: string, password: string, me: { name: string; emoji?: string }) => {
+    try {
+      let link = stateRef.current.link;
+      if (!link) {
+        // 계정은 가족 공간에 묶여요. 아직 없으면 혼자인 가족 공간을 먼저 만들어요
+        link = await apiCreate(me, sharedOf(stateRef.current));
+        const made = link;
+        setState((s) => ({ ...s, link: made, isSample: false, onboarded: true }));
+      }
+      const r = await signupAccount(link, email.trim(), password);
+      setState((s) => ({ ...s, account: { email: r.email } }));
+      setSync({ state: 'ok', at: Date.now() });
+      return null;
+    } catch (e) {
+      return familyErrorText(e);
+    }
+  }, []);
+  const logIn = useCallback(async (email: string, password: string) => {
+    try {
+      const link = await loginAccount(email.trim(), password);
+      setState((s) => ({ ...applyShared(s, link.base ?? { kids: [], caregivers: [] }), link, account: { email: email.trim().toLowerCase() }, isSample: false, onboarded: true }));
+      setSync({ state: 'ok', at: Date.now() });
+      return null;
+    } catch (e) {
+      return familyErrorText(e);
+    }
+  }, []);
+  /** 이 휴대폰에서만 로그아웃 (가족 공간·일정은 서버에 그대로 남아요) */
+  const logOut = useCallback(() => {
+    setState((s) => ({ ...s, account: undefined, link: undefined }));
+    setSync({ state: 'off' });
+  }, []);
+  const removeAccount = useCallback(async (password: string) => {
+    const acct = stateRef.current.account;
+    if (!acct) return null;
+    try {
+      await deleteAccount(acct.email, password);
+      setState((s) => ({ ...s, account: undefined }));
+      return null;
+    } catch (e) {
+      return familyErrorText(e);
+    }
+  }, []);
   const resetInviteCode = useCallback(async () => {
     const link = stateRef.current.link;
     if (!link) return null;
@@ -462,16 +514,15 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     [updateKid],
   );
 
-  const startOwn = useCallback(({ child, keepSample, caregivers }: { child: Child; keepSample: boolean; caregivers: Caregiver[] }) => {
+  const startOwn = useCallback(({ child, keepSample }: { child: Child; keepSample: boolean }) => {
     setState((s) => {
-      const ids = new Set(caregivers.map((c) => c.id));
       const kid: KidData = {
         ...newKid(child),
         items: keepSample ? SAMPLE_ITEMS : [],
-        duty: keepSample ? Object.fromEntries(Object.entries(SAMPLE_DUTY).filter(([, who]) => ids.has(who))) : {},
+        duty: {},
         type: s.kids.find((k) => k.id === s.activeId)?.type,
       };
-      return { ...s, kids: [kid], activeId: kid.id, caregivers, isSample: false, onboarded: true };
+      return { ...s, kids: [kid], activeId: kid.id, caregivers: [], isSample: false, onboarded: true };
     });
   }, []);
   const setFamily = useCallback(
@@ -522,6 +573,11 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       createFamily,
       joinFamily,
       leaveFamily,
+      account: state.account,
+      signUp,
+      logIn,
+      logOut,
+      removeAccount,
       resetInviteCode,
       syncNow: syncOnce,
       kids: state.kids,
@@ -553,7 +609,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       addKid,
       removeKid,
     }),
-    [state, active, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode],
+    [state, active, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, logOut, removeAccount],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

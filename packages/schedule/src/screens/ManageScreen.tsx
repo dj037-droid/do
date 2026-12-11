@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Platform, Pressable, TextInput, View } from "react-native";
 import {
   Button,
@@ -18,16 +18,14 @@ import {
   type,
 } from "../ui";
 import { notificationPermission } from "../notify";
-import { CARE_EMOJIS, honor } from "../care";
-import { caregiverWeekText } from "../share";
-import { KidSwitcher, SharePreview } from "./parts";
+import { KidSwitcher } from "./parts";
 import { FamilyShareCard } from "./FamilyShare";
+import { AccountCard } from "./Account";
 import { RuleLadder } from "./StickerScreen";
 import { FEATURES } from "../features";
 import { useKids } from "../store";
 import { AGES, ageLabel, daysLabel, KIND_LABEL, toMin } from "../time";
-import type { Caregiver, Item, PayRule } from "../types";
-import { uid } from "../store";
+import type { Item, PayRule } from "../types";
 
 const AVATARS = ["🐰", "🐯", "🦊", "🐼", "🦄", "🐶", "🐱", "🦖"];
 
@@ -78,106 +76,6 @@ function ListCard({ items }: { items: Item[] }) {
         </React.Fragment>
       ))}
     </Card>
-  );
-}
-
-/** 함께 돌보는 사람 한 줄: 이름·그림·전화, 이번 주 맡은 일 보내기 */
-function CaregiverRow({
-  c,
-  onChange,
-  onRemove,
-  onShare,
-}: {
-  c: Caregiver;
-  onChange: (c: Caregiver) => void;
-  onRemove: () => void;
-  onShare: () => void;
-}) {
-  const [pick, setPick] = useState(false);
-  return (
-    <View style={{ gap: 8, paddingVertical: 10 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Pressable
-          onPress={() => setPick((x) => !x)}
-          accessibilityRole="button"
-          accessibilityLabel={`${c.name} 그림 바꾸기`}
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: 24,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: colors.surface,
-          }}
-        >
-          <Text style={{ fontSize: 28 }}>{c.emoji}</Text>
-        </Pressable>
-        <TextInput
-          value={c.name}
-          onChangeText={(name) => onChange({ ...c, name })}
-          accessibilityLabel="이름"
-          style={{
-            flex: 1,
-            minWidth: 0,
-            fontSize: 18,
-            fontWeight: "700",
-            color: colors.ink,
-            paddingVertical: 4,
-          }}
-        />
-        <IconButton
-          name="share-social-outline"
-          label={`${honor(c.name)}께 이번 주 맡은 일 보내기`}
-          onPress={onShare}
-          color={colors.primaryInk}
-        />
-        <IconButton name="close" label={`${c.name} 빼기`} onPress={onRemove} />
-      </View>
-      <TextInput
-        value={c.phone ?? ""}
-        onChangeText={(phone) => onChange({ ...c, phone: phone || undefined })}
-        placeholder="전화번호 (아이가 눌러서 걸 수 있어요)"
-        placeholderTextColor={colors.placeholder}
-        keyboardType="phone-pad"
-        accessibilityLabel={`${c.name} 전화번호`}
-        style={{
-          minHeight: 44,
-          minWidth: 0,
-          borderWidth: 1,
-          borderColor: colors.line,
-          borderRadius: 8,
-          paddingHorizontal: 12,
-          fontSize: 15,
-          color: colors.ink,
-          backgroundColor: colors.card,
-        }}
-      />
-      {pick ? (
-        <Row>
-          {CARE_EMOJIS.map((e) => (
-            <Pressable
-              key={e}
-              onPress={() => (onChange({ ...c, emoji: e }), setPick(false))}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: c.emoji === e }}
-              accessibilityLabel={`그림 ${e}`}
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 20,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: colors.surface,
-                borderWidth: 2,
-                borderColor: c.emoji === e ? colors.primary : "transparent",
-              }}
-            >
-              <Text style={{ fontSize: 20 }}>{e}</Text>
-            </Pressable>
-          ))}
-        </Row>
-      ) : null}
-    </View>
   );
 }
 
@@ -277,18 +175,11 @@ export function ManageScreen() {
     setWishes,
     settings,
     setSettings,
-    caregivers,
-    setCaregivers,
-    duty,
     kids,
     activeId,
     removeKid,
   } = useKids();
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
-  const [shareMsg, setShareMsg] = useState<{
-    title: string;
-    text: string;
-  } | null>(null);
   const setPay = (p: Partial<PayRule>) =>
     setSettings({ ...settings, pay: { ...settings.pay, ...p } });
   const [perm, setPerm] = useState<string | null>(null);
@@ -389,54 +280,11 @@ export function ManageScreen() {
         ) : null}
       </Card>
 
+      <SectionTitle>계정 · 백업</SectionTitle>
+      <AccountCard />
+
       <SectionTitle>가족과 함께 보기</SectionTitle>
       <FamilyShareCard />
-
-      <SectionTitle>함께 돌보는 사람</SectionTitle>
-      <Card style={{ paddingVertical: 4 }}>
-        {caregivers.map((c, i) => (
-          <React.Fragment key={c.id}>
-            {i > 0 ? <Divider /> : null}
-            <CaregiverRow
-              c={c}
-              onChange={(n) =>
-                setCaregivers(caregivers.map((x) => (x.id === c.id ? n : x)))
-              }
-              onRemove={() =>
-                setCaregivers(caregivers.filter((x) => x.id !== c.id))
-              }
-              onShare={() =>
-                setShareMsg({
-                  title: `${honor(c.name)}께 이번 주 부탁 보내기`,
-                  text: caregiverWeekText(kids, caregivers, c),
-                })
-              }
-            />
-          </React.Fragment>
-        ))}
-        <View style={{ paddingVertical: 10 }}>
-          <Button
-            label="돌봐 주는 사람 추가"
-            icon="person-add"
-            variant="outline"
-            onPress={() =>
-              setCaregivers([
-                ...caregivers,
-                { id: uid(), name: "도우미님", emoji: "🧑" },
-              ])
-            }
-          />
-        </View>
-      </Card>
-      <SharePreview
-        text={shareMsg?.text ?? null}
-        title={shareMsg?.title ?? ""}
-        onClose={() => setShareMsg(null)}
-      />
-      <Muted>
-        ‘오늘’·‘일주일’ 화면의 담당 이름표를 눌러 누가 셔틀 배웅·마중을 맡을지
-        정해요. 공유 버튼으로 그분이 맡은 이번 주 일정을 카톡·문자로 보내요.
-      </Muted>
 
       <SectionTitle>어린이집·유치원 · 기타</SectionTitle>
       <ListCard items={others} />
@@ -545,15 +393,8 @@ export function ManageScreen() {
         </>
       ) : null}
 
-      <SectionTitle>알림 · 소리</SectionTitle>
+      <SectionTitle>알림</SectionTitle>
       <Card style={{ gap: 10 }}>
-        <Row>
-          <Chip
-            label="음성으로 읽어 주기"
-            selected={settings.speak}
-            onPress={() => setSettings({ ...settings, speak: !settings.speak })}
-          />
-        </Row>
         {Platform.OS === "web" ? (
           <Muted>
             웹 미리보기에서는 앱이 열려 있을 때만 화면으로 알려 드려요. 휴대폰

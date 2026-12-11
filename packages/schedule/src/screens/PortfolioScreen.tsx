@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, TextInput, View } from 'react-native';
 import { distanceLabel, useNearbyAcademies } from '../nearby';
+import { FEATURES } from '../features';
+import { pickSponsored } from '../ads';
 import { Badge, Button, Card, Chip, colors, Glow, Icon, IconButton, Muted, Row, Screen, SectionTitle, type, Text } from '../ui';
 import {
   ACADEMY_CHECKLIST,
@@ -72,6 +74,23 @@ function SuggestionCard({ s }: { s: Suggestion }) {
 }
 
 /** 부족한 영역을 채울 추천 학원 한 장: 왜, 얼마나, 언제, 넣으면 점수가 어떻게 바뀌는지 */
+/** 학원 광고 한 칸 (FEATURES.ads 가 켜졌을 때만). 추천 순위와 섞지 않고 '광고'라고 꼭 표시해요 */
+function SponsoredCard({ domains, area }: { domains: string[]; area?: string }) {
+  const ad = pickSponsored(domains, area);
+  if (!ad) return null;
+  return (
+    <Pressable onPress={() => Linking.openURL(ad.url)} accessibilityRole="link" accessibilityLabel={`광고 ${ad.name}`}>
+      <Card style={{ gap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Badge label="광고" />
+          <Text style={type.label}>{ad.name}</Text>
+        </View>
+        <Muted>{ad.line}</Muted>
+      </Card>
+    </Pressable>
+  );
+}
+
 function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?: string }) {
   const { items, child } = useKids();
   const [cls, setCls] = useState(r.cls);
@@ -345,6 +364,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
             {recs.map((r) => (
               <RecommendCard key={`${r.id}-${r.cls}`} r={r} p={p} area={settings.area} />
             ))}
+            {FEATURES.ads ? <SponsoredCard domains={recs.map((r) => r.domain)} area={settings.area} /> : null}
           </View>
         </>
       ) : (

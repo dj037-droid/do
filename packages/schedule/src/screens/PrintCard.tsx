@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { printChecklist, sheetCount } from '../printsheet';
 import { useKids } from '../store';
 import { addDays, toDateKey } from '../time';
@@ -27,6 +27,7 @@ export function PrintCard() {
   const chosen = (who === 'all' ? kids : kids.filter((k) => k.id === who)).map((k) => ({ child: k.child, items: k.items }));
   const dates = datesOf(range);
   const count = sheetCount(chosen, dates);
+  const web = Platform.OS === 'web';
 
   return (
     <Card style={{ gap: 14 }}>
@@ -53,13 +54,17 @@ export function PrintCard() {
         </Row>
       ) : null}
       <Button
-        label={`인쇄하기 · A4 ${Math.max(1, count)}장`}
+        label={web ? `인쇄하기 · A4 ${Math.max(1, count)}장` : `카톡으로 보내기 · A4 ${Math.max(1, count)}장`}
+        icon={web ? 'print-outline' : 'chatbubble-outline'}
         onPress={async () => setFailed(!(await printChecklist(chosen.length ? chosen : kids.filter((k) => k.id === activeId), dates)))}
       />
       <Muted>
-        {range === 'week' ? '오늘부터 7일 치를 한 번에 뽑아요. 학습이 없는 날은 건너뛰어요. ' : ''}프린터가 없으면 인쇄 창에서 'PDF로 저장'을 골라 편의점·회사에서 뽑아도 돼요.
+        {range === 'week' ? '오늘부터 7일 치를 한 번에 만들어요. 학습이 없는 날은 건너뛰어요. ' : ''}
+        {web
+          ? "프린터가 없으면 인쇄 창에서 'PDF로 저장'을 골라 편의점·회사에서 뽑아도 돼요."
+          : "PDF 파일이 만들어져요. 공유 창에서 카카오톡 → '나와의 채팅'으로 보낸 뒤, PC 카톡에서 열어 출력하세요."}
       </Muted>
-      {failed ? <Text style={{ color: colors.warn, fontWeight: '600' }}>인쇄 창을 열지 못했어요. 잠시 뒤 다시 눌러 주세요.</Text> : null}
+      {failed ? <Text style={{ color: colors.warn, fontWeight: '600' }}>{web ? '인쇄 창을' : '공유 창을'} 열지 못했어요. 잠시 뒤 다시 눌러 주세요.</Text> : null}
     </Card>
   );
 }

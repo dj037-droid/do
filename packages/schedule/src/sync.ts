@@ -2,7 +2,7 @@
  * 가족 공유: 양육자(엄마·아빠·할머니·돌봄 선생님)가 초대 코드로 같은 일정을 함께 봐요.
  * 서버(server/family-sync) 주소는 EXPO_PUBLIC_FAMILY_SERVER 에 넣어요. 없으면 이 휴대폰에서만 써요.
  *
- * 공유하는 것: 아이(이름·나이·그림·교육 목표), 일정, 마중·배웅 담당, 체크 기록, 함께 돌보는 사람.
+ * 공유하는 것: 아이(이름·나이·그림·교육 목표), 일정, 체크 기록.
  * 두 사람이 동시에 고치면, 마지막으로 맞춘 문서(base)와 비교해 각자 바꾼 것만 합쳐요.
  */
 import type { Caregiver, Child, DutyMap, Item } from './types';
@@ -95,6 +95,18 @@ export const pushFamily = (f: FamilyLink, doc: SharedDoc, baseVersion: number) =
 export const leaveFamily = (f: FamilyLink) => call(`/family/${f.id}/leave`, { method: 'POST', token: f.token, body: '{}' });
 export const newInviteCode = (f: FamilyLink) => call(`/family/${f.id}/code`, { method: 'POST', token: f.token, body: '{}' });
 
+/* ── 계정: 휴대폰을 잃어버려도 새 휴대폰에서 다시 들어오기 ── */
+export const signupAccount = (f: FamilyLink, email: string, password: string) =>
+  call('/account/signup', { method: 'POST', body: JSON.stringify({ email, password, familyId: f.id, token: f.token }) }) as unknown as Promise<{ email: string }>;
+export async function loginAccount(email: string, password: string) {
+  const v = await call('/account/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+  return linkOf(v, v.token!);
+}
+export const changePassword = (email: string, password: string, newPassword: string) =>
+  call('/account/password', { method: 'POST', body: JSON.stringify({ email, password, newPassword }) });
+export const deleteAccount = (email: string, password: string) =>
+  call('/account/delete', { method: 'POST', body: JSON.stringify({ email, password }) });
+
 /** 초대 코드 보기 좋게: ABCD-EFGH */
 export const prettyCode = (c: string) => (c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c);
 
@@ -149,7 +161,15 @@ export function familyErrorText(e: unknown): string {
       name_required: '내 이름(예: 아빠, 할머니)을 적어 주세요.',
       offline: '인터넷에 연결되지 않았어요. 연결되면 자동으로 맞춰요.',
       no_server: '가족 공유 서버가 아직 연결되지 않았어요.',
-      not_member: '이 가족에서 나가졌어요. 다시 초대 코드로 참여해 주세요.',
+      not_member: '이 가족에서 나가졌어요. 다시 초대 코드로 참여하거나 계정으로 로그인해 주세요.',
+      email_invalid: '이메일 주소를 다시 확인해 주세요.',
+      password_short: '비밀번호는 8자 이상으로 적어 주세요.',
+      email_taken: '이미 가입된 이메일이에요. 로그인하거나 다른 이메일을 써 주세요.',
+      account_not_found: '가입된 계정을 찾을 수 없어요. 이메일을 다시 확인해 주세요.',
+      wrong_password: '비밀번호가 맞지 않아요.',
+      locked: '비밀번호를 여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.',
+      family_gone: '계정에 연결된 가족 공간이 없어졌어요. 새로 시작한 뒤 계정을 다시 연결해 주세요.',
+      family_required: '먼저 가족 공간을 만들어야 계정을 연결할 수 있어요.',
     } as Record<string, string>
   )[code] ?? '잠시 문제가 생겼어요. 조금 뒤 다시 해 주세요.';
 }

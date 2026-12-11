@@ -12,6 +12,13 @@
  * PUT  /family/:id         { doc, baseVersion }        → 문서 올리기 (버전이 다르면 409 + 최신 문서)
  * POST /family/:id/leave                               → 가족에서 나가기
  * POST /family/:id/code                                → 초대 코드 새로 만들기 (예전 코드는 못 써요)
+ *
+ * 계정 (휴대폰을 잃어버려도 새 휴대폰에서 이메일·비밀번호로 같은 가족 공간에 다시 들어와요)
+ * POST /account/signup   { email, password, familyId, token }  → 지금 들어가 있는 가족 공간에 계정을 묶어요
+ * POST /account/login    { email, password }                   → 새 토큰 발급 (예전 휴대폰의 토큰은 더 못 써요)
+ * POST /account/password { email, password, newPassword }      → 비밀번호 바꾸기
+ * POST /account/delete   { email, password }                   → 계정 지우기 (가족 일정은 그대로)
+ * 비밀번호는 PBKDF2(SHA-256, 10만 번)로만 저장하고, 5번 틀리면 15분 동안 잠가요.
  */
 
 const MAX_DOC = 400_000; // 글자 수. 일정 수백 개도 넉넉해요
@@ -33,6 +40,22 @@ const newId = () => Array.from(rand(12), (b) => b.toString(16).padStart(2, '0'))
 async function sha256(text) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+const cleanEmail = (e) => String(e ?? '').trim().toLowerCase().slice(0, 120);
+const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+const PBKDF2_ITER = 100_000; // Workers가 허용하는 최대치
+const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+async function hashPassword(password, saltHex, iterations = PBKDF2_ITER) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const salt = Uint8Array.from(saltHex.match(/../g), (h) => parseInt(h, 16));
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256));
+}
+/** 두 글자를 같은 시간에 비교해요 */
+function sameText(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
 }
 const cleanCode = (c) => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
@@ -82,6 +105,17 @@ export default {
       const { familyId } = await r.json();
       if (!familyId) return fail(404, 'code_not_found');
       return env.FAMILY.get(env.FAMILY.idFromName(familyId)).fetch('https://do/join', { method: 'POST', body: JSON.stringify({ code, member }) });
+    }
+
+    // 계정
+    if (req.method === 'POST' && parts.length === 2 && parts[0] === 'account' && ['signup', 'login', 'password', 'delete'].includes(parts[1])) {
+      const email = cleanEmail(body.email);
+      if (!validEmail(email)) return fail(400, 'email_invalid');
+      if (typeof body.password !== 'string' || body.password.length < 8 || body.password.length > 200) return fail(400, 'password_short');
+      return env.ACCOUNT.get(env.ACCOUNT.idFromName(`acct:${email}`)).fetch(`https://do/${parts[1]}`, {
+        method: 'POST',
+        body: JSON.stringify({ ...body, email }),
+      });
     }
 
     // 가족 공간 안의 일 (토큰 필요)
@@ -189,6 +223,22 @@ export class Family {
       return json({ ...this.view(meta, doc, members, me), token });
     }
 
+    // 계정 로그인 (Account 객체만 부르는 안쪽 길): 그 사람의 토큰을 새로 만들어요. 나갔던 사람이면 다시 넣어요
+    if (path === '/reissue') {
+      const token = newToken();
+      let me = members.find((m) => m.id === body.memberId);
+      if (me) {
+        me = { ...me, tokenHash: await sha256(token) };
+        members = members.map((m) => (m.id === me.id ? me : m));
+      } else {
+        if (members.length >= MAX_MEMBERS) return fail(403, 'family_full');
+        me = { id: newId(), ...(cleanMember(body.member) ?? { name: '가족', emoji: '🙂' }), tokenHash: await sha256(token), joinedAt: Date.now() };
+        members = [...members, me];
+      }
+      await this.storage.put('members', members);
+      return json({ ...this.view(meta, doc, members, me), token });
+    }
+
     const me = await this.who(req, members);
     if (!me) return fail(403, 'not_member');
 
@@ -220,6 +270,89 @@ export class Family {
       meta = { ...meta, code: body.code };
       await this.storage.put('meta', meta);
       return json(this.view(meta, doc, members, me));
+    }
+
+    return fail(404, 'not_found');
+  }
+}
+
+export class Account {
+  constructor(state, env) {
+    this.storage = state.storage;
+    this.env = env;
+  }
+
+  /** 비밀번호 확인. 5번 틀리면 15분 잠가요 */
+  async check(acct, password) {
+    const now = Date.now();
+    if (acct.lockUntil && acct.lockUntil > now) return fail(429, 'locked');
+    const hash = await hashPassword(password, acct.salt, acct.iterations);
+    if (sameText(hash, acct.hash)) {
+      if (acct.fails) await this.storage.put('acct', { ...acct, fails: 0, lockUntil: 0 });
+      return null;
+    }
+    const fails = (acct.fails ?? 0) + 1;
+    await this.storage.put('acct', { ...acct, fails: fails >= 5 ? 0 : fails, lockUntil: fails >= 5 ? now + 15 * 60_000 : 0 });
+    return fail(401, fails >= 5 ? 'locked' : 'wrong_password');
+  }
+
+  async fetch(req) {
+    const path = new URL(req.url).pathname;
+    const body = await req.json().catch(() => ({}));
+    const acct = await this.storage.get('acct');
+
+    if (path === '/signup') {
+      // 지금 가족 공간 토큰으로 구성원인지 먼저 확인해요
+      if (!/^[0-9a-f]{24}$/.test(String(body.familyId ?? '')) || !body.token) return fail(400, 'family_required');
+      const fam = this.env.FAMILY.get(this.env.FAMILY.idFromName(body.familyId));
+      const r = await fam.fetch('https://do/get', { method: 'POST', headers: { 'X-Token': String(body.token) }, body: '{}' });
+      if (!r.ok) return r;
+      const view = await r.json();
+      const me = view.members.find((m) => m.id === view.memberId);
+      if (acct) {
+        // 이미 있는 계정: 비밀번호가 맞으면 지금 가족 공간으로 다시 묶어요
+        const bad = await this.check(acct, body.password);
+        if (bad) return fail(409, 'email_taken');
+        await this.storage.put('acct', { ...acct, familyId: body.familyId, memberId: view.memberId, member: me ? { name: me.name, emoji: me.emoji } : acct.member });
+        return json({ ok: true, email: acct.email });
+      }
+      const salt = hex(rand(16));
+      await this.storage.put('acct', {
+        email: body.email,
+        salt,
+        iterations: PBKDF2_ITER,
+        hash: await hashPassword(body.password, salt),
+        familyId: body.familyId,
+        memberId: view.memberId,
+        member: me ? { name: me.name, emoji: me.emoji } : null,
+        createdAt: Date.now(),
+      });
+      return json({ ok: true, email: body.email });
+    }
+
+    if (!acct) return fail(404, 'account_not_found');
+    const bad = await this.check(acct, body.password);
+    if (bad) return bad;
+
+    if (path === '/login') {
+      const fam = this.env.FAMILY.get(this.env.FAMILY.idFromName(acct.familyId));
+      const r = await fam.fetch('https://do/reissue', { method: 'POST', body: JSON.stringify({ memberId: acct.memberId, member: acct.member }) });
+      if (!r.ok) return r.status === 404 ? fail(404, 'family_gone') : r;
+      const view = await r.json();
+      if (view.memberId !== acct.memberId) await this.storage.put('acct', { ...acct, memberId: view.memberId });
+      return json({ ...view, email: acct.email });
+    }
+
+    if (path === '/password') {
+      if (typeof body.newPassword !== 'string' || body.newPassword.length < 8 || body.newPassword.length > 200) return fail(400, 'password_short');
+      const salt = hex(rand(16));
+      await this.storage.put('acct', { ...acct, salt, iterations: PBKDF2_ITER, hash: await hashPassword(body.newPassword, salt) });
+      return json({ ok: true });
+    }
+
+    if (path === '/delete') {
+      await this.storage.deleteAll();
+      return json({ ok: true });
     }
 
     return fail(404, 'not_found');

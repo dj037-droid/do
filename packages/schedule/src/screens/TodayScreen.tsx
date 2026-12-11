@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { dayText } from '../share';
+import { shuttleDayText, shuttleWeekText } from '../share';
 import { Avatar, Button, Card, colors, FONT, Divider, Glow, Icon, Muted, Pill, PressableScale, Screen, SectionTitle, Snackbar, type, Text } from '../ui';
 import { useKids } from '../store';
 import { dateLabel, entriesOn, leftLabel, nextShuttle, toDateKey, WEEKDAY } from '../time';
 import { dayComplete, itemsToCheck } from '../rewards';
 import { describe } from '../parse';
 import type { Item } from '../types';
-import { EntryRow, SharePreview, VoicePanel, KidSwitcher } from './parts';
+import { EntryRow, SharePreview, QuickAddPanel, KidSwitcher } from './parts';
 import { PrintCard } from './PrintCard';
 
 /** 30초마다 화면 시계를 갱신 (다음 셔틀 남은 시간) */
@@ -22,7 +22,7 @@ function useNow() {
 }
 
 export function TodayScreen() {
-  const { child, items, done, toggleDone, removeItem, isSample, caregivers, kids } = useKids();
+  const { child, items, done, toggleDone, removeItem, isSample, kids } = useKids();
   const now = useNow();
   const today = toDateKey(now);
   const entries = entriesOn(items, today);
@@ -85,7 +85,7 @@ export function TodayScreen() {
       {next ? (
         <Glow style={{ marginTop: 18, gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon name="bus-outline" size={16} color="rgba(255,255,255,0.75)" />
+            <Icon name="bus-outline" size={16} color={colors.muted} />
             <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600' }}>
               다음 셔틀 · {next.dateKey === today ? leftLabel(next.minutesLeft) : dateLabel(next.dateKey)}
             </Text>
@@ -93,7 +93,7 @@ export function TodayScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
             <Text style={[{ fontFamily: FONT.bold, fontSize: 40, lineHeight: 48, letterSpacing: -1, color: colors.ink }, type.num]}>{next.entry.time}</Text>
             <Text style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.ink, flexShrink: 1 }}>
-              {next.entry.item.title} {next.entry.role === 'pickup' ? '타러 가기' : '내리는 곳 마중'}
+              {next.entry.item.title} {next.entry.role === 'pickup' ? '승차' : '하차'}
             </Text>
           </View>
           <Text style={{ fontSize: 14, lineHeight: 20, color: colors.muted }}>
@@ -110,29 +110,35 @@ export function TodayScreen() {
           {entries.map((e, i) => (
             <React.Fragment key={e.key}>
               {i > 0 ? <Divider /> : null}
-              <EntryRow entry={e} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(today, e.item.id)} dateKey={today} />
+              <EntryRow entry={e} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(today, e.item.id)} />
             </React.Fragment>
           ))}
         </Card>
       ) : (
         <Card>
-          <Muted>오늘은 정해진 일정이 없어요. 아래에서 말로 추가해 보세요.</Muted>
+          <Muted>오늘은 정해진 일정이 없어요. 아래에서 한 줄로 추가해 보세요.</Muted>
         </Card>
       )}
       {entries.length ? (
         <>
-          <Muted style={{ marginTop: 2 }}>동그라미를 누르면 완료, 담당 이름을 누르면 배웅·마중 담당을 바꿔요.</Muted>
-          <Button label="오늘 일정 가족에게 보내기" icon="share-outline" variant="outline" onPress={() => setShareMsg(dayText(kids, caregivers, today))} style={{ marginTop: 12 }} />
+          <Muted style={{ marginTop: 2 }}>동그라미를 누르면 완료로 표시돼요.</Muted>
         </>
       ) : null}
+
+      {/* 등하원 셔틀 시간만 가족과 나눠요 */}
+      <SectionTitle>셔틀 시간 공유</SectionTitle>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button label="오늘 셔틀" icon="bus-outline" variant="outline" onPress={() => setShareMsg(shuttleDayText(kids, today))} style={{ flex: 1 }} />
+        <Button label="이번 주 셔틀" icon="calendar-outline" variant="outline" onPress={() => setShareMsg(shuttleWeekText(kids, now))} style={{ flex: 1 }} />
+      </View>
 
       {/* 아이에게 줄 종이 체크리스트 (아이는 휴대폰이 없어요) */}
       <SectionTitle>종이 체크리스트</SectionTitle>
       <PrintCard />
 
-      <SectionTitle>말로 등록하기</SectionTitle>
-      <VoicePanel onSaved={setSaved} />
-      <SharePreview text={shareMsg} title="오늘 일정 보내기" onClose={() => setShareMsg(null)} />
+      <SectionTitle>빠르게 등록하기</SectionTitle>
+      <QuickAddPanel onSaved={setSaved} />
+      <SharePreview text={shareMsg} title="셔틀 시간 보내기" onClose={() => setShareMsg(null)} />
     </Screen>
   );
 }

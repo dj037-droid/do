@@ -1,5 +1,5 @@
 import { addDays, toDateKey, occursOn } from './time';
-import type { Caregiver, Child, DutyMap, Item } from './types';
+import type { Child, Item } from './types';
 
 /**
  * 만 5세 아이의 샘플 일주일. 처음 열면 이 일정이 들어 있고, 학원 이름·시간·셔틀을 우리 집에 맞게 고치면 됩니다.
@@ -134,27 +134,6 @@ export const SAMPLE_ITEMS: Item[] = [
 export const SAMPLE_WISHES = {
   small: ['놀이터에서 30분 더 놀기', '저녁 메뉴 내가 고르기', '엄마 아빠랑 보드게임', '아이스크림 하나', '잠들기 전 책 한 권 더'],
   big: ['가고 싶은 곳 나들이', '갖고 싶던 장난감 하나', '친구 초대해서 놀기', '하루 동안 내가 대장'],
-};
-
-/** 함께 돌보는 사람 (예시) */
-export const SAMPLE_CAREGIVERS: Caregiver[] = [
-  { id: 'c-mom', name: '엄마', emoji: '👩', phone: '010-0000-0001' },
-  { id: 'c-dad', name: '아빠', emoji: '👨', phone: '010-0000-0002' },
-  { id: 'c-grandma', name: '할머니', emoji: '👵', phone: '010-0000-0003' },
-  { id: 'c-nanny', name: '이모님', emoji: '🧑‍🍼', phone: '010-0000-0004' },
-];
-
-/** 누가 배웅·마중하는지 (예시: 엄마는 아침, 이모님은 월수금 오후, 할머니는 화목 오후) */
-export const SAMPLE_DUTY: DutyMap = {
-  ...Object.fromEntries([1, 2, 3, 4, 5].map((d) => [`s-kinder:pickup:w${d}`, 'c-mom'])),
-  ...Object.fromEntries([1, 3, 5].map((d) => [`s-kinder:drop:w${d}`, 'c-nanny'])),
-  ...Object.fromEntries([2, 4].map((d) => [`s-kinder:drop:w${d}`, 'c-grandma'])),
-  ...Object.fromEntries([1, 3, 5].map((d) => [`s-tkd:pickup:w${d}`, 'c-nanny'])),
-  ...Object.fromEntries([1, 3, 5].map((d) => [`s-tkd:drop:w${d}`, 'c-nanny'])),
-  ...Object.fromEntries([2, 4].map((d) => [`s-art:pickup:w${d}`, 'c-grandma'])),
-  ...Object.fromEntries([2, 4].map((d) => [`s-art:drop:w${d}`, 'c-grandma'])),
-  ...Object.fromEntries([2, 4].map((d) => [`s-piano:main:w${d}`, 'c-grandma'])),
-  's-swim:main:w6': 'c-dad',
 };
 
 /**

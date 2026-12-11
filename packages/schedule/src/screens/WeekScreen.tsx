@@ -168,7 +168,6 @@ export function WeekScreen() {
                     leading={main ? makeHandle(e) : <View style={{ width: HANDLE - 6 }} />}
                     checked={checked.includes(e.item.id)}
                     onToggle={() => toggleDone(selected, e.item.id)}
-                    dateKey={selected}
                   />
                 </View>
               </React.Fragment>
