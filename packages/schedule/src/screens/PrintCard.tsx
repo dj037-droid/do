@@ -35,8 +35,8 @@ export function PrintCard() {
           <Icon name="print-outline" size={20} color={colors.text} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={type.label}>아이에게 줄 체크리스트</Text>
-          <Text style={type.caption}>하루 한 장 A4로 뽑아 주면 아이가 연필로 체크해요</Text>
+          <Text style={type.label}>아이에게 줄 공부 체크리스트</Text>
+          <Text style={type.caption}>학습 일정만 하루 한 장 A4로 뽑아요. 학원·셔틀은 빠져요</Text>
         </View>
       </View>
       <Row>
@@ -57,7 +57,7 @@ export function PrintCard() {
         onPress={async () => setFailed(!(await printChecklist(chosen.length ? chosen : kids.filter((k) => k.id === activeId), dates)))}
       />
       <Muted>
-        {range === 'week' ? '오늘부터 7일 치를 한 번에 뽑아요. 일정이 없는 날은 건너뛰어요. ' : ''}프린터가 없으면 인쇄 창에서 'PDF로 저장'을 골라 편의점·회사에서 뽑아도 돼요.
+        {range === 'week' ? '오늘부터 7일 치를 한 번에 뽑아요. 학습이 없는 날은 건너뛰어요. ' : ''}프린터가 없으면 인쇄 창에서 'PDF로 저장'을 골라 편의점·회사에서 뽑아도 돼요.
       </Muted>
       {failed ? <Text style={{ color: colors.warn, fontWeight: '600' }}>인쇄 창을 열지 못했어요. 잠시 뒤 다시 눌러 주세요.</Text> : null}
     </Card>

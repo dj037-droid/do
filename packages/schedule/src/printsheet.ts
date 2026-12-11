@@ -3,13 +3,16 @@ import { entriesOn, fromDateKey, WEEKDAY } from './time';
 import type { Child, Entry, Item } from './types';
 
 /**
- * 종이 체크리스트: 엄마·아빠가 아이의 하루 일정을 A4로 인쇄해 주면,
- * 아이는 연필로 한 줄씩 체크해요. (앱은 양육자만 써요)
+ * 종이 체크리스트: 엄마·아빠가 아이의 하루 학습(한글 쓰기·책 읽기 등)을 A4로 인쇄해 주면,
+ * 아이는 연필로 한 줄씩 체크해요. 학원·셔틀·등하원은 넣지 않아요. (앱은 양육자만 써요)
  */
 export interface SheetKid {
   child: Child;
   items: Item[];
 }
+
+/** 종이에는 아이가 스스로 하는 '학습'만 넣어요 (학원·셔틀·등하원은 어른이 챙겨요) */
+const studyOn = (items: Item[], dateKey: string): Entry[] => entriesOn(items, dateKey).filter((e) => e.role === 'main' && e.item.kind === 'study');
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -27,7 +30,7 @@ function rowText(e: Entry): { icon: string; title: string; sub: string } {
 function page(kid: SheetKid, dateKey: string): string {
   const d = fromDateKey(dateKey);
   const date = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAY[d.getDay()]}요일`;
-  const entries = entriesOn(kid.items, dateKey);
+  const entries = studyOn(kid.items, dateKey);
   const rows = entries
     .map((e) => {
       const r = rowText(e);
@@ -42,71 +45,122 @@ function page(kid: SheetKid, dateKey: string): string {
       </tr>`;
     })
     .join('');
-  return `<section class="page">
+  // 일정이 많은 날은 줄 간격과 글자를 줄여서 하루가 꼭 한 장에 들어가게 해요.
+  const load = entries.length + entries.filter((e) => e.role === 'main' && e.item.bring?.length).length * 0.5;
+  const density = load > 10 ? ' tight packed' : load > 7 ? ' tight' : load > 5 ? ' compact' : load <= 3.5 ? ' roomy' : '';
+  return `<section class="page${density}">
     <header>
       <div class="avatar">${esc(kid.child.avatar ?? '🙂')}</div>
       <div>
-        <h1>${esc(kid.child.name)}의 오늘 할 일</h1>
+        <h1>${esc(kid.child.name)}의 오늘 공부</h1>
         <div class="date">${date}</div>
       </div>
     </header>
-    <p class="how">하나 끝낼 때마다 오른쪽 네모에 ✔ 표시해요!</p>
+    <p class="how">하나 끝낼 때마다 오른쪽 네모에 ✔ 표시해요</p>
     ${
       entries.length
         ? `<table>${rows}</table>`
-        : '<div class="rest">오늘은 쉬는 날이에요 🌈<br/>신나게 놀아요!</div>'
+        : '<div class="rest">오늘은 공부 쉬는 날이에요 🌈<br/>신나게 놀아요!</div>'
     }
-    <div class="all"><i></i><span>오늘 할 일을 모두 했어요!</span></div>
+    <div class="reading">
+      <b class="label">오늘 읽은 책</b>
+      <div class="cols">
+        ${['한글 책', '영어 책'].map((t) => `<div><div class="colhead">${t}</div>${[1, 2, 3].map((n) => `<div class="bookline"><em>${n}</em><span></span></div>`).join('')}</div>`).join('')}
+      </div>
+    </div>
+    <div class="notes">
+      <div class="memo"><b class="label">나의 한마디</b><span></span><span></span></div>
+      <div class="memo"><b class="label">엄마·아빠 한마디</b><span></span><span></span></div>
+    </div>
     <div class="foot">
+      <div class="all"><i></i><span>오늘 공부를 모두 했어요!</span></div>
       <div class="mood">오늘 기분 <span>😀</span><span>🙂</span><span>😐</span><span>😢</span> <small>동그라미 해요</small></div>
-      <div class="note">엄마·아빠 한마디 <span class="line"></span></div>
     </div>
   </section>`;
 }
 
 /** 날짜마다·아이마다 한 장씩, A4 세로로 인쇄할 HTML. 일정이 없는 날은 건너뛰어요(종이 아끼기) */
 export function checklistHtml(kids: SheetKid[], dateKeys: string[]): string {
-  const pages = dateKeys.flatMap((d) => kids.filter((k) => dateKeys.length === 1 || entriesOn(k.items, d).length).map((k) => page(k, d)));
+  const pages = dateKeys.flatMap((d) => kids.filter((k) => dateKeys.length === 1 || studyOn(k.items, d).length).map((k) => page(k, d)));
   return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
-<title>오늘 할 일 체크리스트</title>
+<title>오늘 공부 체크리스트</title>
 <style>
   @page { size: A4; margin: 14mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; color: #111; }
-  .page { page-break-after: always; break-after: page; }
+  body { margin: 0; font-family: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; color: #1a1b1f; }
+  /* 한 장 = 인쇄 가능한 높이. 넘치지 않게 잘라 두고 아래 칸은 바닥에 붙여요 */
+  .page { height: 268mm; display: flex; flex-direction: column; overflow: hidden; page-break-after: always; break-after: page; }
   .page:last-child { page-break-after: auto; break-after: auto; }
-  header { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid #111; padding-bottom: 10px; }
-  .avatar { font-size: 52px; line-height: 1; }
-  h1 { font-size: 30px; margin: 0; letter-spacing: -0.5px; }
-  .date { font-size: 18px; margin-top: 4px; color: #333; }
-  .how { font-size: 15px; color: #444; margin: 12px 0 6px; }
+  header { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 2px solid #1a1b1f; }
+  .avatar { width: 60px; height: 60px; border-radius: 50%; background: #f1f2f4; display: flex; align-items: center; justify-content: center; font-size: 34px; line-height: 1; }
+  h1 { font-size: 28px; font-weight: 700; margin: 0; letter-spacing: -0.6px; }
+  .date { font-size: 16px; margin-top: 3px; color: #555; }
+  .how { font-size: 13px; color: #666; margin: 10px 0 2px; letter-spacing: 0.2px; }
   table { width: 100%; border-collapse: collapse; }
-  tr { border-bottom: 1.5px dashed #999; page-break-inside: avoid; }
-  td { padding: 12px 6px; vertical-align: middle; }
-  .time { width: 70px; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .icon { width: 46px; font-size: 28px; text-align: center; }
-  .what b { font-size: 21px; }
-  .sub { font-size: 14px; color: #555; margin-top: 3px; }
-  .bring { font-size: 14px; color: #333; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  tr { border-bottom: 1px solid #d9dbe0; page-break-inside: avoid; }
+  td { padding: 12px 4px; vertical-align: middle; }
+  .time { width: 64px; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; }
+  .icon { width: 40px; font-size: 22px; text-align: center; }
+  .what b { font-size: 19px; font-weight: 700; letter-spacing: -0.4px; }
+  .sub { font-size: 13px; color: #666; margin-top: 2px; }
+  .bring { font-size: 13px; color: #444; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
   .mini { display: inline-flex; align-items: center; gap: 4px; }
-  .mini i { width: 15px; height: 15px; border: 2px solid #111; border-radius: 3px; display: inline-block; }
-  .box { width: 60px; text-align: right; }
-  .box i { width: 38px; height: 38px; border: 3px solid #111; border-radius: 8px; display: inline-block; }
-  .rest { font-size: 24px; text-align: center; padding: 60px 0; line-height: 1.6; }
-  .all { margin-top: 18px; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; }
-  .all i { width: 32px; height: 32px; border: 3px solid #111; border-radius: 50%; display: inline-block; }
-  .foot { margin-top: 22px; display: grid; gap: 16px; font-size: 16px; }
-  .mood span { font-size: 26px; margin-left: 12px; }
-  .mood small { color: #666; margin-left: 8px; }
-  .note { display: flex; align-items: flex-end; gap: 8px; }
-  .line { flex: 1; border-bottom: 1.5px solid #111; height: 22px; }
+  .mini i { width: 14px; height: 14px; border: 1.5px solid #1a1b1f; border-radius: 4px; display: inline-block; }
+  .box { width: 56px; text-align: right; }
+  .box i { width: 34px; height: 34px; border: 2.5px solid #1a1b1f; border-radius: 10px; display: inline-block; }
+  .rest { font-size: 22px; text-align: center; padding: 60px 0; line-height: 1.6; }
+  .foot { margin-top: auto; padding-top: 16px; display: grid; gap: 12px; font-size: 15px; }
+  .all { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1.5px solid #1a1b1f; border-radius: 16px; font-size: 18px; font-weight: 700; }
+  .all i { width: 28px; height: 28px; border: 2.5px solid #1a1b1f; border-radius: 50%; display: inline-block; }
+  .mood { color: #333; }
+  .mood span { font-size: 24px; margin-left: 12px; }
+  .mood small { color: #777; margin-left: 8px; }
+  .label { display: block; font-size: 14px; font-weight: 700; color: #1a1b1f; margin-bottom: 6px; }
+  .reading { margin-top: 22px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .colhead { font-size: 12px; color: #666; font-weight: 600; letter-spacing: 0.3px; margin-bottom: 2px; }
+  .bookline { display: flex; align-items: flex-end; gap: 8px; height: 34px; border-bottom: 1px solid #c9ccd2; }
+  .bookline em { font-style: normal; font-size: 13px; color: #888; width: 12px; padding-bottom: 4px; }
+  .notes { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .memo { border: 1.5px solid #d4d7dc; border-radius: 14px; padding: 12px 14px 8px; }
+  .memo span { display: block; border-bottom: 1px solid #c9ccd2; height: 32px; }
+  /* 공부가 적은 날: 크게 */
+  .roomy td { padding: 22px 4px; }
+  .roomy .time { font-size: 20px; width: 76px; }
+  .roomy .icon { font-size: 30px; width: 52px; }
+  .roomy .what b { font-size: 25px; }
+  .roomy .sub, .roomy .bring { font-size: 15px; }
+  .roomy .mini i { width: 17px; height: 17px; }
+  .roomy .box i { width: 44px; height: 44px; border-width: 3px; border-radius: 12px; }
+  /* 일정이 많은 날 */
+  .compact td { padding: 8px 4px; }
+  .compact .what b { font-size: 17px; }
+  .compact .icon { font-size: 19px; }
+  .compact .box i { width: 30px; height: 30px; }
+  .compact .bring { margin-top: 3px; }
+  .tight td { padding: 5px 4px; }
+  .tight .what b { font-size: 15px; }
+  .tight .time { font-size: 15px; }
+  .tight .icon { font-size: 16px; width: 32px; }
+  .tight .sub, .tight .bring { font-size: 11.5px; margin-top: 1px; }
+  .tight .box i { width: 26px; height: 26px; border-width: 2px; border-radius: 8px; }
+  .tight .foot { gap: 8px; padding-top: 10px; }
+  .tight .mood span { font-size: 20px; }
+  .tight .reading { margin-top: 12px; }
+  .tight .bookline { height: 26px; }
+  .tight .notes { margin-top: 10px; }
+  .tight .memo { padding: 8px 12px 6px; }
+  .tight .memo span { height: 24px; }
+  .tight .all { padding: 8px 14px; font-size: 16px; }
+  /* 아주 많은 날: 설명 줄과 메모 칸을 빼서 한 장에 맞춰요 */
+  .packed .sub, .packed .notes { display: none; }
 </style></head><body>${pages.join('') || page(kids[0], dateKeys[0])}</body></html>`;
 }
 
 /** 장 수 (미리 알려 드려요) */
 export function sheetCount(kids: SheetKid[], dateKeys: string[]): number {
   if (dateKeys.length === 1) return kids.length;
-  return dateKeys.reduce((n, d) => n + kids.filter((k) => entriesOn(k.items, d).length).length, 0);
+  return dateKeys.reduce((n, d) => n + kids.filter((k) => studyOn(k.items, d).length).length, 0);
 }
 
 /** 인쇄 창을 열어요. 휴대폰에서는 프린터 선택이나 'PDF로 저장'을 고를 수 있어요 */
