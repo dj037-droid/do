@@ -5,6 +5,7 @@ import { Button, Card, Chip, colors, Muted, Row, Screen, SectionTitle, Title, ty
 import { uid, useKids } from '../store';
 import { KIND_LABEL, toDateKey, WEEKDAY } from '../time';
 import type { Item, Kind, Shuttle } from '../types';
+import { REACTION_LABEL } from '../standards';
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const KINDS: Kind[] = ['kinder', 'academy', 'study', 'other'];
@@ -116,6 +117,38 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
         <Field label="챙길 것 (쉼표로 나눠 적기)" value={bringText} onChange={setBringText} placeholder="예: 도복, 띠, 물병" />
         <Muted>인쇄한 체크리스트에도 챙길 것 칸이 생겨요.</Muted>
       </Card>
+
+      {it.kind === 'academy' ? (
+        <>
+          <SectionTitle>학원비 · 아이 반응</SectionTitle>
+          <Card style={{ gap: 12 }}>
+            <Field
+              label="한 달 학원비 (원)"
+              value={it.fee ? String(it.fee) : ''}
+              onChange={(v) => set({ fee: Number(v.replace(/[^0-9]/g, '')) || undefined })}
+              placeholder="예: 150000"
+              keyboard="numbers-and-punctuation"
+            />
+            <Text style={type.caption}>요즘 아이 반응</Text>
+            <Row>
+              {(['like', 'ok', 'hard'] as const).map((r) => (
+                <Chip key={r} label={REACTION_LABEL[r]} selected={it.reaction === r} onPress={() => set({ reaction: it.reaction === r ? undefined : r })} />
+              ))}
+            </Row>
+            {!s.pickupTime && !s.dropTime ? (
+              <>
+                <Text style={type.caption}>오가는 시간 (편도, 셔틀이 없을 때)</Text>
+                <Row>
+                  {[0, 10, 20, 30, 45].map((m) => (
+                    <Chip key={m} label={m ? `${m}분` : '바로 옆'} selected={(it.travelMins ?? 0) === m} onPress={() => set({ travelMins: m || undefined })} />
+                  ))}
+                </Row>
+              </>
+            ) : null}
+            <Muted>학원 탭에서 학원비 비중, 일주일 바깥 시간, 아이가 힘들어하는 학원을 알려 드려요. 한 달에 한 번 반응을 바꿔 주세요.</Muted>
+          </Card>
+        </>
+      ) : null}
 
       <SectionTitle>셔틀</SectionTitle>
       <Card style={{ gap: 12 }}>

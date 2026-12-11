@@ -34,7 +34,15 @@ export interface Item {
   /** 몇 분 전에 알릴지 (0 = 정각) */
   remindMins: number;
   alarm: boolean;
+  /** 학원: 한 달 학원비 (원) */
+  fee?: number;
+  /** 학원: 요즘 아이 반응 */
+  reaction?: Reaction;
+  /** 셔틀이 없을 때 편도 이동 시간 (분) */
+  travelMins?: number;
 }
+
+export type Reaction = 'like' | 'ok' | 'hard';
 
 export interface Child {
   name: string;
@@ -43,6 +51,9 @@ export interface Child {
   avatar?: string;
   /** 부모님이 바라는 방향 (학원 추천 기준). 없으면 골고루 */
   goal?: import('./portfolio').EduGoal;
+  /** 잠드는 시간·일어나는 시간 'HH:MM' (수면 점검용) */
+  bedtime?: string;
+  wakeTime?: string;
 }
 
 /** 하루 타임라인의 한 줄 (수업, 셔틀 승차·하차가 각각 한 줄) */

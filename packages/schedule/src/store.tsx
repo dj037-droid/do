@@ -25,6 +25,7 @@ import {
 import { SAMPLE_CHILD, SAMPLE_ITEMS, SAMPLE_WISHES, sampleDone } from './sample';
 import type { Caregiver, Child, DutyMap, Item, Payday, PayRule } from './types';
 import type { DoneMap, Goals } from './rewards';
+import type { MonthCheck } from './standards';
 
 const STORAGE_KEY = 'woorizip.kids.v1';
 
@@ -73,6 +74,8 @@ export interface KidData {
   type?: string;
   /** 저금통 (경제 습관) */
   bank?: Bank;
+  /** 달마다 남겨 두는 학원 분석 기록 ('YYYY-MM' → 기록). 이 휴대폰에만 저장 */
+  checks?: Record<string, MonthCheck>;
 }
 
 /** 저장되는 전체 정보. 돌보는 사람·설정·엄마 아빠 성향은 아이들이 함께 씁니다 */
@@ -136,6 +139,11 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
   setBank: (fn: (b: Bank) => Bank) => void;
   /** 부모님이 바라는 방향 (샘플에서도 바꿔 볼 수 있어요) */
   setGoal: (goal: EduGoal) => void;
+  /** 이번 달 학원 분석 기록 */
+  checks: Record<string, MonthCheck>;
+  saveMonthCheck: (month: string, c: MonthCheck) => void;
+  /** 잠드는·일어나는 시간 (수면 점검) */
+  setSleep: (p: { bedtime?: string; wakeTime?: string }) => void;
   /** 가족 공유 */
   link?: FamilyLink;
   sync: SyncStatus;
@@ -479,6 +487,16 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
   const setBank = useCallback((fn: (b: Bank) => Bank) => updateKid((k) => ({ ...k, bank: fn({ ...EMPTY_BANK, ...k.bank }) })), [updateKid]);
   const setGoal = useCallback((goal: EduGoal) => updateKid((k) => ({ ...k, child: { ...k.child, goal } })), [updateKid]);
   const setChild = useCallback((child: Child) => updateKid((k) => ({ ...k, child }), true), [updateKid]);
+  const setSleep = useCallback((p: { bedtime?: string; wakeTime?: string }) => updateKid((k) => ({ ...k, child: { ...k.child, ...p } })), [updateKid]);
+  const saveMonthCheck = useCallback(
+    (month: string, c: MonthCheck) =>
+      setState((s) => {
+        const kid = s.kids.find((k) => k.id === s.activeId);
+        if (s.isSample || !kid || JSON.stringify(kid.checks?.[month]) === JSON.stringify(c)) return s;
+        return { ...s, kids: s.kids.map((k) => (k === kid ? { ...k, checks: { ...k.checks, [month]: c } } : k)) };
+      }),
+    [],
+  );
   const setWishes = useCallback((wishes: KidData['wishes']) => updateKid((k) => ({ ...k, wishes })), [updateKid]);
   const claimCoupon = useCallback(
     (c: Omit<Coupon, 'id' | 'earnedAt'>) =>
@@ -567,6 +585,9 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       bank: { ...EMPTY_BANK, ...active.bank },
       setBank,
       setGoal,
+      checks: active.checks ?? {},
+      saveMonthCheck,
+      setSleep,
       link: state.link,
       sync,
       familyReady: familyReady(),
@@ -609,7 +630,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       addKid,
       removeKid,
     }),
-    [state, active, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, logOut, removeAccount],
+    [state, active, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, logOut, removeAccount],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

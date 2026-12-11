@@ -87,6 +87,7 @@ export function checklistHtml(kids: SheetKid[], dateKeys: string[]): string {
 <style>
   @page { size: A4; margin: 14mm; }
   * { box-sizing: border-box; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { margin: 0; font-family: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; color: #1a1b1f; }
   /* 한 장 = 인쇄 가능한 높이. 넘치지 않게 잘라 두고 아래 칸은 바닥에 붙여요 */
   .page { height: 268mm; display: flex; flex-direction: column; overflow: hidden; page-break-after: always; break-after: page; }
@@ -164,8 +165,12 @@ export function sheetCount(kids: SheetKid[], dateKeys: string[]): number {
 }
 
 /** 휴대폰: PDF를 만들어 카톡 등으로 보내요. 웹(PC): 바로 인쇄 창을 열어요 */
-export async function printChecklist(kids: SheetKid[], dateKeys: string[]): Promise<boolean> {
-  const html = checklistHtml(kids, dateKeys);
+export function printChecklist(kids: SheetKid[], dateKeys: string[]): Promise<boolean> {
+  return outputHtml(checklistHtml(kids, dateKeys), '체크리스트 보내기');
+}
+
+/** A4 문서 내보내기: 웹은 인쇄 창, 휴대폰은 PDF를 만들어 공유 창(카톡 등) */
+export async function outputHtml(html: string, dialogTitle: string): Promise<boolean> {
   try {
     if (Platform.OS === 'web') {
       const frame = document.createElement('iframe');
@@ -189,7 +194,7 @@ export async function printChecklist(kids: SheetKid[], dateKeys: string[]): Prom
       await Print.printAsync({ uri });
       return true;
     }
-    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: '체크리스트 보내기' });
+    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle });
     return true;
   } catch {
     return false;

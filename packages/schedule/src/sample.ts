@@ -23,6 +23,7 @@ export const SAMPLE_ITEMS: Item[] = [
   },
   {
     id: 's-tkd',
+    fee: 150000, reaction: 'like',
     kind: 'academy',
     title: '태권도',
     days: [1, 3, 5],
@@ -36,6 +37,7 @@ export const SAMPLE_ITEMS: Item[] = [
   },
   {
     id: 's-art',
+    fee: 140000, reaction: 'ok',
     kind: 'academy',
     title: '미술',
     days: [2, 4],
@@ -49,6 +51,7 @@ export const SAMPLE_ITEMS: Item[] = [
   },
   {
     id: 's-piano',
+    fee: 130000, reaction: 'hard', travelMins: 10,
     kind: 'academy',
     title: '피아노',
     days: [2, 4],
@@ -61,6 +64,7 @@ export const SAMPLE_ITEMS: Item[] = [
   },
   {
     id: 's-swim',
+    fee: 100000, travelMins: 20,
     kind: 'academy',
     title: '수영',
     days: [6],

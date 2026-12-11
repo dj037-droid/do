@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Linking, Platform, Pressable, TextInput, View } from 'react-native';
 import { distanceLabel, useNearbyAcademies } from '../nearby';
 import { FEATURES } from '../features';
 import { pickSponsored } from '../ads';
@@ -13,6 +13,7 @@ import {
   GOAL_PATH,
   SCHOOL_DISTRICTS,
   analyzePortfolio,
+  domainOf,
   DOMAIN_INFO,
   LEVEL_LABEL,
   mapSearchUrls,
@@ -25,6 +26,21 @@ import {
   type Suggestion,
 } from '../portfolio';
 import { KidSwitcher } from './parts';
+import {
+  DEFAULT_BEDTIME,
+  DEFAULT_WAKE,
+  compareChecks,
+  extrasOf,
+  monthKey,
+  officialChecks,
+  previousCheck,
+  snapshotOf,
+  summaryLine,
+  won,
+  type OfficialCheck,
+} from '../standards';
+import { reportHtml } from '../report';
+import { outputHtml } from '../printsheet';
 import { useKids } from '../store';
 import { CHILD_TYPES, josa } from '../personality';
 import { WEEKDAY } from '../time';
@@ -215,13 +231,34 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
   );
 }
 
+/** 공식 기준 한 줄 카드: 상태 · 제목 · 설명 · 출처 */
+function OfficialCard({ c }: { c: OfficialCheck }) {
+  const tone = c.status === 'good' ? { bg: '#E7F6EF', fg: '#12805C', label: '좋아요' } : c.status === 'warn' ? { bg: colors.warnSoft, fg: colors.warn, label: '살펴봐요' } : { bg: colors.primarySoft, fg: colors.primaryInk, label: '참고' };
+  return (
+    <Card style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ backgroundColor: tone.bg, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 }}>
+          <Text style={{ color: tone.fg, fontSize: 12, fontWeight: '700' }}>{tone.label}</Text>
+        </View>
+        <Text style={[type.label, { flex: 1 }]}>{c.title}</Text>
+      </View>
+      <Text style={type.body}>{c.text}</Text>
+      {c.source ? (
+        <Text style={[type.caption, { fontSize: 12 }]}>
+          출처 · {c.source.org} 「{c.source.title}」
+        </Text>
+      ) : null}
+    </Card>
+  );
+}
+
 /** 학원 분석 화면 (양육자 전용 앱이라 따로 확인 없이 열려요) */
 export function PortfolioScreen({ asTab = false }: { asTab?: boolean } = {}) {
   return <PortfolioBody asTab={asTab} />;
 }
 
 function PortfolioBody({ asTab }: { asTab: boolean }) {
-  const { child, items, settings, setSettings, family, setGoal } = useKids();
+  const { child, items, settings, setSettings, family, setGoal, checks: monthChecks, saveMonthCheck, setSleep, isSample } = useKids();
   const goal = child.goal ?? 'balance';
   const [area, setArea] = useState(settings.area ?? '');
   const saveArea = () => area.trim() !== (settings.area ?? '') && setSettings({ ...settings, area: area.trim() || undefined });
@@ -229,6 +266,16 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
   const recs = useMemo(() => recommendAcademies(items, child.ageYears, goal), [items, child.ageYears, goal]);
   const path = GOAL_PATH[goal][p.band];
   const checks = p.suggestions.filter((s) => s.tone !== 'add');
+  const official = useMemo(() => officialChecks(p, items, child), [p, items, child]);
+  const ex = useMemo(() => extrasOf(items, domainOf), [items]);
+  const summary = summaryLine(p, child.name);
+  const month = monthKey();
+  const cur = useMemo(() => snapshotOf(p, ex), [p, ex]);
+  const prev = previousCheck(monthChecks, month);
+  useEffect(() => saveMonthCheck(month, cur), [month, cur, saveMonthCheck]);
+  const [reportErr, setReportErr] = useState(false);
+  const sendReport = async () =>
+    setReportErr(!(await outputHtml(reportHtml({ child, month, p, summary, official, ex, prev, cur }), '학원 리포트 보내기')));
   const maxDay = Math.max(60, ...p.days.map((d) => d.minutes));
   const verdict =
     p.score >= 85 ? '균형이 아주 좋아요' : p.score >= 70 ? '대체로 균형이 좋아요' : p.score >= 50 ? '조금만 다듬으면 좋아요' : '살펴볼 점이 있어요';
@@ -262,6 +309,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
             <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '800' }}>{verdict}</Text>
           </View>
         </View>
+        <Text style={{ color: colors.ink, fontSize: 15, lineHeight: 22, fontWeight: '600' }}>{summary}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[
             { k: '학원', v: `${p.academyCount}곳 · 주 ${p.academySessions}회` },
@@ -295,6 +343,78 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         </View>
         <Icon name="chevron-forward" size={18} color={colors.muted} />
       </Pressable>
+
+      <SectionTitle>공식 기준으로 점검</SectionTitle>
+      <Muted style={{ marginTop: -4, marginBottom: 12 }}>WHO 같은 공신력 있는 기관의 권고와 비교했어요. 기관마다 출처를 함께 적었어요.</Muted>
+      <View style={{ gap: 10 }}>
+        {official.map((c) => (
+          <OfficialCard key={c.id} c={c} />
+        ))}
+      </View>
+      <Card style={{ marginTop: 10, gap: 8 }}>
+        <Text style={type.label}>생활 리듬</Text>
+        <Text style={type.caption}>잠드는 시간</Text>
+        <Row>
+          {['20:00', '20:30', '21:00', '21:30', '22:00', '22:30'].map((t) => (
+            <Chip key={t} label={t} selected={(child.bedtime ?? DEFAULT_BEDTIME) === t} onPress={() => setSleep({ bedtime: t })} />
+          ))}
+        </Row>
+        <Text style={type.caption}>일어나는 시간</Text>
+        <Row>
+          {['06:30', '07:00', '07:30', '08:00', '08:30'].map((t) => (
+            <Chip key={t} label={t} selected={(child.wakeTime ?? DEFAULT_WAKE) === t} onPress={() => setSleep({ wakeTime: t })} />
+          ))}
+        </Row>
+      </Card>
+
+      <SectionTitle>학원비 · 이동 · 아이 반응</SectionTitle>
+      <Card style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {[
+            { k: '한 달 학원비', v: ex.fee ? won(ex.fee) : '입력 전' },
+            { k: '일주일 바깥 시간', v: hm(ex.outsideWeek) },
+            { k: '그중 오가는 시간', v: hm(ex.travelWeek) },
+          ].map((x) => (
+            <View key={x.k} style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 14, padding: 10, gap: 2 }}>
+              <Text style={type.caption}>{x.k}</Text>
+              <Text style={[type.label, type.num]}>{x.v}</Text>
+            </View>
+          ))}
+        </View>
+        {ex.feeByDomain.length ? (
+          <Muted>
+            학원비 비중: {ex.feeByDomain.map((f) => `${DOMAIN_INFO[f.domain].label} ${Math.round((f.fee / ex.fee) * 100)}%`).join(' · ')}
+          </Muted>
+        ) : null}
+        {ex.hard.length ? (
+          <Text style={[type.body, { color: colors.warn }]}>
+            힘들어하는 학원: {ex.hard.map((i) => `${i.title}(주 ${i.days.length}회)`).join(', ')}. 횟수를 줄이거나 쉬어 가는 것도 방법이에요.
+          </Text>
+        ) : null}
+        {ex.like.length ? <Muted>좋아하는 학원: {ex.like.map((i) => i.title).join(', ')}</Muted> : null}
+        <Muted>
+          {ex.feeMissing ? `학원 ${ex.feeMissing}곳의 학원비가 비어 있어요. ` : ''}각 학원 일정을 눌러 학원비·아이 반응·이동 시간을 넣으면 더 정확해져요.
+        </Muted>
+      </Card>
+
+      <SectionTitle>한 달 점검</SectionTitle>
+      <Card style={{ gap: 8 }}>
+        {prev ? (
+          <>
+            <Text style={type.label}>{Number(prev.month.split('-')[1])}월 기록과 비교</Text>
+            {compareChecks(prev.check, cur).map((c) => (
+              <Text key={c} style={type.body}>
+                · {c}
+              </Text>
+            ))}
+          </>
+        ) : (
+          <Muted>{isSample ? '우리 아이로 시작하면 달마다 분석 결과를 기록해 비교해 드려요.' : '이번 달 분석을 기록해 두었어요. 다음 달에 열면 이번 달과 비교해 드려요.'}</Muted>
+        )}
+        <Button label={Platform.OS === 'web' ? '이번 달 학원 리포트 인쇄' : '이번 달 학원 리포트 카톡으로 보내기'} icon="document-text-outline" onPress={sendReport} style={{ marginTop: 6 }} />
+        {reportErr ? <Text style={{ color: colors.warn }}>리포트를 열지 못했어요. 잠시 뒤 다시 눌러 주세요.</Text> : null}
+        <Muted>A4 한 장에 균형 점수, 공식 기준 점검, 학원비·반응, 지난달 비교를 담아요.</Muted>
+      </Card>
 
       <SectionTitle>우리 집 교육 목표</SectionTitle>
       <Muted style={{ marginTop: -4, marginBottom: 12 }}>집마다 바라는 방향이 달라요. 고르면 추천 학원과 영역별 기준이 목표에 맞게 바뀌어요.</Muted>
@@ -438,7 +558,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
       </Card>
 
       <Muted style={{ marginTop: 16 }}>
-        참고 기준은 일반적인 권장 활동을 바탕으로 한 대략적인 값이에요. 아이의 흥미와 컨디션, 가정 상황이 가장 중요해요. 아이가 힘들어하면 줄이는 것도 좋은 선택이에요.
+        영역별 참고 기준은 앱이 정한 대략적인 값이고, ‘공식 기준으로 점검’은 각 기관의 공개 권고를 쉽게 옮긴 거예요. 아이의 흥미와 컨디션, 가정 상황이 가장 중요해요. 아이가 힘들어하면 줄이는 것도 좋은 선택이에요.
       </Muted>
     </Screen>
   );
