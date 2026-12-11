@@ -1,6 +1,9 @@
 name = "woorizip-family-sync"
 main = "worker.js"
 compatibility_date = "2026-12-01"
+# 주소: https://woorizip-family-sync.woorizipofficial.workers.dev
+workers_dev = true
+preview_urls = false
 
 [[durable_objects.bindings]]
 name = "FAMILY"
