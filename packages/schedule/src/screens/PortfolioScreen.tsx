@@ -44,6 +44,85 @@ import { outputHtml } from '../printsheet';
 import { useKids } from '../store';
 import { CHILD_TYPES, josa } from '../personality';
 import { WEEKDAY } from '../time';
+import { shareText } from '../share';
+import { aiPrompt, ASK_TOPICS, feeFuture, feeLevel, feeShareText, THINGS_NOTE, wonBig, type AskTopic } from '../insight';
+
+/** 이대로 계속하면? 한 달 교육비가 이어질 때 모이는 금액 (재미용) */
+function FeeFutureCard({ monthly, ageYears }: { monthly: number; ageYears: number }) {
+  const [msg, setMsg] = useState('');
+  const lv = feeLevel(monthly);
+  const list = feeFuture(monthly, ageYears);
+  if (!lv) {
+    return (
+      <Card>
+        <Muted>유치원·학원·학습 일정을 눌러 한 달 비용을 넣으면, 이대로 계속할 때 얼마가 모이는지 재미로 보여 드려요.</Muted>
+      </Card>
+    );
+  }
+  const share = async () => {
+    const r = await shareText(feeShareText(monthly, ageYears));
+    setMsg(r === 'copied' ? '복사했어요. 카톡에 붙여 넣어 보내 주세요.' : r === 'failed' ? '보내지 못했어요. 다시 눌러 주세요.' : '');
+  };
+  return (
+    <Card style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text style={{ fontSize: 40 }} accessibilityElementsHidden importantForAccessibility="no">
+          {lv.emoji}
+        </Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={type.caption}>우리 집 교육비 레벨</Text>
+          <Text style={type.title}>{lv.label}</Text>
+          <Muted>{lv.desc}</Muted>
+        </View>
+      </View>
+      <Text style={type.caption}>한 달 {wonBig(monthly)}이 이대로 계속되면</Text>
+      <View style={{ gap: 8 }}>
+        {list.map((m) => (
+          <View key={m.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 14, padding: 12 }}>
+            <View style={{ width: 92 }}>
+              <Text style={type.caption}>{m.label}</Text>
+              <Text style={[type.label, type.num]}>{wonBig(m.total)}</Text>
+            </View>
+            <Text style={[type.body, { flex: 1 }]}>{m.like ? `≈ ${m.like}` : ''}</Text>
+          </View>
+        ))}
+      </View>
+      <Muted>지금 비용이 그대로 이어진다고 가정한 재미용 계산이에요. {THINGS_NOTE}</Muted>
+      <Button label="카톡으로 자랑하기" icon="chatbubble" onPress={share} />
+      {msg ? <Muted>{msg}</Muted> : null}
+    </Card>
+  );
+}
+
+/** AI에게 물어볼 질문 만들기: 기록을 정리해 복사·공유해요 (아이 이름은 빼요) */
+function AskAiCard({ make, ageYears }: { make: (t: AskTopic) => string; ageYears: number }) {
+  const topics = ASK_TOPICS.filter((t) => t.id !== 'school' || (ageYears >= 4 && ageYears <= 7));
+  const [topic, setTopic] = useState<AskTopic>('balance');
+  const [msg, setMsg] = useState('');
+  const text = make(topic);
+  const send = async () => {
+    const r = await shareText(text);
+    setMsg(r === 'copied' ? '질문을 복사했어요. AI 앱을 열고 붙여 넣어 주세요.' : r === 'failed' ? '보내지 못했어요. 다시 눌러 주세요.' : '');
+  };
+  return (
+    <Card style={{ gap: 12 }}>
+      <Text style={type.body}>궁금한 것을 고르면, 이 앱의 기록을 정리한 질문 글을 만들어 드려요. ChatGPT나 Claude 같은 AI 앱에 붙여 넣어 물어보세요.</Text>
+      <Row>
+        {topics.map((t) => (
+          <Chip key={t.id} label={t.label} selected={topic === t.id} onPress={() => setTopic(t.id)} />
+        ))}
+      </Row>
+      <View style={{ backgroundColor: colors.surface, borderRadius: 14, padding: 12 }}>
+        <Text style={[type.caption, { lineHeight: 18 }]} numberOfLines={9}>
+          {text}
+        </Text>
+      </View>
+      <Button label="질문 보내기 · 복사" icon="sparkles" onPress={send} />
+      {msg ? <Muted>{msg}</Muted> : null}
+      <Muted>아이 이름은 넣지 않아요. 보내는 곳은 부모님이 직접 골라요. AI 답변은 참고용이고 틀릴 수 있어요. 발달이나 건강이 걱정되면 소아과나 전문가와 상담해 주세요.</Muted>
+    </Card>
+  );
+}
 
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}시간${min % 60 ? ` ${min % 60}분` : ''}` : `${min}분`);
 const LEVEL_TONE: Record<Level, 'neutral' | 'green' | 'brand' | 'warn'> = { none: 'warn', low: 'brand', ok: 'green', much: 'neutral' };
@@ -426,6 +505,12 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
           {ex.feeMissing ? `학원 ${ex.feeMissing}곳의 학원비가 비어 있어요. ` : ''}유치원·학원·화상 수업 일정을 눌러 한 달 비용과 아이 반응을 넣으면 더 정확해져요.
         </Muted>
       </Card>
+
+      <SectionTitle>이대로 계속하면?</SectionTitle>
+      <FeeFutureCard monthly={ex.fee} ageYears={child.ageYears} />
+
+      <SectionTitle>AI에게 물어보기</SectionTitle>
+      <AskAiCard ageYears={child.ageYears} make={(topic) => aiPrompt({ child, p, official, ex, items, topic })} />
 
       <SectionTitle>한 달 점검</SectionTitle>
       <Card style={{ gap: 8 }}>
