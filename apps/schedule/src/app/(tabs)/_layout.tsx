@@ -1,5 +1,6 @@
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
+import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FEATURES, kidsColors as colors, KIDS_FONT, KidsIcon, useKids } from '@woorizip/schedule';
 
@@ -8,9 +9,12 @@ const icon =
   (on: IconName, off: IconName) =>
   ({ focused, color }: { focused: boolean; color: unknown }) => <KidsIcon name={focused ? on : off} size={22} color={String(color)} />;
 
-/** 아래에 붙은 평평한 탭 막대 */
+/** 화면 위에 떠 있는 둥근 흰 탭 막대 */
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // 넓은 화면에서도 막대가 너무 길어지지 않게 최대 480으로 가운데 둡니다.
+  const side = Math.max(16, (width - 480) / 2);
   const { ready, onboarded } = useKids();
   if (!ready) return null;
   if (!onboarded) return <Redirect href={'/welcome' as never} />;
@@ -19,19 +23,22 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.bg },
-        tabBarActiveTintColor: colors.ink,
+        tabBarActiveTintColor: colors.primaryInk,
         tabBarInactiveTintColor: colors.faint,
         tabBarStyle: {
-          height: 58 + insets.bottom,
-          paddingTop: 6,
-          paddingBottom: Math.max(insets.bottom, 8),
-          borderTopWidth: 1,
-          borderTopColor: colors.line,
-          backgroundColor: colors.card,
-          elevation: 0,
-          shadowOpacity: 0,
+          position: 'absolute',
+          left: side,
+          right: side,
+          bottom: Math.max(insets.bottom, 14),
+          height: 66,
+          paddingTop: 8,
+          paddingBottom: 8,
+          borderRadius: 33,
+          borderTopWidth: 0,
+          backgroundColor: 'rgba(255,255,255,0.96)',
+          elevation: 6,
+          boxShadow: '0 8px 28px rgba(110, 80, 30, 0.12)',
         },
-        tabBarItemStyle: { maxWidth: 120 },
         tabBarLabelStyle: { fontSize: 11, fontFamily: KIDS_FONT.semibold, flexShrink: 0 },
       }}
     >

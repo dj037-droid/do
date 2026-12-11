@@ -69,13 +69,13 @@ export function EntryRow({
             height: 28,
             borderRadius: 14,
             borderWidth: 1.5,
-            borderColor: checked ? colors.primary : '#C4C8CE',
+            borderColor: checked ? colors.primary : '#CFC7BA',
             backgroundColor: checked ? colors.primary : 'transparent',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          {checked ? <Icon name="checkmark" size={17} color="#fff" /> : null}
+          {checked ? <Icon name="checkmark" size={17} color={colors.ink} /> : null}
         </Pressable>
       ) : (
         <View style={{ width: 28 }} />
@@ -256,8 +256,8 @@ function MicButton({ listening, onPress }: { listening: boolean; onPress: () => 
         accessibilityLabel={listening ? '듣기 멈추기' : '눌러서 말하기'}
         style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }] })}
       >
-        <View style={{ width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: listening ? colors.primary : colors.ink }}>
-          <Icon name={listening ? 'stop' : 'mic'} size={28} color="#fff" />
+        <View style={{ width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, boxShadow: '0 6px 18px rgba(245, 165, 36, 0.35)' }}>
+          <Icon name={listening ? 'stop' : 'mic'} size={28} color={colors.ink} />
         </View>
       </Pressable>
     </View>
@@ -324,13 +324,13 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
           style={({ pressed }) => ({
             width: 50,
             height: 50,
-            borderRadius: 12,
-            backgroundColor: pressed ? '#33363B' : colors.ink,
+            borderRadius: 25,
+            backgroundColor: pressed ? '#E89A1C' : colors.primary,
             alignItems: 'center',
             justifyContent: 'center',
           })}
         >
-          <Icon name="arrow-forward" size={20} color="#fff" />
+          <Icon name="arrow-forward" size={20} color={colors.ink} />
         </Pressable>
       </View>
 
@@ -343,7 +343,7 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
               onPress={() => understand(e)}
               accessibilityRole="button"
               style={({ pressed }) => [
-                { paddingVertical: 11, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.card },
+                { paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.card },
                 pressed && { backgroundColor: colors.surface },
               ]}
             >
@@ -354,8 +354,8 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
       ) : null}
 
       {d ? (
-        <View style={{ marginTop: 14, gap: 10, backgroundColor: colors.card, borderRadius: 18, padding: 18, borderWidth: 1.5, borderColor: colors.primary }}>
-          <Text style={[type.caption, { color: colors.primary, fontWeight: '600' }]}>이렇게 이해했어요 · {KIND_LABEL[d.kind]}</Text>
+        <View style={{ marginTop: 14, gap: 10, backgroundColor: colors.card, borderRadius: 22, padding: 18, borderWidth: 1.5, borderColor: colors.primary }}>
+          <Text style={[type.caption, { color: colors.primaryInk, fontWeight: '600' }]}>이렇게 이해했어요 · {KIND_LABEL[d.kind]}</Text>
           <TextInput
             value={title}
             onChangeText={setTitle}
@@ -423,13 +423,14 @@ export function KidSwitcher({ style, showAdd = false }: { style?: object; showAd
                 minHeight: 36,
                 paddingHorizontal: 14,
                 borderRadius: 999,
-                backgroundColor: on ? colors.ink : colors.card,
+                backgroundColor: on ? colors.card : 'transparent',
+                ...(on ? { boxShadow: '0 4px 14px rgba(110, 80, 30, 0.10)' } : null),
               },
               pressed && { opacity: 0.8 },
             ]}
           >
             <Text style={{ fontSize: 15 }}>{k.child.avatar ?? '🧒'}</Text>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: on ? '#fff' : colors.text }}>{k.child.name}</Text>
+            <Text style={{ fontSize: 14, fontWeight: on ? '700' : '500', color: on ? colors.text : colors.muted }}>{k.child.name}</Text>
           </Pressable>
         );
       })}

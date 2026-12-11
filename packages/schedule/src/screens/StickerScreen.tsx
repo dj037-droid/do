@@ -314,7 +314,7 @@ export function StickerScreen() {
                 >
                   <Text style={{ fontSize: 20 }}>{star ? '⭐' : ''}</Text>
                 </View>
-                <Text style={[type.caption, k === today && { color: colors.primary, fontWeight: '800' }]}>{WEEKDAY[fromDateKey(k).getDay()]}</Text>
+                <Text style={[type.caption, k === today && { color: colors.primaryInk, fontWeight: '800' }]}>{WEEKDAY[fromDateKey(k).getDay()]}</Text>
               </View>
             );
           })}

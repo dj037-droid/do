@@ -116,11 +116,11 @@ export function FamilyTypeScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <Text style={{ fontSize: 60, lineHeight: 70 }}>{kid.emoji}</Text>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: DISPLAY, fontSize: 30, lineHeight: 36, color: '#fff' }}>{family.child}</Text>
-              <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>{kid.name}</Text>
+              <Text style={{ fontFamily: DISPLAY, fontSize: 30, lineHeight: 36, color: colors.ink }}>{family.child}</Text>
+              <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '800' }}>{kid.name}</Text>
             </View>
           </View>
-          <Text style={[type.body, { color: '#fff' }]}>{kid.desc}</Text>
+          <Text style={[type.body, { color: colors.ink }]}>{kid.desc}</Text>
           <Row>
             {kid.strengths.map((s) => (
               <Pill key={s} tone="light">
@@ -128,13 +128,13 @@ export function FamilyTypeScreen() {
               </Pill>
             ))}
           </Row>
-          <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>잘 맞는 활동: {kid.activities.join(' · ')}</Text>
-          <Text style={{ color: '#fff', fontSize: 14 }}>💡 {kid.tip}</Text>
+          <Text style={{ color: colors.ink, fontSize: 14, fontWeight: '700' }}>잘 맞는 활동: {kid.activities.join(' · ')}</Text>
+          <Text style={{ color: colors.ink, fontSize: 14 }}>💡 {kid.tip}</Text>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
             <Button label="다시 해 보기" variant="ghost" onPress={() => setQuiz([])} style={{ flex: 1 }} />
             <Button label="카톡으로 보내기" variant="light" onPress={share} style={{ flex: 1 }} />
           </View>
-          {toast ? <Text style={{ color: '#fff', fontSize: 13 }}>{toast}</Text> : null}
+          {toast ? <Text style={{ color: colors.ink, fontSize: 13 }}>{toast}</Text> : null}
         </Glow>
       ) : (
         <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 24 }}>
@@ -159,7 +159,7 @@ export function FamilyTypeScreen() {
           return (
             <Card key={p.key} style={{ gap: 10, marginBottom: 0 }}>
               <Text style={type.label}>
-                {p.emoji} {p.label} {knownAxes(code) ? <Text style={{ color: colors.primary }}>{code.replace(/-/g, '?')}</Text> : null}
+                {p.emoji} {p.label} {knownAxes(code) ? <Text style={{ color: colors.primaryInk }}>{code.replace(/-/g, '?')}</Text> : null}
               </Text>
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 {AXES.map((pair, axis) => (
@@ -175,8 +175,8 @@ export function FamilyTypeScreen() {
                           accessibilityLabel={`${p.label} ${letter} ${AXIS_WORDS[axis][k]}`}
                           style={{ minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.primary : colors.surface }}
                         >
-                          <Text style={{ fontSize: 16, fontWeight: '800', color: on ? '#fff' : colors.text }}>{letter}</Text>
-                          <Text style={{ fontSize: 11, color: on ? '#fff' : colors.muted }}>{AXIS_WORDS[axis][k]}</Text>
+                          <Text style={{ fontSize: 16, fontWeight: '800', color: on ? colors.ink : colors.text }}>{letter}</Text>
+                          <Text style={{ fontSize: 11, color: on ? colors.ink : colors.muted }}>{AXIS_WORDS[axis][k]}</Text>
                         </Pressable>
                       );
                     })}
@@ -208,7 +208,7 @@ export function FamilyTypeScreen() {
                     </Text>
                     <Text style={type.title}>{m.title}</Text>
                   </View>
-                  <Text style={{ fontFamily: DISPLAY, fontSize: 30, color: colors.primary }}>{m.score}</Text>
+                  <Text style={{ fontFamily: DISPLAY, fontSize: 30, color: colors.primaryInk }}>{m.score}</Text>
                 </View>
                 {m.lines.map((l) => (
                   <View key={l.axis} style={{ flexDirection: 'row', gap: 8 }}>
@@ -236,7 +236,7 @@ export function FamilyTypeScreen() {
         </Text>
         {family.child ? (
           <View style={{ gap: 4 }}>
-            <Text style={[type.caption, { fontWeight: '800', color: colors.primary }]}>
+            <Text style={[type.caption, { fontWeight: '800', color: colors.primaryInk }]}>
               {kid?.emoji} {family.child} {child.name}에게는
             </Text>
             <Text style={type.body}>{situationTip(sit, family.child)}</Text>

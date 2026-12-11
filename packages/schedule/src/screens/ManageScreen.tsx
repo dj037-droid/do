@@ -129,7 +129,7 @@ function CaregiverRow({
           name="share-social-outline"
           label={`${honor(c.name)}께 이번 주 맡은 일 보내기`}
           onPress={onShare}
-          color={colors.primary}
+          color={colors.primaryInk}
         />
         <IconButton name="close" label={`${c.name} 빼기`} onPress={onRemove} />
       </View>

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { dayText } from '../share';
-import { Avatar, Button, Card, colors, DISPLAY, Divider, Glow, Icon, Muted, Pill, PressableScale, Screen, SectionTitle, Snackbar, type, Text } from '../ui';
+import { Avatar, Button, Card, colors, FONT, Divider, Glow, Icon, Muted, Pill, PressableScale, Screen, SectionTitle, Snackbar, type, Text } from '../ui';
 import { useKids } from '../store';
 import { dateLabel, entriesOn, leftLabel, nextShuttle, toDateKey, WEEKDAY } from '../time';
 import { dayComplete, itemsToCheck } from '../rewards';
@@ -64,7 +64,7 @@ export function TodayScreen() {
         </View>
         <Avatar emoji={child.avatar ?? '🐰'} size={48} />
       </View>
-      <Text style={[type.body, { color: complete ? colors.primary : colors.muted, marginTop: 2 }]}>{status}</Text>
+      <Text style={[type.body, { color: complete ? colors.primaryInk : colors.muted, marginTop: 2 }]}>{status}</Text>
 
       {isSample ? (
         <Pressable
@@ -83,20 +83,20 @@ export function TodayScreen() {
 
       {/* 다음 셔틀: 가장 놓치기 쉬운 것 */}
       {next ? (
-        <Glow style={{ marginTop: 16, gap: 4 }}>
+        <Glow style={{ marginTop: 18, gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Icon name="bus-outline" size={16} color="rgba(255,255,255,0.75)" />
-            <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13, fontWeight: '600' }}>
+            <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600' }}>
               다음 셔틀 · {next.dateKey === today ? leftLabel(next.minutesLeft) : dateLabel(next.dateKey)}
             </Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-            <Text style={[{ fontFamily: DISPLAY, fontSize: 40, lineHeight: 48, letterSpacing: -1, color: '#fff' }, type.num]}>{next.entry.time}</Text>
-            <Text style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', color: '#fff', flexShrink: 1 }}>
+            <Text style={[{ fontFamily: FONT.bold, fontSize: 40, lineHeight: 48, letterSpacing: -1, color: colors.ink }, type.num]}>{next.entry.time}</Text>
+            <Text style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.ink, flexShrink: 1 }}>
               {next.entry.item.title} {next.entry.role === 'pickup' ? '타러 가기' : '내리는 곳 마중'}
             </Text>
           </View>
-          <Text style={{ fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.75)' }}>
+          <Text style={{ fontSize: 14, lineHeight: 20, color: colors.muted }}>
             {(next.entry.role === 'pickup' ? next.entry.item.shuttle?.pickupPlace : next.entry.item.shuttle?.dropPlace) ?? '장소 미정'}
             {next.entry.item.shuttle?.bus ? ` · ${next.entry.item.shuttle.bus}` : ''}
             {next.entry.item.shuttle?.phone ? ` · ${next.entry.item.shuttle.phone}` : ''}

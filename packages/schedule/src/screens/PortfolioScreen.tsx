@@ -128,7 +128,7 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
       </View>
       {plan.slots.length ? (
         <Text style={[type.body, { fontWeight: '700' }]}>
-          넣으면 균형 점수 {plan.scoreBefore} → <Text style={{ color: colors.primary, fontWeight: '900' }}>{plan.scoreAfter}</Text>
+          넣으면 균형 점수 {plan.scoreBefore} → <Text style={{ color: colors.primaryInk, fontWeight: '900' }}>{plan.scoreAfter}</Text>
           {gain > 0 ? ` (+${gain})` : ''}
         </Text>
       ) : (
@@ -174,7 +174,7 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
                 </View>
                 <Muted numberOfLines={1}>{pl.address}</Muted>
                 {pl.phone ? (
-                  <Text onPress={() => Linking.openURL(`tel:${pl.phone!.replace(/[^0-9+]/g, '')}`)} style={[type.caption, { color: colors.primary, fontWeight: '800' }]}>
+                  <Text onPress={() => Linking.openURL(`tel:${pl.phone!.replace(/[^0-9+]/g, '')}`)} style={[type.caption, { color: colors.primaryInk, fontWeight: '800' }]}>
                     📞 {pl.phone}
                   </Text>
                 ) : null}
@@ -237,10 +237,10 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
       {/* 요약 */}
       <Glow style={{ marginTop: 18, gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-          <Text style={[type.numeral, { color: '#fff', fontSize: 52, lineHeight: 58 }]}>{p.score}</Text>
+          <Text style={[type.numeral, { color: colors.ink, fontSize: 52, lineHeight: 58 }]}>{p.score}</Text>
           <View style={{ paddingBottom: 8 }}>
-            <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700', opacity: 0.85 }}>균형 점수</Text>
-            <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>{verdict}</Text>
+            <Text style={{ color: colors.ink, fontSize: 13, fontWeight: '700', opacity: 0.85 }}>균형 점수</Text>
+            <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '800' }}>{verdict}</Text>
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -249,9 +249,9 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
             { k: '주간 학원', v: hm(p.academyMinutes) },
             { k: '주간 집 학습', v: hm(p.studyMinutes) },
           ].map((x) => (
-            <View key={x.k} style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 14, padding: 10, gap: 2 }}>
-              <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700', opacity: 0.85 }}>{x.k}</Text>
-              <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>{x.v}</Text>
+            <View key={x.k} style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.65)', borderRadius: 14, padding: 10, gap: 2 }}>
+              <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '700', opacity: 0.85 }}>{x.k}</Text>
+              <Text style={{ color: colors.ink, fontSize: 14, fontWeight: '800' }}>{x.v}</Text>
             </View>
           ))}
         </View>
@@ -292,7 +292,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
           <Muted>만 1~2세는 목표와 관계없이 어린이집 생활, 바깥 놀이, 그림책이 가장 좋아요. 목표에 맞춘 추천은 만 3세부터 달라져요.</Muted>
         ) : path ? (
           <>
-            <Text style={[type.caption, { fontWeight: '800', color: colors.primary }]}>{AGE_BAND_LABEL[p.band]} · 흔히 알려진 준비 흐름</Text>
+            <Text style={[type.caption, { fontWeight: '800', color: colors.primaryInk }]}>{AGE_BAND_LABEL[p.band]} · 흔히 알려진 준비 흐름</Text>
             <Text style={type.body}>{path}</Text>
           </>
         ) : null}

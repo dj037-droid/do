@@ -47,9 +47,9 @@ export function AlarmOverlay() {
       style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(17,17,17,0.45)', justifyContent: 'flex-end', padding: 16 } as never}
     >
       <Wash style={{ borderRadius: 12, padding: 22, gap: 10, maxWidth: 600, width: '100%', alignSelf: 'center' }}>
-        <Text style={[type.caption, { color: "#fff" }]}>알람</Text>
-        <Text style={{ fontFamily: DISPLAY, fontSize: 32, lineHeight: 38, color: "#fff" }}>{alarm.title}</Text>
-        <Text style={[type.body, { color: "#fff" }]}>{alarm.body}</Text>
+        <Text style={[type.caption, { color: colors.ink }]}>알람</Text>
+        <Text style={{ fontFamily: DISPLAY, fontSize: 32, lineHeight: 38, color: colors.ink }}>{alarm.title}</Text>
+        <Text style={[type.body, { color: colors.ink }]}>{alarm.body}</Text>
         <Button label="확인" icon="checkmark" variant="light" onPress={() => setAlarm(null)} style={{ marginTop: 8 }} />
       </Wash>
     </View>

@@ -96,8 +96,8 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
       {step === 0 ? (
         <>
           <View style={{ marginTop: 28 }}>
-            <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="time-outline" size={26} color="#fff" />
+            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="time-outline" size={26} color={colors.ink} />
             </View>
             <Text style={[type.display, { fontSize: 30, lineHeight: 40, marginTop: 20 }]} accessibilityRole="header">
               우리아이 하루
