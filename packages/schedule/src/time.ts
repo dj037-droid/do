@@ -6,8 +6,6 @@ export const AGES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 export const ageLabel = (y: number) => `만 ${y}세`;
 
 export const KIND_LABEL: Record<Kind, string> = { kinder: '어린이집·유치원', academy: '학원', study: '학습', other: '일정' };
-/** 일정에 붙일 분류 이름: 직접 만든 분류(예: 여행)가 있으면 그 이름 */
-export const kindLabel = (i: Pick<Item, 'kind' | 'tag'>) => (i.kind === 'other' && i.tag ? i.tag : KIND_LABEL[i.kind]);
 
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const toMin = (hhmm: string) => {

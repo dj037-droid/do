@@ -177,8 +177,6 @@ export interface Extras {
   fee: number;
   /** 종류별 교육비 (유치원 원비, 학원비, 학습·화상 수업 …) */
   feeByKind: { label: string; fee: number }[];
-  /** 교육비에 넣지 않는 기타 비용 (예: 여행), 분류 이름별 */
-  otherFees: { label: string; fee: number }[];
   feeByDomain: { domain: Domain; fee: number }[];
   feeMissing: number;
   travelWeek: number;
@@ -190,8 +188,6 @@ export interface Extras {
 export function extrasOf(items: Item[], domainOf: (i: Item) => Domain | null): Extras {
   const acad = items.filter((i) => i.kind === 'academy' && i.days.length);
   const paid = items.filter((i) => i.fee && i.kind !== 'other');
-  const others = new Map<string, number>();
-  for (const i of items) if (i.fee && i.kind === 'other') others.set(i.tag || '기타', (others.get(i.tag || '기타') ?? 0) + i.fee);
   const byDom = new Map<Domain, number>();
   const byKind = new Map<Item['kind'], number>();
   for (const i of paid) {
@@ -203,7 +199,6 @@ export function extrasOf(items: Item[], domainOf: (i: Item) => Domain | null): E
   const travelWeek = acad.reduce((a, i) => a + travelOf(i) * i.days.length, 0);
   return {
     fee: paid.reduce((a, i) => a + (i.fee ?? 0), 0),
-    otherFees: [...others.entries()].map(([label, fee]) => ({ label, fee })).sort((a, b) => b.fee - a.fee),
     feeByKind: (['kinder', 'academy', 'study'] as const)
       .filter((k) => byKind.get(k))
       .map((k) => ({ label: FEE_LABEL[k], fee: byKind.get(k) ?? 0 })),
@@ -217,7 +212,7 @@ export function extrasOf(items: Item[], domainOf: (i: Item) => Domain | null): E
 }
 
 /** 일정 종류별 비용 이름 */
-export const FEE_LABEL: Record<Item['kind'], string> = { kinder: '유치원 원비', academy: '학원비', study: '학습·화상 수업', other: '기타' };
+export const FEE_LABEL: Record<'kinder' | 'academy' | 'study', string> = { kinder: '유치원 원비', academy: '학원비', study: '학습·화상 수업' };
 
 export const won = (n: number) => (n >= 10000 ? `${Math.round(n / 1000) / 10}만 원` : `${n.toLocaleString()}원`);
 

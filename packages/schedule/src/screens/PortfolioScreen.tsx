@@ -411,9 +411,6 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
           ))}
         </View>
         {ex.feeByKind.length ? <Muted>{ex.feeByKind.map((f) => `${f.label} ${won(f.fee)}`).join(' · ')}</Muted> : null}
-        {ex.otherFees.length ? (
-          <Muted>그 밖의 비용 (교육비에는 넣지 않아요): {ex.otherFees.map((f) => `${f.label} ${won(f.fee)}`).join(' · ')}</Muted>
-        ) : null}
         {ex.feeByDomain.length ? (
           <Muted>
             분야별 비중: {ex.feeByDomain.map((f) => `${DOMAIN_INFO[f.domain].label} ${Math.round((f.fee / ex.fee) * 100)}%`).join(' · ')}
