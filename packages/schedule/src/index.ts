@@ -23,4 +23,4 @@ export { PiggyScreen } from './screens/PiggyScreen';
 export * from './coins';
 export * from './portfolio';
 export { AlarmOverlay } from './screens/AlarmOverlay';
-export { colors as kidsColors, DISPLAY as KIDS_DISPLAY, Icon as KidsIcon } from './ui';
+export { colors as kidsColors, DISPLAY as KIDS_DISPLAY, FONT as KIDS_FONT, Icon as KidsIcon } from './ui';

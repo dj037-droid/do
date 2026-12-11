@@ -2,8 +2,8 @@ import { AGES, ageLabel } from '../time';
 import { JoinForm } from './FamilyShare';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Platform, Pressable, Text, TextInput, View } from 'react-native';
-import { Avatar, Button, Card, Chip, colors, DISPLAY, Glow, IconButton, inputStyle, Muted, Row, Screen, type } from '../ui';
+import { Platform, Pressable, TextInput, View } from 'react-native';
+import { Avatar, Button, Card, Chip, colors, Icon, IconButton, inputStyle, Muted, Row, Screen, type, Text, type IconName } from '../ui';
 import { useKids } from '../store';
 import { notificationPermission } from '../notify';
 import type { Caregiver } from '../types';
@@ -20,12 +20,11 @@ const PEOPLE: Caregiver[] = [
   { id: 'c-helper', name: '도우미님', emoji: '👩‍🦱' },
 ];
 
-const POINTS = [
-  { emoji: '🚌', head: '학원·셔틀 루틴을 한 화면에', body: '따로 체크리스트가 필요 없어요' },
-  { emoji: '🦸', head: '엄마 없는 날에도 혼자서 척척', body: '지금 할 일과 챙길 것을 크게 보여 줘요' },
-  { emoji: '💬', head: '픽업은 가족·이모님과 함께', body: '누가 마중 갈지 카톡으로 보내요' },
-  { emoji: '📊', head: '우리 아이 학원 분석·평가', body: '나이에 맞게 부족한 영역을 찾아 줘요' },
-  { emoji: '📍', head: '동네 맞춤 학원 추천', body: '부족한 학원을 우리 동네에서 바로 찾아요' },
+const POINTS: { icon: IconName; head: string; body: string }[] = [
+  { icon: 'calendar-outline', head: '학원·셔틀 일정을 한 화면에', body: '요일마다 다른 일정도 한눈에 봐요' },
+  { icon: 'print-outline', head: '아이에게는 종이 체크리스트로', body: '일주일 치를 미리 뽑아 주면 연필로 체크해요' },
+  { icon: 'people-outline', head: '등하원은 가족과 함께', body: '초대 코드로 엄마·아빠·할머니가 같이 봐요' },
+  { icon: 'school-outline', head: '교육 목표에 맞춘 학원 분석', body: '나이와 목표에 맞게 부족한 영역을 짚어 줘요' },
 ];
 
 /** 받침이 있으면 a, 없으면 b */
@@ -96,20 +95,22 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
 
       {step === 0 ? (
         <>
-          <Glow style={{ marginTop: 16, paddingVertical: 28, alignItems: 'center', borderRadius: 28 }}>
-            <Text style={{ fontSize: 56, lineHeight: 68 }}>⏰</Text>
-            <Text style={{ fontFamily: DISPLAY, fontSize: 36, lineHeight: 44, color: '#fff', marginTop: 6 }} accessibilityRole="header">
+          <View style={{ marginTop: 28 }}>
+            <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="time-outline" size={26} color="#fff" />
+            </View>
+            <Text style={[type.display, { fontSize: 30, lineHeight: 40, marginTop: 20 }]} accessibilityRole="header">
               우리아이 하루
             </Text>
-            <Text style={[type.body, { color: '#fff', textAlign: 'center', marginTop: 6, opacity: 0.95 }]}>
-              바쁜 엄마 아빠를 위한{'\n'}아이 하루 루틴 도우미
+            <Text style={[type.body, { color: colors.muted, marginTop: 6, fontSize: 16, lineHeight: 24 }]}>
+              아이 일정과 등하원을 챙기는{'\n'}양육자를 위한 일정표
             </Text>
-          </Glow>
-          <View style={{ marginTop: 22, gap: 14 }}>
+          </View>
+          <View style={{ marginTop: 28, gap: 18 }}>
             {POINTS.map((p) => (
               <View key={p.head} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontSize: 26 }}>{p.emoji}</Text>
+                <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name={p.icon} size={20} color={colors.text} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={type.label}>{p.head}</Text>
@@ -145,7 +146,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
             value={name}
             onChangeText={setName}
             placeholder="예: 하린"
-            placeholderTextColor={colors.faint}
+            placeholderTextColor={colors.placeholder}
             accessibilityLabel="아이 이름"
             autoFocus={Platform.OS !== 'web'}
             maxLength={12}

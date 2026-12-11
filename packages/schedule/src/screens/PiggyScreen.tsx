@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { balanceOf, interestOf, type Bank } from '../coins';
 import { weekDays, weekKey } from '../rewards';
 import { useKids } from '../store';
 import { dateLabel, toDateKey } from '../time';
-import { Button, Card, Chip, colors, DISPLAY, Glow, inputStyle, Muted, Row, Screen, SectionTitle, Title, type } from '../ui';
+import { Button, Card, Chip, colors, DISPLAY, Glow, inputStyle, Muted, Row, Screen, SectionTitle, Title, type, Text } from '../ui';
 import { KidSwitcher } from './parts';
 
 const PRICES = [10, 20, 30, 50, 100];

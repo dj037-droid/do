@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, TextInput, View } from 'react-native';
 import { distanceLabel, useNearbyAcademies } from '../nearby';
-import { Badge, Button, Card, Chip, colors, Glow, Icon, IconButton, Muted, Row, Screen, SectionTitle, type } from '../ui';
+import { Badge, Button, Card, Chip, colors, Glow, Icon, IconButton, Muted, Row, Screen, SectionTitle, type, Text } from '../ui';
 import {
   ACADEMY_CHECKLIST,
   AGE_BAND_LABEL,
@@ -39,13 +39,13 @@ function DomainRow({ s }: { s: DomainStat }) {
   return (
     <View style={{ gap: 6, paddingVertical: 10 }} accessible accessibilityLabel={`${info.label} 일주일 ${s.minutes}분, 참고 기준 ${s.target}분, ${LEVEL_LABEL[s.level]}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ fontSize: 18 }}>{info.emoji}</Text>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: info.color }} />
         <Text style={[type.label, { flex: 1 }]}>{info.label}</Text>
         <Text style={[type.caption, { fontWeight: '700' }]}>주 {hm(s.minutes)}</Text>
         <Badge label={s.target === 0 && s.minutes === 0 ? '선택' : LEVEL_LABEL[s.level]} tone={s.target === 0 && s.minutes === 0 ? 'neutral' : LEVEL_TONE[s.level]} />
       </View>
-      <View style={{ height: 10, borderRadius: 5, backgroundColor: colors.surface, overflow: 'hidden' }}>
-        <View style={{ width: `${pct * 100}%`, height: '100%', borderRadius: 5, backgroundColor: info.color }} />
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.surface, overflow: 'hidden' }}>
+        <View style={{ width: `${pct * 100}%`, height: '100%', borderRadius: 4, backgroundColor: info.color }} />
         {s.target ? <View style={{ position: 'absolute', left: '50%', top: -2, bottom: -2, width: 2, backgroundColor: colors.ink, opacity: 0.55 }} /> : null}
       </View>
       {s.items.length ? <Muted>{s.items.join(' · ')}</Muted> : null}
@@ -54,7 +54,7 @@ function DomainRow({ s }: { s: DomainStat }) {
 }
 
 function SuggestionCard({ s }: { s: Suggestion }) {
-  const accent = s.tone === 'rest' ? colors.warn : '#2BB673';
+  const accent = s.tone === 'rest' ? colors.warn : colors.primary;
   const tag = s.tone === 'rest' ? '쉬어 가기' : '유지';
   return (
     <Card style={{ gap: 8, borderLeftWidth: 4, borderLeftColor: accent }}>
@@ -93,11 +93,11 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
   const urls = mapSearchUrls(area ?? '', query);
   const nearby = useNearbyAcademies(area, cls);
   return (
-    <Card style={{ gap: 10, borderWidth: r.rank === 1 ? 2 : 1, borderColor: r.rank === 1 ? colors.primary : colors.line }}>
+    <Card style={{ gap: 10, borderWidth: r.rank === 1 ? 1.5 : 0, borderColor: colors.primary }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Badge label={`추천 ${r.rank}`} tone={r.rank === 1 ? 'brand' : 'neutral'} />
         <Text style={[type.caption, { fontWeight: '800', color: info.color }]}>
-          {info.emoji} {info.label} 보완
+          {info.label} 보완
         </Text>
       </View>
       <Text style={[type.title, { fontSize: 24, lineHeight: 30 }]}>{cls}</Text>
@@ -150,7 +150,7 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
       <Muted>학원 대신 집에서: {plan.atHome}</Muted>
       <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, gap: 8 }}>
         <Text style={type.label}>
-          📍 {area ? `${area} ` : '우리 동네 '}{query}
+          {area ? `${area} ` : '우리 동네 '}{query}
         </Text>
         {!area ? (
           <Muted>위에 동네를 넣으면 이 영역을 채울 동네 학원을 바로 찾아 드려요.</Muted>
@@ -263,11 +263,13 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         accessibilityRole="link"
         accessibilityLabel="재미로 보는 우리 가족 성향 보기"
         style={({ pressed }) => [
-          { marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+          { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, backgroundColor: colors.card },
           pressed && { opacity: 0.85 },
         ]}
       >
-        <Text style={{ fontSize: 32 }}>{family.child ? CHILD_TYPES[family.child]?.emoji ?? '🧩' : '🧩'}</Text>
+        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="people-outline" size={20} color={colors.text} />
+        </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={type.label}>{family.child ? `${josa(child.name, '은', '는')} ${family.child} ${CHILD_TYPES[family.child]?.name ?? ''}` : '재미로 보는 우리 가족 성향'}</Text>
           <Text style={type.caption}>{family.child ? '엄마·아빠와의 궁합과 상황별 육아법 보기' : '아이 성향 · 엄마 아빠와의 궁합 · 상황별 육아법'}</Text>
@@ -279,12 +281,12 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
       <Muted style={{ marginTop: -4, marginBottom: 12 }}>집마다 바라는 방향이 달라요. 고르면 추천 학원과 영역별 기준이 목표에 맞게 바뀌어요.</Muted>
       <Row>
         {EDU_GOALS.map((g) => (
-          <Chip key={g.id} label={`${g.emoji} ${g.label}`} selected={goal === g.id} onPress={() => setGoal(g.id)} />
+          <Chip key={g.id} label={g.label} selected={goal === g.id} onPress={() => setGoal(g.id)} />
         ))}
       </Row>
       <Card style={{ marginTop: 12, gap: 8 }}>
         <Text style={type.label}>
-          {EDU_GOALS.find((g) => g.id === goal)!.emoji} {EDU_GOALS.find((g) => g.id === goal)!.label} · {EDU_GOALS.find((g) => g.id === goal)!.desc}
+          {EDU_GOALS.find((g) => g.id === goal)!.label} · {EDU_GOALS.find((g) => g.id === goal)!.desc}
         </Text>
         {p.band === 'toddler' ? (
           <Muted>만 1~2세는 목표와 관계없이 어린이집 생활, 바깥 놀이, 그림책이 가장 좋아요. 목표에 맞춘 추천은 만 3세부터 달라져요.</Muted>
@@ -311,14 +313,14 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
             {child.name}의 일주일에서 부족한 영역을 먼저 채우는 순서예요. 비어 있는 시간에 넣었을 때 균형이 얼마나 좋아지는지도 계산했어요.
           </Muted>
           <Card style={{ gap: 8 }}>
-            <Text style={type.label}>📍 우리 동네</Text>
+            <Text style={type.label}>우리 동네</Text>
             <TextInput
               value={area}
               onChangeText={setArea}
               onBlur={saveArea}
               onSubmitEditing={saveArea}
               placeholder="예: 마포구 망원동"
-              placeholderTextColor={colors.faint}
+              placeholderTextColor={colors.placeholder}
               accessibilityLabel="우리 동네"
               returnKeyType="search"
               style={{ minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: colors.ink, backgroundColor: colors.card }}

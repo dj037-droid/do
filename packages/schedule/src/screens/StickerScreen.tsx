@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
-import { Button, Card, Celebration, colors, DISPLAY, Divider, Gem, Glow, inputStyle, Muted, Pill, Screen, SectionTitle, type } from '../ui';
+import { Pressable, TextInput, View } from 'react-native';
+import { Button, Card, Celebration, colors, DISPLAY, Divider, Gem, Glow, inputStyle, Muted, Pill, Screen, SectionTitle, type, Text } from '../ui';
 import { useKids } from '../store';
 import {
   dayComplete,
@@ -434,8 +434,8 @@ export function StickerScreen() {
             <Text style={[type.body, { color: '#fff' }]}>
               내가 좋아하는 장난감·과자·게임은 어느 회사가 만들까? 부모님과 같이 찾아보고, 고른 까닭을 적어 봐요.
             </Text>
-            <TextInput value={company} onChangeText={setCompany} placeholder="회사 이름" placeholderTextColor={colors.muted} accessibilityLabel="회사 이름" style={inputStyle} />
-            <TextInput value={why} onChangeText={setWhy} placeholder="왜 이 회사를 골랐어?" placeholderTextColor={colors.muted} accessibilityLabel="고른 이유" style={inputStyle} />
+            <TextInput value={company} onChangeText={setCompany} placeholder="회사 이름" placeholderTextColor={colors.placeholder} accessibilityLabel="회사 이름" style={inputStyle} />
+            <TextInput value={why} onChangeText={setWhy} placeholder="왜 이 회사를 골랐어?" placeholderTextColor={colors.placeholder} accessibilityLabel="고른 이유" style={inputStyle} />
             <TextInput value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" accessibilityLabel="투자해 보기 금액 (원)" style={inputStyle} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {[

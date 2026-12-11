@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { Platform, Pressable, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, TextInput, View } from "react-native";
 import {
   Button,
   Card,
@@ -10,6 +10,7 @@ import {
   Icon,
   IconButton,
   Muted,
+  Text,
   Row,
   Screen,
   SectionTitle,
@@ -43,12 +44,12 @@ function ItemRow({ item }: { item: Item }) {
       ]}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Text style={[type.title, { fontSize: 19, flex: 1 }]}>
+        <Text style={[type.label, { fontSize: 16, flex: 1 }]}>
           {item.title}
         </Text>
         <Icon name="chevron-forward" size={16} color={colors.muted} />
       </View>
-      <Text style={type.body}>
+      <Text style={[type.body, { color: colors.muted, fontSize: 14 }]}>
         {item.days.length ? daysLabel(item.days) : item.date} · {item.start}
         {item.end ? `~${item.end}` : ""}
         {item.place ? ` · ${item.place}` : ""}
@@ -56,7 +57,7 @@ function ItemRow({ item }: { item: Item }) {
       {item.memo ? <Muted>{item.memo}</Muted> : null}
       {s && (s.pickupTime || s.dropTime) ? (
         <Muted>
-          🚌 {s.pickupTime ? `승차 ${s.pickupTime} ${s.pickupPlace ?? ""}` : ""}
+          셔틀 · {s.pickupTime ? `승차 ${s.pickupTime} ${s.pickupPlace ?? ""}` : ""}
           {s.dropTime ? ` · 하차 ${s.dropTime} ${s.dropPlace ?? ""}` : ""}
           {s.bus ? ` · ${s.bus}` : ""}
           {s.phone ? ` · ${s.phone}` : ""}
@@ -136,7 +137,7 @@ function CaregiverRow({
         value={c.phone ?? ""}
         onChangeText={(phone) => onChange({ ...c, phone: phone || undefined })}
         placeholder="전화번호 (아이가 눌러서 걸 수 있어요)"
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={colors.placeholder}
         keyboardType="phone-pad"
         accessibilityLabel={`${c.name} 전화번호`}
         style={{
@@ -241,7 +242,7 @@ function WishEditor({
           value={v}
           onChangeText={setV}
           placeholder="소원 추가"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.placeholder}
           accessibilityLabel={`${label} 추가`}
           style={{
             flex: 1,
@@ -433,7 +434,7 @@ export function ManageScreen() {
         onClose={() => setShareMsg(null)}
       />
       <Muted>
-        ‘오늘’·‘일주일’ 화면의 노란 이름표를 눌러 누가 셔틀 배웅·마중을 맡을지
+        ‘오늘’·‘일주일’ 화면의 담당 이름표를 눌러 누가 셔틀 배웅·마중을 맡을지
         정해요. 공유 버튼으로 그분이 맡은 이번 주 일정을 카톡·문자로 보내요.
       </Muted>
 

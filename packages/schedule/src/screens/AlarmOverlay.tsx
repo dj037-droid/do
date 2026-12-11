@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
-import { Button, colors, DISPLAY, type, Wash } from '../ui';
+import { Platform, View } from 'react-native';
+import { Button, colors, DISPLAY, type, Wash, Text } from '../ui';
 import { alarmsFor, type AlarmPayload } from '../notify';
 import { useKids } from '../store';
 import { fromMin, occursOn, toDateKey } from '../time';

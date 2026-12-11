@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { shareText } from '../share';
 import { useKids } from '../store';
 import { prettyCode } from '../sync';
-import { Button, Card, Chip, colors, inputStyle, Muted, Row, type } from '../ui';
+import { Button, Card, Chip, colors, inputStyle, Muted, Row, type, Text } from '../ui';
 
 export const MEMBER_PRESETS: { name: string; emoji: string }[] = [
   { name: '엄마', emoji: '👩' },
@@ -22,7 +22,7 @@ export function WhoAmI({ name, setName }: { name: string; setName: (n: string) =
           <Chip key={m.name} label={`${m.emoji} ${m.name}`} selected={name === m.name} onPress={() => setName(m.name)} />
         ))}
       </Row>
-      <TextInput value={name} onChangeText={setName} placeholder="직접 적기 (예: 이모)" placeholderTextColor={colors.faint} accessibilityLabel="내 이름" style={inputStyle} />
+      <TextInput value={name} onChangeText={setName} placeholder="직접 적기 (예: 이모)" placeholderTextColor={colors.placeholder} accessibilityLabel="내 이름" style={inputStyle} />
     </View>
   );
 }
@@ -42,7 +42,7 @@ export function JoinForm({ onJoined }: { onJoined?: () => void }) {
         value={code}
         onChangeText={(t) => (setCode(t), setErr(null))}
         placeholder="초대 코드 8자리 (예: ABCD-EFGH)"
-        placeholderTextColor={colors.faint}
+        placeholderTextColor={colors.placeholder}
         autoCapitalize="characters"
         autoCorrect={false}
         accessibilityLabel="초대 코드"

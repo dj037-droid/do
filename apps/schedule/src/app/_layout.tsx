@@ -1,22 +1,21 @@
-import { BlackHanSans_400Regular } from '@expo-google-fonts/black-han-sans/400Regular';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
-import { AlarmOverlay, KidsProvider, kidsColors as colors, KIDS_DISPLAY } from '@woorizip/schedule';
+import { AlarmOverlay, KidsProvider, kidsColors as colors, KIDS_FONT as FONT } from '@woorizip/schedule';
 
-/** 웹: 글자 선택·포커스 테두리·입력칸 안내 글자를 밤하늘 테마 색으로 맞춥니다. */
+/** 웹: 글자 선택·포커스 테두리 색을 테마에 맞춥니다. */
 function useWebTheme() {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const el = document.createElement('style');
     el.textContent = `
-      html, body { background: ${colors.bg}; }
-      ::selection { background: ${colors.primary}; color: #fff; }
+      html, body { background: ${colors.bg}; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+      ::selection { background: ${colors.primarySoft}; color: ${colors.text}; }
       * { caret-color: ${colors.primary}; -webkit-tap-highlight-color: transparent; }
       :focus { outline: none; }
-      :focus-visible { outline: 2px solid ${colors.primary}; outline-offset: 2px; border-radius: 14px; }
+      :focus-visible { outline: 2px solid ${colors.primary}; outline-offset: 2px; border-radius: 12px; }
     `;
     document.head.appendChild(el);
     return () => el.remove();
@@ -24,7 +23,11 @@ function useWebTheme() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ BlackHanSans_400Regular });
+  const [fontsLoaded, fontError] = useFonts({
+    [FONT.regular]: require('../../assets/fonts/Pretendard-Regular.ttf'),
+    [FONT.semibold]: require('../../assets/fonts/Pretendard-SemiBold.ttf'),
+    [FONT.bold]: require('../../assets/fonts/Pretendard-Bold.ttf'),
+  });
   useWebTheme();
   if (!fontsLoaded && !fontError) return null;
   return (
@@ -34,7 +37,7 @@ export default function RootLayout() {
         screenOptions={{
           headerTintColor: colors.text,
           headerStyle: { backgroundColor: colors.bg },
-          headerTitleStyle: { color: colors.text, fontFamily: KIDS_DISPLAY },
+          headerTitleStyle: { color: colors.text, fontFamily: FONT.semibold, fontSize: 17 },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.bg },
           headerBackTitle: '뒤로',

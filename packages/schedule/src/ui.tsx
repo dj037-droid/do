@@ -7,57 +7,82 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
+  Text as RNText,
   View,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon as BaseIcon, PressableScale, useReducedMotion, type IconName } from '@woorizip/ui';
 
 export { PressableScale, useReducedMotion, type IconName };
 
 /**
- * 우리아이 하루 전용 테마: "밤하늘 게임" 톤.
- * - 깊은 남보라 바탕 위에 보라 버튼, 반짝이는 보석·별로 칭찬 순간을 크게 보여 줍니다.
- * - 글자는 흰색/연보라만 씁니다 (모두 바탕 대비 4.5:1 이상).
- * - 예전 화면 코드가 그대로 돌도록 lime(선택·완료 바탕), ink(글자), card(면) 이름을 유지합니다.
+ * 우리아이 하루 테마: 부모가 매일 보는 "조용한 일정표".
+ * - 밝은 회색 바탕 + 흰 카드, 거의 검정 글자, 차분한 초록 하나만 강조색으로 씁니다.
+ * - 글꼴은 Pretendard 한 가족(보통·중간 굵기·굵게)만 씁니다.
+ * - 글자색은 모두 바탕 대비 4.5:1 이상입니다.
+ * - 예전 화면 코드가 그대로 돌도록 lime·pink·gold 같은 옛 이름도 새 색으로 이어 둡니다.
  */
 export const colors = {
-  bg: '#F4F1FF',
-  glowTop: '#DDD5FF',
+  bg: '#F3F4F6',
+  glowTop: '#F3F4F6',
   card: '#FFFFFF',
-  surface: '#EFEBFF',
-  line: '#E0DAFB',
-  primary: '#6D5BFF',
-  primarySoft: '#2E2870',
-  lime: '#6D5BFF',
-  pink: '#FF4FD8',
-  cyan: '#3FE0FF',
-  gold: '#FFC93C',
-  mint: '#3DFFB5',
-  ink: '#1E1650',
-  text: '#1E1650',
-  muted: '#575089',
-  faint: '#6E67A3',
-  warn: '#C2263B',
+  surface: '#F1F3F5',
+  line: '#E5E7EB',
+  primary: '#12805C',
+  primarySoft: '#E6F4EE',
+  primaryInk: '#0B5C42',
+  lime: '#12805C',
+  pink: '#12805C',
+  cyan: '#2F6FB2',
+  gold: '#FFF1CC',
+  mint: '#12805C',
+  ink: '#17191C',
+  text: '#17191C',
+  muted: '#5B616B',
+  faint: '#6E747E',
+  warn: '#C8283C',
+  warnSoft: '#FDECEE',
+  placeholder: '#9EA4AC',
 };
 
-/** 굵고 각진 제목 글꼴 (검은고딕). 웹은 불러오기 전에도 굵은 고딕으로 보이게 이어 둡니다. */
-export const DISPLAY = Platform.select({
-  web: "BlackHanSans_400Regular, 'Black Han Sans', system-ui, sans-serif",
-  default: 'BlackHanSans_400Regular',
-}) as string;
+/** 글꼴 이름 (앱이 처음 켜질 때 불러옵니다) */
+export const FONT = {
+  regular: 'Pretendard-Regular',
+  semibold: 'Pretendard-SemiBold',
+  bold: 'Pretendard-Bold',
+} as const;
+
+/** 제목 글꼴 = Pretendard 굵게 */
+export const DISPLAY = FONT.bold as string;
+
+const familyFor = (w: TextStyle['fontWeight']) => {
+  const n = w === 'bold' ? 700 : w == null || w === 'normal' ? 400 : Number(w);
+  return n >= 700 ? FONT.bold : n >= 500 ? FONT.semibold : FONT.regular;
+};
+
+/**
+ * 글자. fontWeight를 Pretendard의 굵기별 글꼴로 바꿔 줍니다
+ * (안드로이드는 굵기만으로 글꼴을 고르지 못해서).
+ */
+export function Text({ style, ...rest }: React.ComponentProps<typeof RNText>) {
+  const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
+  const fam = flat.fontFamily ?? familyFor(flat.fontWeight);
+  return <RNText {...rest} style={[style, { fontFamily: fam, fontWeight: 'normal' }]} />;
+}
+
+const NUM: TextStyle = { fontVariant: ['tabular-nums'] };
 
 export const type = StyleSheet.create({
-  display: { fontFamily: DISPLAY, fontSize: 34, lineHeight: 42, color: colors.text },
-  title: { fontFamily: DISPLAY, fontSize: 21, lineHeight: 28, color: colors.text },
-  numeral: { fontFamily: DISPLAY, fontSize: 40, lineHeight: 46, color: colors.text },
-  body: { fontSize: 15, lineHeight: 22, color: colors.text },
-  label: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: colors.text },
-  caption: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  display: { fontFamily: FONT.bold, fontSize: 26, lineHeight: 34, letterSpacing: -0.6, color: colors.text },
+  title: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 26, letterSpacing: -0.3, color: colors.text },
+  numeral: { fontFamily: FONT.bold, fontSize: 32, lineHeight: 38, letterSpacing: -0.6, color: colors.text, ...NUM },
+  body: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 23, letterSpacing: -0.1, color: colors.text },
+  label: { fontFamily: FONT.semibold, fontSize: 15, lineHeight: 21, letterSpacing: -0.1, color: colors.text },
+  caption: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 19, color: colors.muted },
+  num: NUM,
 });
 
 const isWeb = Platform.OS === 'web';
@@ -67,13 +92,7 @@ export function Icon({ name, size = 18, color = colors.text }: { name: IconName;
   return <BaseIcon name={name} size={size} color={color} />;
 }
 
-/** 은은한 빛 (네이티브는 그림자, 웹은 box-shadow) */
-const glow = (color: string, r = 24, o = 0.55): ViewStyle =>
-  (isWeb
-    ? { boxShadow: `0 0 ${r}px ${color}${Math.round(o * 255).toString(16).padStart(2, '0')}` }
-    : { shadowColor: color, shadowOpacity: o, shadowRadius: r / 2, shadowOffset: { width: 0, height: 0 }, elevation: 6 }) as ViewStyle;
-
-/** 화면 틀. 위쪽에 보랏빛 오로라가 번지고, 아래는 떠 있는 탭 막대만큼 비워 둡니다. */
+/** 화면 틀. 평평한 회색 바탕, 아래는 탭 막대만큼 비워 둡니다. */
 export function Screen({
   children,
   footer,
@@ -91,12 +110,7 @@ export function Screen({
 }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <LinearGradient
-        pointerEvents="none"
-        colors={[colors.glowTop, colors.bg]}
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 360 }}
-      />
-      <ScrollView contentContainerStyle={[styles.content, noTabs && footer ? { paddingBottom: 170 } : null]} showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled} stickyHeaderIndices={stickyHeaderIndices}>
+      <ScrollView contentContainerStyle={[styles.content, footer ? { paddingBottom: noTabs ? 170 : 110 } : null]} showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled} stickyHeaderIndices={stickyHeaderIndices}>
         {children}
       </ScrollView>
       {footer ? (
@@ -110,18 +124,18 @@ export function Screen({
 
 export function Title({ children, sub }: { children: React.ReactNode; sub?: string }) {
   return (
-    <View style={{ marginTop: 8, marginBottom: 22 }}>
+    <View style={{ marginTop: 12, marginBottom: 20 }}>
       <Text style={type.display} accessibilityRole="header">
         {children}
       </Text>
-      {sub ? <Text style={[type.body, { color: colors.muted, marginTop: 6 }]}>{sub}</Text> : null}
+      {sub ? <Text style={[type.body, { color: colors.muted, marginTop: 4 }]}>{sub}</Text> : null}
     </View>
   );
 }
 
 export function SectionTitle({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 30, marginBottom: 12 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 28, marginBottom: 10, minHeight: 28 }}>
       <Text style={[type.title, { flexShrink: 1 }]} accessibilityRole="header">
         {children}
       </Text>
@@ -134,13 +148,13 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-const GLOWS = {
-  violet: ['#7B4DFF', '#C04BEA'],
-  blue: ['#3B5BFF', '#27B4F5'],
-  night: ['#E6E0FF', '#F8DDF6'],
+const PANELS = {
+  violet: colors.ink,
+  blue: colors.primary,
+  night: colors.primarySoft,
 } as const;
 
-/** 보라→분홍 / 파랑→하늘 그라데이션 판. 칭찬·소원·다음 셔틀처럼 눈에 띄어야 하는 곳에만 씁니다. */
+/** 눈에 띄어야 하는 판 하나 (다음 일정, 요약). 진한 단색 면 위에 흰 글자를 올립니다. */
 export function Glow({
   children,
   style,
@@ -148,96 +162,46 @@ export function Glow({
 }: {
   children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
-  tone?: keyof typeof GLOWS;
+  tone?: keyof typeof PANELS;
 }) {
-  return (
-    <LinearGradient colors={GLOWS[tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: 20, padding: 18 }, style]}>
-      {children}
-    </LinearGradient>
-  );
+  return <View style={[{ borderRadius: 20, padding: 20, backgroundColor: PANELS[tone] }, style]}>{children}</View>;
 }
 /** 예전 이름 호환 */
 export const Wash = Glow;
 
-/**
- * 반짝이는 보석. 칭찬 스티커를 모을 때 주인공이 되는 그림입니다.
- * 기울인 둥근 사각형 + 하늘·보라·분홍 그라데이션 + 가운데 흰 별빛.
- */
-export function Gem({ size = 120, dim = false, spin = false }: { size?: number; dim?: boolean; spin?: boolean }) {
-  const reduced = useReducedMotion();
-  const t = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!spin || reduced) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(t, { toValue: 1, duration: 1600, easing: Easing.inOut(Easing.quad), useNativeDriver: !isWeb }),
-        Animated.timing(t, { toValue: 0, duration: 1600, easing: Easing.inOut(Easing.quad), useNativeDriver: !isWeb }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [spin, reduced, t]);
-  const s = size * 0.72;
+/** 완료 표시 (예전 보석 자리). 초록 원 안의 체크. */
+export function Gem({ size = 120, dim = false }: { size?: number; dim?: boolean; spin?: boolean }) {
   return (
-    <Animated.View
+    <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{
-        width: size,
-        height: size,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: dim ? 0.35 : 1,
-        transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.05] }) }],
-      }}
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: dim ? colors.surface : colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}
     >
-      <View style={[{ width: s, height: s, borderRadius: s * 0.28, transform: [{ rotate: '45deg' }] }, !dim && glow(colors.pink, size * 0.5, 0.6)]}>
-        <LinearGradient
-          colors={[colors.cyan, colors.primary, colors.pink]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{ flex: 1, borderRadius: s * 0.28, borderWidth: Math.max(2, size * 0.03), borderColor: 'rgba(255,255,255,0.55)' }}
-        />
-      </View>
-      <Text style={{ position: 'absolute', fontSize: size * 0.42, lineHeight: size * 0.5, color: '#fff' }}>✦</Text>
-    </Animated.View>
+      <Icon name="checkmark" size={size * 0.46} color={dim ? colors.faint : colors.primary} />
+    </View>
   );
 }
 
-/** 동그란 아바타 + 그라데이션 테두리 + 상태 점 */
-export function Avatar({ emoji, size = 76, online = true }: { emoji: string; size?: number; online?: boolean }) {
+/** 동그란 아바타 */
+export function Avatar({ emoji, size = 76, online = false }: { emoji: string; size?: number; online?: boolean }) {
   return (
     <View style={{ width: size, height: size }}>
-      <LinearGradient colors={[colors.cyan, colors.primary, colors.pink]} style={{ width: size, height: size, borderRadius: size / 2, padding: 3 }}>
-        <View style={{ flex: 1, borderRadius: size / 2, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: size * 0.5, lineHeight: size * 0.62 }}>{emoji}</Text>
-        </View>
-      </LinearGradient>
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
+        <RNText style={{ fontSize: size * 0.48, lineHeight: size * 0.6 }}>{emoji}</RNText>
+      </View>
       {online ? (
-        <View
-          style={{
-            position: 'absolute',
-            right: 2,
-            bottom: 2,
-            width: size * 0.24,
-            height: size * 0.24,
-            borderRadius: size,
-            backgroundColor: colors.mint,
-            borderWidth: 3,
-            borderColor: colors.bg,
-          }}
-        />
+        <View style={{ position: 'absolute', right: 1, bottom: 1, width: size * 0.22, height: size * 0.22, borderRadius: size, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.card }} />
       ) : null}
     </View>
   );
 }
 
-/** 알약 모양 숫자 표시 (⭐ 3/5 같은 잔액) */
+/** 작은 숫자 알약 */
 export function Pill({ children, tone = 'dark' }: { children: React.ReactNode; tone?: 'dark' | 'light' | 'gold' }) {
-  const [bg, fg] = { dark: [colors.surface, colors.text], light: ['rgba(255,255,255,0.18)', '#fff'], gold: [colors.gold, '#2A1A00'] }[tone];
+  const [bg, fg] = { dark: [colors.surface, colors.text], light: ['rgba(255,255,255,0.16)', '#fff'], gold: [colors.primarySoft, colors.primaryInk] }[tone];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-      <Text style={{ color: fg, fontSize: 13, fontWeight: '800' }}>{children}</Text>
+      <Text style={[{ color: fg, fontSize: 13, fontWeight: '600' }, NUM]}>{children}</Text>
     </View>
   );
 }
@@ -245,13 +209,13 @@ export function Pill({ children, tone = 'dark' }: { children: React.ReactNode; t
 export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'green' | 'brand' | 'warn' }) {
   const [fg, bg] = {
     neutral: [colors.muted, colors.surface],
-    green: ['#0B2E22', colors.mint],
-    brand: ['#fff', colors.primary],
-    warn: ['#3A0B0B', colors.warn],
+    green: [colors.primaryInk, colors.primarySoft],
+    brand: ['#fff', colors.ink],
+    warn: [colors.warn, colors.warnSoft],
   }[tone];
   return (
-    <View style={{ borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: bg }}>
-      <Text style={{ color: fg, fontSize: 12, fontWeight: '800' }}>{label}</Text>
+    <View style={{ borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3, backgroundColor: bg }}>
+      <Text style={{ color: fg, fontSize: 12, lineHeight: 16, fontWeight: '600' }}>{label}</Text>
     </View>
   );
 }
@@ -265,20 +229,21 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
       accessibilityState={onPress ? { checked: !!selected } : undefined}
       style={({ pressed }) => [
         styles.chip,
-        selected ? { backgroundColor: colors.primary, borderColor: '#9C8FFF' } : { backgroundColor: colors.surface, borderColor: colors.line },
-        pressed && { opacity: 0.75 },
+        selected ? { backgroundColor: colors.ink, borderColor: colors.ink } : { backgroundColor: colors.card, borderColor: colors.line },
+        pressed && { opacity: 0.7 },
       ]}
     >
-      <Text style={{ fontSize: 14, fontWeight: '700', color: selected ? '#fff' : colors.muted }}>{label}</Text>
+      <Text style={{ fontSize: 14, fontWeight: '600', color: selected ? '#fff' : colors.text }}>{label}</Text>
     </Pressable>
   );
 }
 
 /**
  * 버튼.
- * - solid: 보라 바탕 + 흰 글자 (주요 동작)
- * - outline: 짙은 면 + 테두리 (보조 동작)
- * - light: 흰 바탕 + 보라 글자 (그라데이션 판 위에서 쓰는 버튼)
+ * - solid: 초록 바탕 + 흰 글자 (주요 동작)
+ * - outline: 흰 바탕 + 테두리 (보조 동작)
+ * - light: 흰 바탕 + 진한 글자 (진한 판 위에서 쓰는 버튼)
+ * - ghost: 진한 판 위의 반투명 버튼
  */
 export function Button({
   label,
@@ -295,19 +260,18 @@ export function Button({
   style?: StyleProp<ViewStyle>;
   disabled?: boolean;
 }) {
-  const fg = disabled ? colors.faint : variant === 'light' ? '#4B39E0' : variant === 'outline' ? colors.text : '#fff';
-  const bg =
-    disabled ? colors.surface : variant === 'solid' ? colors.primary : variant === 'light' ? '#fff' : variant === 'ghost' ? 'rgba(255,255,255,0.14)' : colors.card;
+  const fg = disabled ? colors.faint : variant === 'light' || variant === 'outline' ? colors.text : '#fff';
+  const bg = disabled ? colors.surface : variant === 'solid' ? colors.primary : variant === 'ghost' ? 'rgba(255,255,255,0.14)' : colors.card;
   return (
     <PressableScale
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      style={[styles.button, { backgroundColor: bg }, variant === 'outline' && { borderWidth: 1, borderColor: colors.line }, variant === 'ghost' && { borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' }, style]}
+      style={[styles.button, { backgroundColor: bg }, variant === 'outline' && { borderWidth: 1, borderColor: colors.line }, variant === 'ghost' && { borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' }, style]}
     >
       {icon ? <Icon name={icon} size={18} color={fg} /> : null}
-      <Text style={{ fontSize: 16, fontWeight: '800', color: fg }}>{label}</Text>
+      <Text style={{ fontSize: 16, fontWeight: '600', color: fg, letterSpacing: -0.2 }}>{label}</Text>
     </PressableScale>
   );
 }
@@ -343,17 +307,18 @@ export function Divider() {
 
 /** 입력칸 공통 모양 */
 export const inputStyle = {
-  minHeight: 48,
+  minHeight: 50,
   borderWidth: 1,
   borderColor: colors.line,
-  borderRadius: 14,
+  borderRadius: 12,
   paddingHorizontal: 14,
   fontSize: 16,
+  fontFamily: FONT.regular,
   color: colors.text,
-  backgroundColor: colors.surface,
+  backgroundColor: colors.card,
 } as const;
 
-/** 가로 날짜 줄: 고른 날은 보라 알약, 오늘은 점 */
+/** 가로 날짜 줄: 고른 날은 검정 칸, 오늘은 초록 점 */
 export function DateStrip({
   days,
   selected,
@@ -382,15 +347,15 @@ export function DateStrip({
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${d.day}일 ${d.weekday}요일${d.isToday ? ', 오늘' : ''}`}
             style={({ pressed }) => [
-              { width: 44, minHeight: 70, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 3 },
-              on && [{ backgroundColor: colors.primary }, glow(colors.primary, 18, 0.6)],
+              { width: 44, minHeight: 64, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 2 },
+              on && { backgroundColor: colors.ink },
               pressed && !on && { backgroundColor: colors.surface },
-              hoverKey === d.key && { borderWidth: 2, borderColor: colors.pink, borderStyle: 'dashed', backgroundColor: on ? colors.primary : '#FFE9FA' },
+              hoverKey === d.key && { borderWidth: 2, borderColor: colors.primary, borderStyle: 'dashed', backgroundColor: on ? colors.ink : colors.primarySoft },
             ]}
           >
-            <Text style={{ fontSize: 12, fontWeight: '700', color: on ? '#fff' : colors.muted }}>{d.weekday}</Text>
-            <Text style={{ fontFamily: DISPLAY, fontSize: 21, lineHeight: 26, color: on ? '#fff' : colors.text }}>{d.day}</Text>
-            <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: d.isToday ? (on ? '#fff' : colors.pink) : 'transparent' }} />
+            <Text style={{ fontSize: 12, fontWeight: '600', color: on ? 'rgba(255,255,255,0.75)' : colors.muted }}>{d.weekday}</Text>
+            <Text style={[{ fontSize: 18, lineHeight: 24, fontWeight: '700', color: on ? '#fff' : colors.text }, NUM]}>{d.day}</Text>
+            <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: d.isToday ? (on ? '#fff' : colors.primary) : 'transparent' }} />
           </Pressable>
         );
       })}
@@ -430,7 +395,7 @@ export function Snackbar({
       <Text style={{ flex: 1, color: '#fff', fontSize: 14, lineHeight: 20 }}>{message}</Text>
       {actionLabel && onAction ? (
         <Pressable onPress={onAction} accessibilityRole="button" style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }, pressed && { opacity: 0.6 }]}>
-          <Text style={{ color: colors.gold, fontSize: 14, fontWeight: '800' }}>{actionLabel}</Text>
+          <Text style={{ color: '#7EDDB5', fontSize: 14, fontWeight: '700' }}>{actionLabel}</Text>
         </Pressable>
       ) : null}
     </Animated.View>
@@ -463,49 +428,43 @@ export function Celebration({
   }, [visible, reduced, v]);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <LinearGradient colors={['#8A6BFF', '#6A4DF2', '#4B2FCF']} style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', padding: 28 }]}>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', padding: 28 }]}>
         <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" style={{ position: 'absolute', top: 48, right: 20, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="close" size={28} color="#fff" />
+          <Icon name="close" size={26} color={colors.text} />
         </Pressable>
         <Animated.View style={{ opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }}>
-          <Gem size={190} spin />
+          <Gem size={120} />
         </Animated.View>
-        <Text accessibilityLiveRegion="assertive" style={{ fontFamily: DISPLAY, fontSize: 30, lineHeight: 38, color: '#fff', textAlign: 'center', marginTop: 36 }}>
+        <Text accessibilityLiveRegion="assertive" style={[type.display, { textAlign: 'center', marginTop: 28 }]}>
           {title}
         </Text>
-        {body ? <Text style={[type.body, { color: '#fff', textAlign: 'center', marginTop: 10, maxWidth: 320 }]}>{body}</Text> : null}
+        {body ? <Text style={[type.body, { color: colors.muted, textAlign: 'center', marginTop: 8, maxWidth: 320 }]}>{body}</Text> : null}
         <View style={{ marginTop: 40, width: '100%', maxWidth: 420 }}>
-          <Button label={actionLabel} variant="light" onPress={onClose} />
+          <Button label={actionLabel} onPress={onClose} />
         </View>
-      </LinearGradient>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 120, maxWidth: 640, width: '100%', alignSelf: 'center' },
+  content: { padding: 20, paddingBottom: 48, maxWidth: 640, width: '100%', alignSelf: 'center' },
   card: {
     backgroundColor: colors.card,
     borderRadius: 18,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: colors.line,
-    shadowColor: '#4B39E0',
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
+    padding: 18,
+    marginBottom: 10,
   },
-  chip: { paddingHorizontal: 14, minHeight: 38, borderRadius: 999, borderWidth: 1, justifyContent: 'center' },
+  chip: { paddingHorizontal: 14, minHeight: 36, borderRadius: 999, borderWidth: 1, justifyContent: 'center' },
   button: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 18 },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 96 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 12 },
   footerInner: { maxWidth: 640, width: '100%', alignSelf: 'center', paddingHorizontal: 16 },
   snackbar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.text,
-    borderRadius: 16,
+    backgroundColor: colors.ink,
+    borderRadius: 14,
     paddingLeft: 16,
     paddingRight: 8,
     minHeight: 54,

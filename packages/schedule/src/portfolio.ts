@@ -11,12 +11,12 @@ import type { Item } from './types';
 export type Domain = 'body' | 'art' | 'language' | 'english' | 'math' | 'science';
 
 export const DOMAIN_INFO: Record<Domain, { label: string; emoji: string; color: string }> = {
-  body: { label: '몸 쓰기', emoji: '🏃', color: '#2BB673' },
-  art: { label: '미술·음악', emoji: '🎨', color: '#FF7A59' },
-  language: { label: '한글·독서', emoji: '📚', color: '#6D5BFF' },
-  english: { label: '영어·외국어', emoji: '🌏', color: '#2F9BFF' },
-  math: { label: '수학·사고력', emoji: '🔢', color: '#E3A100' },
-  science: { label: '과학·탐구', emoji: '🔬', color: '#D94FBF' },
+  body: { label: '몸 쓰기', emoji: '🏃', color: '#12805C' },
+  art: { label: '미술·음악', emoji: '🎨', color: '#C2502E' },
+  language: { label: '한글·독서', emoji: '📚', color: '#4B57C9' },
+  english: { label: '영어·외국어', emoji: '🌏', color: '#1F6FB2' },
+  math: { label: '수학·사고력', emoji: '🔢', color: '#946500' },
+  science: { label: '과학·탐구', emoji: '🔬', color: '#A23C8E' },
 };
 export const DOMAINS = Object.keys(DOMAIN_INFO) as Domain[];
 
@@ -373,7 +373,7 @@ export function analyzePortfolio(items: Item[], ageYears: number, goal: EduGoal 
       id: `gap-${g.domain}`,
       tone: 'add',
       domain: g.domain,
-      title: `${info.emoji} ${info.label} ${g.level === 'none' ? '활동이 없어요' : '조금 더 하면 좋아요'}`,
+      title: `${info.label} ${g.level === 'none' ? '활동이 없어요' : '조금 더 하면 좋아요'}`,
       why: `일주일에 ${g.minutes}분 하고 있어요. ${AGE_BAND_LABEL[band]} 참고 기준은 ${g.target}분이라 ${need}분쯤 더 하면 좋아요.`,
       actions: [
         band === 'toddler'
@@ -393,7 +393,7 @@ export function analyzePortfolio(items: Item[], ageYears: number, goal: EduGoal 
       id: `much-${h.domain}`,
       tone: 'rest',
       domain: h.domain,
-      title: `${info.emoji} ${info.label}에 시간이 몰려 있어요`,
+      title: `${info.label}에 시간이 몰려 있어요`,
       why: `학원 수업만 일주일 ${h.academyMinutes}분으로 참고 기준(${h.target}분)의 4배가 넘어요. 아이가 즐거워한다면 괜찮지만, 힘들어하면 줄여도 돼요.`,
       actions: ['아이에게 가장 재미있는 수업과 힘든 수업을 물어보세요.'],
     });
@@ -416,7 +416,7 @@ export function analyzePortfolio(items: Item[], ageYears: number, goal: EduGoal 
       id: 'keep',
       tone: 'keep',
       title: '잘하고 있어요',
-      why: `${good.map((g) => `${DOMAIN_INFO[g.domain].emoji} ${DOMAIN_INFO[g.domain].label}`).join(', ')} 영역은 균형이 좋아요.`,
+      why: `${good.map((g) => DOMAIN_INFO[g.domain].label).join(', ')} 영역은 균형이 좋아요.`,
       actions: ['지금처럼 꾸준히 이어 가세요.'],
     });
   }

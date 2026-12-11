@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import React, { useRef, useState } from 'react';
-import { Animated, PanResponder, Platform, Text, View } from 'react-native';
-import { Card, colors, DateStrip, DISPLAY, Divider, Icon, Muted, Screen, SectionTitle, Snackbar, Title, type } from '../ui';
+import { Animated, PanResponder, Platform, View } from 'react-native';
+import { Card, colors, DateStrip, DISPLAY, Divider, Icon, Muted, Screen, SectionTitle, Snackbar, Title, type, Text } from '../ui';
 import { useKids } from '../store';
 import { weekDays, weekKey } from '../rewards';
 import { dateLabel, entriesOn, fromDateKey, fromMin, toDateKey, toMin, WEEKDAY } from '../time';
@@ -159,7 +159,7 @@ export function WeekScreen() {
                   }}
                   style={[
                     { borderRadius: 12, marginHorizontal: -8, paddingHorizontal: 8 },
-                    isHover && { backgroundColor: '#FFE9FA', borderWidth: 2, borderColor: colors.pink, borderStyle: 'dashed' },
+                    isHover && { backgroundColor: colors.primarySoft, borderWidth: 2, borderColor: colors.primary, borderStyle: 'dashed' },
                     isDragged && { opacity: 0.35 },
                   ]}
                 >
@@ -242,7 +242,7 @@ export function WeekScreen() {
             paddingHorizontal: 16,
             paddingVertical: 10,
             minWidth: 200,
-            shadowColor: '#4B39E0',
+            shadowColor: '#000',
             shadowOpacity: 0.35,
             shadowRadius: 16,
             shadowOffset: { width: 0, height: 8 },

@@ -1,6 +1,7 @@
 const fs = require('fs'), path = require('path');
 const [dist, out] = process.argv.slice(2);
-const jsFile = fs.readdirSync(path.join(dist, '_expo/static/js/web'))[0];
+const jsFiles = fs.readdirSync(path.join(dist, '_expo/static/js/web'));
+const jsFile = jsFiles.find((f) => f.startsWith('entry-')) ?? jsFiles[0];
 let js = fs.readFileSync(path.join(dist, '_expo/static/js/web', jsFile), 'utf8');
 const mime = { '.ttf': 'font/ttf', '.png': 'image/png', '.jpg': 'image/jpeg' };
 let n = 0;

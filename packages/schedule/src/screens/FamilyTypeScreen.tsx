@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { Button, Card, Chip, colors, DISPLAY, Glow, IconButton, Muted, Pill, Row, Screen, SectionTitle, type } from '../ui';
+import { Pressable, View } from 'react-native';
+import { Button, Card, Chip, colors, DISPLAY, Glow, Icon, IconButton, Muted, Pill, Row, Screen, SectionTitle, type, Text } from '../ui';
 import { KidSwitcher } from './parts';
 import { useKids } from '../store';
 import { shareText } from '../share';
@@ -138,7 +138,7 @@ export function FamilyTypeScreen() {
         </Glow>
       ) : (
         <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 24 }}>
-          <Text style={{ fontSize: 48 }}>🧩</Text>
+          <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="people-outline" size={24} color={colors.text} /></View>
           <Text style={[type.title, { textAlign: 'center' }]}>12문제로 알아봐요</Text>
           <Muted style={{ textAlign: 'center' }}>평소 {child.name}의 모습을 떠올리며 골라 주세요. 1분이면 끝나요.</Muted>
           <Button label="시작하기" onPress={() => setQuiz([])} style={{ alignSelf: 'stretch' }} />
@@ -212,7 +212,7 @@ export function FamilyTypeScreen() {
                 </View>
                 {m.lines.map((l) => (
                   <View key={l.axis} style={{ flexDirection: 'row', gap: 8 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: l.same ? colors.primary : '#B0428F', width: 52 }}>{l.same ? '닮은 점' : '채울 점'}</Text>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: l.same ? colors.primary : colors.cyan, width: 52 }}>{l.same ? '닮은 점' : '채울 점'}</Text>
                     <Text style={[type.body, { flex: 1, fontSize: 14, lineHeight: 20 }]}>{l.text}</Text>
                   </View>
                 ))}
@@ -253,7 +253,7 @@ export function FamilyTypeScreen() {
               const note = parentNote(sit, family[p.key], family.child!);
               return note ? (
                 <View key={p.key} style={{ gap: 4 }}>
-                  <Text style={[type.caption, { fontWeight: '800', color: '#B0428F' }]}>
+                  <Text style={[type.caption, { fontWeight: '800', color: colors.cyan }]}>
                     {p.emoji} {p.label}에게 한마디
                   </Text>
                   <Text style={type.body}>{note}</Text>
