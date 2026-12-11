@@ -1,0 +1,74 @@
+# 우리 동네 학원 검색 서버(server/academy-search)를 Cloudflare에 올려요.
+# - server/academy-search 안의 파일이 바뀌어 main에 올라가면 자동으로 다시 올려요.
+# - GitHub → Actions → "Deploy academy search server" → Run workflow 로 직접 실행할 수도 있어요.
+# 필요한 비밀값 (GitHub → Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN  : 가족 서버와 같은 토큰
+#   CLOUDFLARE_ACCOUNT_ID : 가족 서버와 같은 계정 ID
+#   KAKAO_REST_KEY        : 카카오 디벨로퍼스 앱의 'REST API 키' (서버 비밀 변수로만 들어가고 앱에는 들어가지 않아요)
+name: Deploy academy search server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/academy-search/**"
+      - ".github/workflows/deploy-academy-search.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-academy-search
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        id: check
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          KAKAO: ${{ secrets.KAKAO_REST_KEY }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN 또는 CLOUDFLARE_ACCOUNT_ID 비밀값이 없어요."
+            exit 1
+          fi
+          if [ -z "$KAKAO" ]; then
+            echo "::warning::KAKAO_REST_KEY 비밀값이 없어서 이번에는 올리지 않았어요. GitHub Settings → Secrets 에 카카오 REST API 키를 넣고 다시 실행해 주세요."
+            echo "ready=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy to Cloudflare
+        id: deploy
+        if: steps.check.outputs.ready == 'yes'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: server/academy-search
+          command: deploy
+          secrets: |
+            KAKAO_REST_KEY
+        env:
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
+
+      - name: Show server address
+        if: steps.check.outputs.ready == 'yes'
+        env:
+          URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          {
+            echo "## 학원 검색 서버가 올라갔어요"
+            echo
+            echo "서버 주소: \`${URL}\`"
+            echo
+            echo "이 주소를 expo.dev 환경 변수 \`EXPO_PUBLIC_ACADEMY_SEARCH_SERVER\` 에 넣고 앱을 다시 빌드하세요."
+          } >> "$GITHUB_STEP_SUMMARY"

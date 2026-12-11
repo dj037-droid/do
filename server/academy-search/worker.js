@@ -34,6 +34,7 @@ export default {
     const u = new URL(request.url);
     const area = (u.searchParams.get('area') ?? '').trim().slice(0, 40);
     const q = (u.searchParams.get('q') ?? '').trim().slice(0, 30);
+    if (!env.KAKAO_REST_KEY) return json({ error: 'not_configured', places: [] }, 503);
     if (!area || !q) return json({ error: 'area와 q가 필요해요' }, 400);
 
     const cache = caches.default;
