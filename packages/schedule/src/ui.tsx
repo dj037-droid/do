@@ -28,11 +28,11 @@ export { PressableScale, useReducedMotion, type IconName };
  * - 예전 화면 코드가 그대로 돌도록 lime·pink·gold 같은 옛 이름도 새 색으로 이어 둡니다.
  */
 export const colors = {
-  bg: '#F5F2ED',
-  glowTop: '#FBF8F3',
+  bg: '#FAF8F5',
+  glowTop: '#FAF8F5',
   card: '#FFFFFF',
   surface: '#F0ECE5',
-  line: '#E9E3DA',
+  line: '#ECE7E0',
   primary: '#F5A524',
   primarySoft: '#FDF0D8',
   primaryInk: '#955800',
@@ -43,7 +43,7 @@ export const colors = {
   mint: '#F5A524',
   ink: '#26231F',
   text: '#26231F',
-  muted: '#6B645B',
+  muted: '#6B655D',
   faint: '#7C756B',
   warn: '#C2402E',
   warnSoft: '#FCEBE7',
@@ -85,6 +85,7 @@ export const type = StyleSheet.create({
   body: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 23, letterSpacing: -0.1, color: colors.text },
   label: { fontFamily: FONT.semibold, fontSize: 15, lineHeight: 21, letterSpacing: -0.1, color: colors.text },
   caption: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 19, color: colors.muted },
+  section: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, letterSpacing: 0.3, color: colors.muted },
   num: NUM,
 });
 
@@ -115,6 +116,7 @@ export function Screen({
 }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+      <Aurora />
       <ScrollView contentContainerStyle={[styles.content, noTabs && footer ? { paddingBottom: 170 } : null]} showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled} stickyHeaderIndices={stickyHeaderIndices}>
         {children}
       </ScrollView>
@@ -124,6 +126,16 @@ export function Screen({
         </View>
       ) : null}
     </SafeAreaView>
+  );
+}
+
+/** 화면 위쪽에 은은하게 번지는 민트·라벤더·피치빛 */
+function Aurora() {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 380 }}>
+      <LinearGradient colors={['#DDF2EA', '#EAE5FB', '#FDE9D3']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.6 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['rgba(250,248,245,0.2)', 'rgba(250,248,245,0.75)', colors.bg]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+    </View>
   );
 }
 
@@ -140,8 +152,8 @@ export function Title({ children, sub }: { children: React.ReactNode; sub?: stri
 
 export function SectionTitle({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 28, marginBottom: 10, minHeight: 28 }}>
-      <Text style={[type.title, { flexShrink: 1 }]} accessibilityRole="header">
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 30, marginBottom: 10, minHeight: 26, paddingHorizontal: 4 }}>
+      <Text style={[type.section, { flexShrink: 1 }]} accessibilityRole="header">
         {children}
       </Text>
       {right}
@@ -195,9 +207,9 @@ export function Gem({ size = 120, dim = false }: { size?: number; dim?: boolean;
 export function Avatar({ emoji, size = 76, online = false }: { emoji: string; size?: number; online?: boolean }) {
   return (
     <View style={{ width: size, height: size }}>
-      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
+      <LinearGradient colors={['#FDE3BC', '#F3D9F1', '#D9E9FB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
         <RNText style={{ fontSize: size * 0.48, lineHeight: size * 0.6 }}>{emoji}</RNText>
-      </View>
+      </LinearGradient>
       {online ? (
         <View style={{ position: 'absolute', right: 1, bottom: 1, width: size * 0.22, height: size * 0.22, borderRadius: size, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.card }} />
       ) : null}
@@ -463,7 +475,9 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 18,
     marginBottom: 12,
-    boxShadow: '0 6px 20px rgba(110, 80, 30, 0.07)',
+    borderWidth: 1,
+    borderColor: '#F0ECE6',
+    boxShadow: '0 4px 18px rgba(90, 70, 40, 0.05)',
   },
   chip: { paddingHorizontal: 14, minHeight: 36, borderRadius: 999, borderWidth: 1, justifyContent: 'center' },
   button: { minHeight: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 18 },

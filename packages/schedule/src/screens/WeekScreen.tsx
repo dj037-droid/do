@@ -212,7 +212,7 @@ export function WeekScreen() {
           <Title sub="≡ 손잡이를 끌어서 요일 칸에 놓으면 그 요일로, 다른 일정 위에 놓으면 시간이 바뀌어요">{kids.length > 1 ? `${child.name}의 일주일` : '일주일'}</Title>
         </View>
         {/* 요일 줄은 스크롤해도 위에 붙어 있어서, 아래쪽 일정도 바로 끌어다 놓을 수 있어요 */}
-        <View style={{ backgroundColor: colors.bg, paddingVertical: 6, marginHorizontal: -20, paddingHorizontal: 20 }}>
+        <View style={{ backgroundColor: 'transparent', paddingVertical: 6, marginHorizontal: -20, paddingHorizontal: 20 }}>
         <View style={{ backgroundColor: colors.card, borderRadius: 20, padding: 10, borderWidth: 1, borderColor: colors.line }}>
           <DateStrip
             days={days.map((k) => ({ key: k, weekday: WEEKDAY[fromDateKey(k).getDay()], day: String(fromDateKey(k).getDate()), isToday: k === today }))}
