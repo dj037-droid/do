@@ -23,31 +23,32 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.bg },
-        tabBarActiveTintColor: colors.primaryInk,
+        tabBarActiveTintColor: colors.ink,
+        tabBarShowLabel: false,
         tabBarInactiveTintColor: colors.faint,
         tabBarStyle: {
           position: 'absolute',
           left: side,
           right: side,
           bottom: Math.max(insets.bottom, 14),
-          height: 66,
-          paddingTop: 8,
-          paddingBottom: 8,
-          borderRadius: 33,
+          height: 60,
+          paddingTop: 10,
+          paddingBottom: 10,
+          borderRadius: 30,
           borderTopWidth: 0,
           backgroundColor: 'rgba(255,255,255,0.96)',
           elevation: 6,
-          boxShadow: '0 8px 28px rgba(110, 80, 30, 0.12)',
+          boxShadow: '0 8px 28px rgba(30, 35, 60, 0.12)',
         },
         tabBarLabelStyle: { fontSize: 11, fontFamily: KIDS_FONT.semibold, flexShrink: 0 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: '오늘', tabBarIcon: icon('today', 'today-outline') }} />
-      <Tabs.Screen name="week" options={{ title: '일주일', tabBarIcon: icon('calendar', 'calendar-outline') }} />
-      <Tabs.Screen name="piggy" options={{ title: '저금통', href: FEATURES.piggy ? undefined : null, tabBarIcon: icon('wallet', 'wallet-outline') }} />
-      <Tabs.Screen name="academy" options={{ title: '학원', tabBarIcon: icon('school', 'school-outline') }} />
-      <Tabs.Screen name="stickers" options={{ title: '칭찬', href: FEATURES.rewards ? undefined : null, tabBarIcon: icon('diamond', 'diamond-outline') }} />
-      <Tabs.Screen name="manage" options={{ title: '관리', tabBarIcon: icon('settings', 'settings-outline') }} />
+      <Tabs.Screen name="index" options={{ title: '오늘', tabBarAccessibilityLabel: '오늘', tabBarIcon: icon('today', 'today-outline') }} />
+      <Tabs.Screen name="week" options={{ title: '일주일', tabBarAccessibilityLabel: '일주일', tabBarIcon: icon('calendar', 'calendar-outline') }} />
+      <Tabs.Screen name="piggy" options={{ title: '저금통', tabBarAccessibilityLabel: '저금통', href: FEATURES.piggy ? undefined : null, tabBarIcon: icon('wallet', 'wallet-outline') }} />
+      <Tabs.Screen name="academy" options={{ title: '학원', tabBarAccessibilityLabel: '학원', tabBarIcon: icon('school', 'school-outline') }} />
+      <Tabs.Screen name="stickers" options={{ title: '칭찬', tabBarAccessibilityLabel: '칭찬', href: FEATURES.rewards ? undefined : null, tabBarIcon: icon('diamond', 'diamond-outline') }} />
+      <Tabs.Screen name="manage" options={{ title: '관리', tabBarAccessibilityLabel: '관리', tabBarIcon: icon('settings', 'settings-outline') }} />
     </Tabs>
   );
 }

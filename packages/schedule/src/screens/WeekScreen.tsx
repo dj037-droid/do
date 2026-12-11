@@ -250,10 +250,10 @@ export function WeekScreen() {
             zIndex: 100,
           }}
         >
-          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.ink }}>
+          <Text style={{ fontSize: 16, fontWeight: '700', color: '#fff' }}>
             {drag.time} {drag.item.title}
           </Text>
-          <Text style={{ fontSize: 12, color: colors.ink, marginTop: 2 }}>{hint}</Text>
+          <Text style={{ fontSize: 12, color: '#fff', marginTop: 2 }}>{hint}</Text>
         </Animated.View>
       ) : null}
     </View>

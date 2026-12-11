@@ -263,7 +263,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         accessibilityRole="link"
         accessibilityLabel="재미로 보는 우리 가족 성향 보기"
         style={({ pressed }) => [
-          { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, backgroundColor: colors.card },
+          { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
           pressed && { opacity: 0.85 },
         ]}
       >

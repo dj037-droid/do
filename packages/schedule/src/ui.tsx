@@ -20,34 +20,34 @@ import { Icon as BaseIcon, PressableScale, useReducedMotion, type IconName } fro
 export { PressableScale, useReducedMotion, type IconName };
 
 /**
- * 우리아이 하루 테마: 따뜻하고 밝은 "아침 일기장" 느낌.
- * - 크림색 바탕 + 부드러운 흰 카드, 따뜻한 호박색 하나만 강조색으로 씁니다.
- * - 호박색 버튼 위 글자는 진한 갈색(대비 8:1 이상), 흰 글자는 올리지 않습니다.
- * - 제목은 고운바탕(명조), 나머지 글자와 숫자는 Pretendard.
+ * 우리아이 하루 테마: 하얀 바탕에 파스텔 빛이 은은하게 번지는 미니멀 톤.
+ * - 흰 바탕, 얇은 선, 작은 회색 섹션 이름. 버튼은 검정 알약, 작은 강조만 파란색.
+ * - 색은 파스텔 그라데이션(오로라·아바타·다음 셔틀 카드)에서만 씁니다.
+ * - 글꼴은 Pretendard 하나.
  * - 글자색은 모두 바탕 대비 4.5:1 이상입니다.
  * - 예전 화면 코드가 그대로 돌도록 lime·pink·gold 같은 옛 이름도 새 색으로 이어 둡니다.
  */
 export const colors = {
-  bg: '#FAF8F5',
-  glowTop: '#FAF8F5',
+  bg: '#FFFFFF',
+  glowTop: '#FFFFFF',
   card: '#FFFFFF',
-  surface: '#F0ECE5',
-  line: '#ECE7E0',
-  primary: '#F5A524',
-  primarySoft: '#FDF0D8',
-  primaryInk: '#955800',
-  lime: '#F5A524',
-  pink: '#F5A524',
-  cyan: '#3F6FA8',
-  gold: '#FDF0D8',
-  mint: '#F5A524',
-  ink: '#26231F',
-  text: '#26231F',
-  muted: '#6B655D',
-  faint: '#7C756B',
-  warn: '#C2402E',
-  warnSoft: '#FCEBE7',
-  placeholder: '#A8A196',
+  surface: '#F4F5F7',
+  line: '#ECEDF0',
+  primary: '#2F6BEA',
+  primarySoft: '#EDF2FE',
+  primaryInk: '#2457C5',
+  lime: '#2F6BEA',
+  pink: '#2F6BEA',
+  cyan: '#2F6BEA',
+  gold: '#EDF2FE',
+  mint: '#2F6BEA',
+  ink: '#1A1B1F',
+  text: '#1A1B1F',
+  muted: '#6C6F77',
+  faint: '#83868D',
+  warn: '#D23B3B',
+  warnSoft: '#FDECEC',
+  placeholder: '#A6A9AF',
 };
 
 /** 글꼴 이름 (앱이 처음 켜질 때 불러옵니다) */
@@ -55,11 +55,10 @@ export const FONT = {
   regular: 'Pretendard-Regular',
   semibold: 'Pretendard-SemiBold',
   bold: 'Pretendard-Bold',
-  serif: 'GowunBatang-Regular',
 } as const;
 
-/** 제목 글꼴 = 고운바탕 (명조) */
-export const DISPLAY = FONT.serif as string;
+/** 제목 글꼴 = Pretendard 중간 굵기 */
+export const DISPLAY = FONT.semibold as string;
 
 const familyFor = (w: TextStyle['fontWeight']) => {
   const n = w === 'bold' ? 700 : w == null || w === 'normal' ? 400 : Number(w);
@@ -79,19 +78,19 @@ export function Text({ style, ...rest }: React.ComponentProps<typeof RNText>) {
 const NUM: TextStyle = { fontVariant: ['tabular-nums'] };
 
 export const type = StyleSheet.create({
-  display: { fontFamily: FONT.serif, fontSize: 28, lineHeight: 38, letterSpacing: -0.6, color: colors.text },
-  title: { fontFamily: FONT.serif, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: colors.text },
+  display: { fontFamily: FONT.semibold, fontSize: 26, lineHeight: 34, letterSpacing: -0.7, color: colors.text },
+  title: { fontFamily: FONT.semibold, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: colors.text },
   numeral: { fontFamily: FONT.bold, fontSize: 32, lineHeight: 38, letterSpacing: -0.6, color: colors.text, ...NUM },
   body: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 23, letterSpacing: -0.1, color: colors.text },
   label: { fontFamily: FONT.semibold, fontSize: 15, lineHeight: 21, letterSpacing: -0.1, color: colors.text },
   caption: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 19, color: colors.muted },
-  section: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, letterSpacing: 0.3, color: colors.muted },
+  section: { fontFamily: FONT.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.6, color: colors.muted },
   num: NUM,
 });
 
 const isWeb = Platform.OS === 'web';
 /** 부드러운 따뜻한 그림자 */
-export const soft = { boxShadow: '0 6px 20px rgba(110, 80, 30, 0.07)' } as ViewStyle;
+export const soft = { boxShadow: '0 6px 24px rgba(30, 35, 60, 0.08)' } as ViewStyle;
 const easeOut = Easing.bezier(0.23, 1, 0.32, 1);
 
 export function Icon({ name, size = 18, color = colors.text }: { name: IconName; size?: number; color?: string }) {
@@ -133,8 +132,8 @@ export function Screen({
 function Aurora() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 380 }}>
-      <LinearGradient colors={['#DDF2EA', '#EAE5FB', '#FDE9D3']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.6 }} style={StyleSheet.absoluteFill} />
-      <LinearGradient colors={['rgba(250,248,245,0.2)', 'rgba(250,248,245,0.75)', colors.bg]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['#D9F3EC', '#E4E6FB', '#DCEBFB', '#FBE8DC']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.7 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.7)', colors.bg]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
     </View>
   );
 }
@@ -166,12 +165,12 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
 }
 
 const PANELS = {
-  violet: ['#FFF3DE', '#FBD49A'],
-  blue: ['#FFF8EC', '#FDE5BC'],
+  violet: ['#DDF4EC', '#E6E4FB', '#FCE6D8'],
+  blue: ['#E6F0FD', '#EDE9FC'],
   night: [colors.primarySoft, colors.primarySoft],
 } as const;
 
-/** 눈에 띄어야 하는 판 하나 (다음 일정, 요약). 피치빛 그라데이션 위에 진한 글자를 올립니다. */
+/** 눈에 띄어야 하는 판 하나 (다음 일정, 요약). 파스텔 그라데이션 위에 진한 글자를 올립니다. */
 export function Glow({
   children,
   style,
@@ -182,7 +181,7 @@ export function Glow({
   tone?: keyof typeof PANELS;
 }) {
   return (
-    <LinearGradient colors={PANELS[tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: 24, padding: 20 }, soft, style]}>
+    <LinearGradient colors={PANELS[tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: 24, padding: 20 }, style]}>
       {children}
     </LinearGradient>
   );
@@ -207,7 +206,7 @@ export function Gem({ size = 120, dim = false }: { size?: number; dim?: boolean;
 export function Avatar({ emoji, size = 76, online = false }: { emoji: string; size?: number; online?: boolean }) {
   return (
     <View style={{ width: size, height: size }}>
-      <LinearGradient colors={['#FDE3BC', '#F3D9F1', '#D9E9FB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
+      <LinearGradient colors={['#BFEBDD', '#D5D3FA', '#FAD4C0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
         <RNText style={{ fontSize: size * 0.48, lineHeight: size * 0.6 }}>{emoji}</RNText>
       </LinearGradient>
       {online ? (
@@ -250,21 +249,21 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
       accessibilityState={onPress ? { checked: !!selected } : undefined}
       style={({ pressed }) => [
         styles.chip,
-        selected ? { backgroundColor: colors.primarySoft, borderColor: '#F0C064' } : { backgroundColor: colors.card, borderColor: colors.line },
+        selected ? { backgroundColor: colors.ink, borderColor: colors.ink } : { backgroundColor: colors.card, borderColor: colors.line },
         pressed && { opacity: 0.7 },
       ]}
     >
-      <Text style={{ fontSize: 14, fontWeight: selected ? '700' : '500', color: selected ? colors.primaryInk : colors.text }}>{label}</Text>
+      <Text style={{ fontSize: 14, fontWeight: selected ? '700' : '500', color: selected ? '#fff' : colors.text }}>{label}</Text>
     </Pressable>
   );
 }
 
 /**
  * 버튼.
- * - solid: 호박색 바탕 + 진한 글자 (주요 동작)
- * - outline: 흰 바탕 + 테두리 (보조 동작)
- * - light: 흰 바탕 + 진한 글자 (피치색 판 위에서 쓰는 버튼)
- * - ghost: 피치색 판 위의 반투명 버튼
+ * - solid: 검정 알약 + 흰 글자 (주요 동작)
+ * - outline: 흰 바탕 + 얇은 테두리 (보조 동작)
+ * - light: 흰 바탕 + 검정 글자 (파스텔 판 위에서 쓰는 버튼)
+ * - ghost: 파스텔 판 위의 반투명 버튼
  */
 export function Button({
   label,
@@ -281,18 +280,18 @@ export function Button({
   style?: StyleProp<ViewStyle>;
   disabled?: boolean;
 }) {
-  const fg = disabled ? colors.faint : colors.text;
-  const bg = disabled ? colors.surface : variant === 'solid' ? colors.primary : variant === 'ghost' ? 'rgba(255,255,255,0.55)' : colors.card;
+  const fg = disabled ? colors.faint : variant === 'solid' ? '#fff' : colors.text;
+  const bg = disabled ? colors.surface : variant === 'solid' ? colors.ink : variant === 'ghost' ? 'rgba(255,255,255,0.55)' : colors.card;
   return (
     <PressableScale
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      style={[styles.button, { backgroundColor: bg }, variant === 'outline' && { borderWidth: 1, borderColor: colors.line }, variant === 'solid' && !disabled && soft, style]}
+      style={[styles.button, { backgroundColor: bg }, variant === 'outline' && { borderWidth: 1, borderColor: colors.line }, style]}
     >
       {icon ? <Icon name={icon} size={18} color={fg} /> : null}
-      <Text style={{ fontSize: 16, fontWeight: '700', color: fg, letterSpacing: -0.2 }}>{label}</Text>
+      <Text style={{ fontSize: 16, fontWeight: '600', color: fg, letterSpacing: -0.2 }}>{label}</Text>
     </PressableScale>
   );
 }
@@ -369,13 +368,13 @@ export function DateStrip({
             accessibilityLabel={`${d.day}일 ${d.weekday}요일${d.isToday ? ', 오늘' : ''}`}
             style={({ pressed }) => [
               { width: 44, minHeight: 64, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 2 },
-              on && [{ backgroundColor: colors.card }, soft],
+              on && { backgroundColor: colors.ink },
               pressed && !on && { backgroundColor: colors.surface },
-              hoverKey === d.key && { borderWidth: 2, borderColor: colors.primary, borderStyle: 'dashed', backgroundColor: on ? colors.card : colors.primarySoft },
+              hoverKey === d.key && { borderWidth: 2, borderColor: colors.primary, borderStyle: 'dashed', backgroundColor: on ? colors.ink : colors.primarySoft },
             ]}
           >
-            <Text style={{ fontSize: 12, fontWeight: '600', color: colors.muted }}>{d.weekday}</Text>
-            <Text style={[{ fontSize: 18, lineHeight: 24, fontWeight: '700', color: on ? colors.text : colors.muted }, NUM]}>{d.day}</Text>
+            <Text style={{ fontSize: 12, fontWeight: '600', color: on ? 'rgba(255,255,255,0.7)' : colors.muted }}>{d.weekday}</Text>
+            <Text style={[{ fontSize: 18, lineHeight: 24, fontWeight: '700', color: on ? '#fff' : colors.text }, NUM]}>{d.day}</Text>
             <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: d.isToday ? colors.primary : 'transparent' }} />
           </Pressable>
         );
@@ -416,7 +415,7 @@ export function Snackbar({
       <Text style={{ flex: 1, color: '#fff', fontSize: 14, lineHeight: 20 }}>{message}</Text>
       {actionLabel && onAction ? (
         <Pressable onPress={onAction} accessibilityRole="button" style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }, pressed && { opacity: 0.6 }]}>
-          <Text style={{ color: '#FFC861', fontSize: 14, fontWeight: '700' }}>{actionLabel}</Text>
+          <Text style={{ color: '#8FB4FF', fontSize: 14, fontWeight: '700' }}>{actionLabel}</Text>
         </Pressable>
       ) : null}
     </Animated.View>
@@ -472,12 +471,11 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 120, maxWidth: 640, width: '100%', alignSelf: 'center' },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 22,
+    borderRadius: 18,
     padding: 18,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#F0ECE6',
-    boxShadow: '0 4px 18px rgba(90, 70, 40, 0.05)',
+    borderColor: colors.line,
   },
   chip: { paddingHorizontal: 14, minHeight: 36, borderRadius: 999, borderWidth: 1, justifyContent: 'center' },
   button: { minHeight: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 18 },

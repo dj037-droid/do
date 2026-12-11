@@ -69,13 +69,13 @@ export function EntryRow({
             height: 28,
             borderRadius: 14,
             borderWidth: 1.5,
-            borderColor: checked ? colors.primary : '#CFC7BA',
+            borderColor: checked ? colors.primary : '#CDD0D5',
             backgroundColor: checked ? colors.primary : 'transparent',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          {checked ? <Icon name="checkmark" size={17} color={colors.ink} /> : null}
+          {checked ? <Icon name="checkmark" size={17} color="#fff" /> : null}
         </Pressable>
       ) : (
         <View style={{ width: 28 }} />
@@ -256,8 +256,8 @@ function MicButton({ listening, onPress }: { listening: boolean; onPress: () => 
         accessibilityLabel={listening ? '듣기 멈추기' : '눌러서 말하기'}
         style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }] })}
       >
-        <View style={{ width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, boxShadow: '0 6px 18px rgba(245, 165, 36, 0.35)' }}>
-          <Icon name={listening ? 'stop' : 'mic'} size={28} color={colors.ink} />
+        <View style={{ width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink }}>
+          <Icon name={listening ? 'stop' : 'mic'} size={28} color="#fff" />
         </View>
       </Pressable>
     </View>
@@ -325,12 +325,12 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
             width: 50,
             height: 50,
             borderRadius: 25,
-            backgroundColor: pressed ? '#E89A1C' : colors.primary,
+            backgroundColor: pressed ? '#3A3C42' : colors.ink,
             alignItems: 'center',
             justifyContent: 'center',
           })}
         >
-          <Icon name="arrow-forward" size={20} color={colors.ink} />
+          <Icon name="arrow-forward" size={20} color="#fff" />
         </Pressable>
       </View>
 
@@ -343,7 +343,7 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
               onPress={() => understand(e)}
               accessibilityRole="button"
               style={({ pressed }) => [
-                { paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.card },
+                { paddingVertical: 12, paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.surface },
                 pressed && { backgroundColor: colors.surface },
               ]}
             >
@@ -354,7 +354,7 @@ export function VoicePanel({ onSaved }: { onSaved?: (item: Item) => void }) {
       ) : null}
 
       {d ? (
-        <View style={{ marginTop: 14, gap: 10, backgroundColor: colors.card, borderRadius: 22, padding: 18, borderWidth: 1.5, borderColor: colors.primary }}>
+        <View style={{ marginTop: 14, gap: 10, backgroundColor: colors.card, borderRadius: 18, padding: 18, borderWidth: 1.5, borderColor: colors.ink }}>
           <Text style={[type.caption, { color: colors.primaryInk, fontWeight: '600' }]}>이렇게 이해했어요 · {KIND_LABEL[d.kind]}</Text>
           <TextInput
             value={title}
@@ -424,7 +424,7 @@ export function KidSwitcher({ style, showAdd = false }: { style?: object; showAd
                 paddingHorizontal: 14,
                 borderRadius: 999,
                 backgroundColor: on ? colors.card : 'transparent',
-                ...(on ? { boxShadow: '0 4px 14px rgba(110, 80, 30, 0.10)' } : null),
+                ...(on ? { boxShadow: '0 4px 14px rgba(30, 35, 60, 0.10)' } : null),
               },
               pressed && { opacity: 0.8 },
             ]}

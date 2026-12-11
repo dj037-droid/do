@@ -175,8 +175,8 @@ export function FamilyTypeScreen() {
                           accessibilityLabel={`${p.label} ${letter} ${AXIS_WORDS[axis][k]}`}
                           style={{ minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.primary : colors.surface }}
                         >
-                          <Text style={{ fontSize: 16, fontWeight: '800', color: on ? colors.ink : colors.text }}>{letter}</Text>
-                          <Text style={{ fontSize: 11, color: on ? colors.ink : colors.muted }}>{AXIS_WORDS[axis][k]}</Text>
+                          <Text style={{ fontSize: 16, fontWeight: '800', color: on ? '#fff' : colors.text }}>{letter}</Text>
+                          <Text style={{ fontSize: 11, color: on ? '#fff' : colors.muted }}>{AXIS_WORDS[axis][k]}</Text>
                         </Pressable>
                       );
                     })}

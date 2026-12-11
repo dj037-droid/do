@@ -27,7 +27,6 @@ export default function RootLayout() {
     [FONT.regular]: require('../../assets/fonts/Pretendard-Regular.ttf'),
     [FONT.semibold]: require('../../assets/fonts/Pretendard-SemiBold.ttf'),
     [FONT.bold]: require('../../assets/fonts/Pretendard-Bold.ttf'),
-    [FONT.serif]: require('../../assets/fonts/GowunBatang-Regular.ttf'),
   });
   useWebTheme();
   if (!fontsLoaded && !fontError) return null;
@@ -38,7 +37,7 @@ export default function RootLayout() {
         screenOptions={{
           headerTintColor: colors.text,
           headerStyle: { backgroundColor: colors.bg },
-          headerTitleStyle: { color: colors.text, fontFamily: FONT.serif, fontSize: 18 },
+          headerTitleStyle: { color: colors.text, fontFamily: FONT.semibold, fontSize: 17 },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.bg },
           headerBackTitle: '뒤로',
