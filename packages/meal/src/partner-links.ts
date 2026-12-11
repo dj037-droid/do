@@ -154,4 +154,8 @@ export const PARTNER_LINKS: Record<string, string> = {
   '영계': 'https://link.coupang.com/a/jnSs24vgMC',
   '우동면': 'https://link.coupang.com/a/jnSzEnqv1g',
   '익은 김치': 'https://link.coupang.com/a/jnSxhA6FSS',
+  '조미 유부': 'https://link.coupang.com/a/joAJkOA7Xg',
+  '양송이버섯': 'https://link.coupang.com/a/joAyT7dM3E',
+  '냉동 만두': 'https://link.coupang.com/a/joACz1rTFI',
+  '숙주': 'https://link.coupang.com/a/joAFjytSGi',
 };
