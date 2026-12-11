@@ -147,7 +147,7 @@ export function FamilyTypeScreen() {
 
       {/* 엄마·아빠 */}
       <SectionTitle>엄마 · 아빠 성향</SectionTitle>
-      <Muted style={{ marginBottom: 10 }}>알고 있는 4글자(MBTI)를 골라 주세요. 모르는 칸은 비워 둬도 돼요.</Muted>
+      <Muted style={{ marginBottom: 10 }}>알고 있는 성향 4글자(예: ENFP)를 골라 주세요. 모르는 칸은 비워 둬도 돼요.</Muted>
       <View style={{ gap: 10 }}>
         {PARENTS.map((p) => {
           const code = family[p.key] ?? '----';
