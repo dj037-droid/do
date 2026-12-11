@@ -1,0 +1,59 @@
+# 가족 공유·계정 서버(server/family-sync)를 Cloudflare에 올려요.
+# - server/family-sync 안의 파일이 바뀌어 main에 올라가면 자동으로 다시 올려요.
+# - GitHub → Actions → "Deploy family server" → Run workflow 로 직접 실행할 수도 있어요.
+# 필요한 비밀값 (GitHub → Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN  : Cloudflare 'Edit Cloudflare Workers' 템플릿으로 만든 토큰
+#   CLOUDFLARE_ACCOUNT_ID : Cloudflare 계정 ID
+name: Deploy family server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/family-sync/**"
+      - ".github/workflows/deploy-family-sync.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-family-sync
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN 또는 CLOUDFLARE_ACCOUNT_ID 비밀값이 없어요. GitHub Settings → Secrets 에 넣어 주세요."
+            exit 1
+          fi
+
+      - name: Deploy to Cloudflare
+        id: deploy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: server/family-sync
+          command: deploy
+
+      - name: Show server address
+        env:
+          URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          {
+            echo "## 가족 공유 서버가 올라갔어요"
+            echo
+            echo "서버 주소: \`${URL}\`"
+            echo
+            echo "이 주소를 expo.dev 환경 변수 \`EXPO_PUBLIC_FAMILY_SERVER\` 에 넣고 앱을 다시 빌드하세요."
+          } >> "$GITHUB_STEP_SUMMARY"
