@@ -231,6 +231,30 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
   );
 }
 
+/** 동네 학원 찾기 아래 안내: 검색 결과를 어떻게 보고, 상담 전에 무엇을 확인할지 */
+const SEARCH_TIPS = [
+  '검색 결과는 카카오맵에 등록된 곳을 가까운 순으로 보여 줘요. 앱이 학원을 평가하거나 보증하지 않아요.',
+  '교육청에 정식 등록된 학원인지, 나이스(NEIS) 학원·교습소 정보에서 확인할 수 있어요.',
+  '수강료는 학원 안에 게시하게 되어 있어요. 교재비·차량비 같은 추가 비용도 함께 물어보세요.',
+  '셔틀을 탄다면 어린이 통학버스로 신고된 차량인지, 보호자(동승자)가 함께 타는지 확인하세요.',
+  '등록 전에 체험 수업으로 아이 반응을 먼저 보고, 다녀와서 ‘아이 반응’에 기록해 두세요.',
+];
+function SearchGuide() {
+  return (
+    <View style={{ marginTop: 6, borderRadius: 14, backgroundColor: colors.surface, padding: 14, gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Icon name="information-circle-outline" size={16} color={colors.muted} />
+        <Text style={[type.caption, { fontWeight: '700', color: colors.text }]}>동네 학원 찾기 전에 알아 두세요</Text>
+      </View>
+      {SEARCH_TIPS.map((t) => (
+        <Text key={t} style={{ fontSize: 13, lineHeight: 19, color: colors.muted }}>
+          · {t}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
 /** 공식 기준 한 줄 카드: 상태 · 제목 · 설명 · 출처 */
 function OfficialCard({ c }: { c: OfficialCheck }) {
   const tone = c.status === 'good' ? { bg: '#E7F6EF', fg: '#12805C', label: '좋아요' } : c.status === 'warn' ? { bg: colors.warnSoft, fg: colors.warn, label: '살펴봐요' } : { bg: colors.primarySoft, fg: colors.primaryInk, label: '참고' };
@@ -479,6 +503,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
                 />
               ))}
             </Row>
+            <SearchGuide />
           </Card>
           <View style={{ gap: 12 }}>
             {recs.map((r) => (
