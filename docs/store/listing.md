@@ -18,7 +18,7 @@
 | 가격 | 무료 (앱 내 구매 없음, 광고 SDK 없음, 장보기에 쿠팡 파트너스 제휴 링크) |
 | 개인정보처리방침 URL | https://claude.ai/artifact/XxibzymnpDEMCpPBkeEQ1e (공개 설정 필요) |
 | 이용약관 URL | https://claude.ai/artifact/9SL1sj4JrMoR6Eb327YVXZ (공개 설정 필요) |
-| 개발자 이름 | 우리집스튜디오 |
+| 개발자 이름 | 우리집 스튜디오 |
 | 지원 이메일 | woorizipofficial@gmail.com |
 | 지원 URL | 이용약관 주소와 같게 써도 됩니다 (또는 블로그 주소) |
 
