@@ -215,11 +215,11 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
                 ) : null}
               </Pressable>
             ))}
-            <Muted>카카오맵 검색 결과를 가까운 순으로 보여 드려요. 광고나 제휴가 아니에요.</Muted>
+            <Muted>카카오맵에 학원으로 등록된 곳 중 가까운 순으로 안내해요. 지도에 없는 학원은 나오지 않을 수 있어요. 광고·제휴와 관계없어요.</Muted>
           </View>
         ) : (
           <View style={{ gap: 8 }}>
-            {nearby.status === 'done' ? <Muted>근처 3km 안에서 찾지 못했어요. 지도에서 넓게 찾아보세요.</Muted> : null}
+            {nearby.status === 'done' ? <Muted>주변 지도에 등록된 학원을 찾지 못했어요. 지도에 없는 학원도 있으니, 지도 앱에서 넓게 찾아보거나 주변 추천을 참고해 주세요.</Muted> : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button label="네이버 지도" icon="map" variant="outline" onPress={() => Linking.openURL(urls.naver)} style={{ flex: 1 }} />
               <Button label="카카오맵" icon="navigate" variant="outline" onPress={() => Linking.openURL(urls.kakao)} style={{ flex: 1 }} />
@@ -233,24 +233,29 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
 
 /** 동네 학원 찾기 아래 안내: 검색 결과를 어떻게 보고, 상담 전에 무엇을 확인할지 */
 const SEARCH_TIPS = [
-  '검색 결과는 카카오맵에 등록된 곳을 가까운 순으로 보여 줘요. 앱이 학원을 평가하거나 보증하지 않아요.',
-  '교육청에 정식 등록된 학원인지, 나이스(NEIS) 학원·교습소 정보에서 확인할 수 있어요.',
-  '수강료는 학원 안에 게시하게 되어 있어요. 교재비·차량비 같은 추가 비용도 함께 물어보세요.',
-  '셔틀을 탄다면 어린이 통학버스로 신고된 차량인지, 보호자(동승자)가 함께 타는지 확인하세요.',
-  '등록 전에 체험 수업으로 아이 반응을 먼저 보고, 다녀와서 ‘아이 반응’에 기록해 두세요.',
+  '검색 범위: 입력하신 동네를 기준으로 반경 약 3km(결과가 없으면 6km) 안에서, 카카오맵에 학원으로 등록된 곳만 가까운 순으로 안내해요.',
+  '빠진 학원이 있을 수 있어요: 지도에 등록하지 않았거나 다른 업종으로 등록된 학원, 공부방·교습소·개인 레슨은 결과에 나오지 않을 수 있어요. 지역 맘카페나 주변 추천도 함께 참고해 주세요.',
+  '참고용 정보예요: 결과는 지도 서비스의 공개 정보를 그대로 보여 주는 것이고, 앱이 학원의 수업 질이나 운영 상태를 평가하거나 보증하지 않아요. 광고·제휴와도 관계없어요.',
+  '등록 여부 확인: 교육청에 정식 등록된 학원·교습소인지는 나이스(NEIS) 학원·교습소 정보에서 확인할 수 있어요.',
+  '상담 때 확인할 것: 게시된 수강료 외에 교재비·차량비 같은 추가 비용, 셔틀이라면 어린이 통학버스 신고 여부와 보호자(동승자) 탑승 여부를 꼭 물어보세요.',
+  '체험 수업 먼저: 등록 전에는 체험 수업으로 아이 반응을 먼저 보고, 다녀온 뒤 학원 일정의 ‘아이 반응’에 기록해 두면 다음 분석에 반영돼요.',
 ];
 function SearchGuide() {
   return (
     <View style={{ marginTop: 6, borderRadius: 14, backgroundColor: colors.surface, padding: 14, gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Icon name="information-circle-outline" size={16} color={colors.muted} />
-        <Text style={[type.caption, { fontWeight: '700', color: colors.text }]}>동네 학원 찾기 전에 알아 두세요</Text>
+        <Text style={[type.caption, { fontWeight: '700', color: colors.text }]}>동네 학원 검색 결과 안내</Text>
       </View>
-      {SEARCH_TIPS.map((t) => (
-        <Text key={t} style={{ fontSize: 13, lineHeight: 19, color: colors.muted }}>
-          · {t}
-        </Text>
-      ))}
+      {SEARCH_TIPS.map((t) => {
+        const i = t.indexOf(': ');
+        return (
+          <Text key={t} style={{ fontSize: 13, lineHeight: 19, color: colors.muted }}>
+            · {i > 0 ? <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>{t.slice(0, i)} </Text> : null}
+            {i > 0 ? t.slice(i + 2) : t}
+          </Text>
+        );
+      })}
     </View>
   );
 }
@@ -488,7 +493,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
               returnKeyType="search"
               style={{ minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: colors.ink, backgroundColor: colors.card }}
             />
-            <Muted>한 번 넣어 두면 추천 학원마다 우리 동네 학원을 자동으로 찾아 드려요.</Muted>
+            <Muted>한 번 넣어 두면 추천 학원마다 우리 동네 지도에 등록된 학원을 자동으로 찾아 드려요.</Muted>
             <Text style={[type.caption, { fontWeight: '800', color: colors.text, marginTop: 4 }]}>학군지에서 찾아보기</Text>
             <Row>
               {SCHOOL_DISTRICTS.map((d) => (
