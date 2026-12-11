@@ -34,19 +34,16 @@ function page(kid: SheetKid, dateKey: string): string {
   const rows = entries
     .map((e) => {
       const r = rowText(e);
-      const bring = e.role === 'main' && e.item.bring?.length
-        ? `<div class="bring">챙길 것 ${e.item.bring.map((b) => `<span class="mini"><i></i>${esc(b)}</span>`).join('')}</div>`
-        : '';
       return `<tr>
         <td class="time">${esc(e.time)}</td>
         <td class="icon">${r.icon}</td>
-        <td class="what"><b>${esc(r.title)}</b>${r.sub ? `<div class="sub">${esc(r.sub)}</div>` : ''}${bring}</td>
+        <td class="what"><b>${esc(r.title)}</b>${r.sub ? `<div class="sub">${esc(r.sub)}</div>` : ''}</td>
         <td class="box"><i></i></td>
       </tr>`;
     })
     .join('');
   // 일정이 많은 날은 줄 간격과 글자를 줄여서 하루가 꼭 한 장에 들어가게 해요.
-  const load = entries.length + entries.filter((e) => e.role === 'main' && e.item.bring?.length).length * 0.5;
+  const load = entries.length;
   const density = load > 10 ? ' tight packed' : load > 7 ? ' tight' : load > 5 ? ' compact' : load <= 3.5 ? ' roomy' : '';
   return `<section class="page${density}">
     <header>
@@ -104,9 +101,6 @@ export function checklistHtml(kids: SheetKid[], dateKeys: string[]): string {
   .icon { width: 40px; font-size: 22px; text-align: center; }
   .what b { font-size: 19px; font-weight: 700; letter-spacing: -0.4px; }
   .sub { font-size: 13px; color: #666; margin-top: 2px; }
-  .bring { font-size: 13px; color: #444; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
-  .mini { display: inline-flex; align-items: center; gap: 4px; }
-  .mini i { width: 14px; height: 14px; border: 1.5px solid #1a1b1f; border-radius: 4px; display: inline-block; }
   .box { width: 56px; text-align: right; }
   .box i { width: 34px; height: 34px; border: 2.5px solid #1a1b1f; border-radius: 10px; display: inline-block; }
   .rest { font-size: 22px; text-align: center; padding: 60px 0; line-height: 1.6; }
@@ -130,20 +124,18 @@ export function checklistHtml(kids: SheetKid[], dateKeys: string[]): string {
   .roomy .time { font-size: 20px; width: 76px; }
   .roomy .icon { font-size: 30px; width: 52px; }
   .roomy .what b { font-size: 25px; }
-  .roomy .sub, .roomy .bring { font-size: 15px; }
-  .roomy .mini i { width: 17px; height: 17px; }
+  .roomy .sub { font-size: 15px; }
   .roomy .box i { width: 44px; height: 44px; border-width: 3px; border-radius: 12px; }
   /* 일정이 많은 날 */
   .compact td { padding: 8px 4px; }
   .compact .what b { font-size: 17px; }
   .compact .icon { font-size: 19px; }
   .compact .box i { width: 30px; height: 30px; }
-  .compact .bring { margin-top: 3px; }
   .tight td { padding: 5px 4px; }
   .tight .what b { font-size: 15px; }
   .tight .time { font-size: 15px; }
   .tight .icon { font-size: 16px; width: 32px; }
-  .tight .sub, .tight .bring { font-size: 11.5px; margin-top: 1px; }
+  .tight .sub { font-size: 11.5px; margin-top: 1px; }
   .tight .box i { width: 26px; height: 26px; border-width: 2px; border-radius: 8px; }
   .tight .foot { gap: 8px; padding-top: 10px; }
   .tight .mood span { font-size: 20px; }

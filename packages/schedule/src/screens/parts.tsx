@@ -51,6 +51,9 @@ export function EntryRow({
             {sub}
           </Muted>
         ) : null}
+        {role === 'main' && item.kind !== 'study' && item.bring?.length ? (
+          <Muted numberOfLines={1}>챙길 것: {item.bring.join(', ')}</Muted>
+        ) : null}
       </Pressable>
       {onToggle && role === 'main' ? (
         <Pressable

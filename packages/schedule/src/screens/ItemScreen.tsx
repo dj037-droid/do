@@ -102,7 +102,7 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
     if (errors.length) return;
     const clean = Object.fromEntries(Object.entries(s).filter(([, v]) => v)) as Shuttle;
     const bring = bringText.split(/[,，、\n]/).map((x) => x.trim()).filter(Boolean);
-    saveItem({ ...it, bring: bring.length ? bring : undefined, id: it.id || uid(), title: it.title.trim(), date: it.days.length ? undefined : it.date, shuttle: Object.keys(clean).length ? clean : undefined, end: it.end || undefined, fee: it.kind === 'other' ? undefined : it.fee });
+    saveItem({ ...it, bring: bring.length && it.kind !== 'study' ? bring : undefined, id: it.id || uid(), title: it.title.trim(), date: it.days.length ? undefined : it.date, shuttle: Object.keys(clean).length ? clean : undefined, end: it.end || undefined, fee: it.kind === 'other' ? undefined : it.fee });
     router.back();
   };
 
@@ -137,8 +137,12 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
         <Field label="장소 · 학원 이름" value={it.place} onChange={(place) => set({ place })} />
         <Field label="연락처" value={it.phone} onChange={(phone) => set({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />
         <Field label={it.kind === 'study' ? '공부 내용' : '메모'} value={it.memo} onChange={(memo) => set({ memo })} placeholder={it.kind === 'study' ? '예: 학습지 1장' : '예: 2층 201호'} />
-        <Field label="챙길 것 (쉼표로 나눠 적기)" value={bringText} onChange={setBringText} placeholder="예: 도복, 띠, 물병" />
-        <Muted>인쇄한 체크리스트에도 챙길 것 칸이 생겨요.</Muted>
+        {it.kind !== 'study' ? (
+          <>
+            <Field label="챙길 것 (쉼표로 나눠 적기)" value={bringText} onChange={setBringText} placeholder="예: 도복, 띠, 물병" />
+            <Muted>오늘·일주일 일정에 챙길 것이 함께 보여요.</Muted>
+          </>
+        ) : null}
       </Card>
 
       {fee ? (
