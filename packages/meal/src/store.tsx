@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { buildWeekPlan, candidates, toDateKey } from './logic';
 import { bestForSlot } from './nutrition';
+import { DEFAULT_REMINDER, syncReminders, type ReminderSetting } from './reminders';
 import type { DayPlan, MealTime, Member } from './types';
 
 const STORAGE_KEY = 'woorizip.meal.v1';
@@ -23,6 +24,8 @@ interface Persisted {
   seenSplitIntro?: boolean;
   /** 식단 짜는 방식 버전. 바뀌면 새 방식(영양 균형)으로 다시 짭니다. */
   planVersion?: number;
+  /** 저녁 메뉴 알림 */
+  reminder?: ReminderSetting;
 }
 
 const PLAN_VERSION = 3;
@@ -41,6 +44,8 @@ interface MealStore extends Persisted {
   toggleChecked: (key: string) => void;
   clearChecked: () => void;
   toggleFavorite: (id: string) => void;
+  reminder: ReminderSetting;
+  setReminder: (r: ReminderSetting) => void;
 }
 
 const Ctx = createContext<MealStore | null>(null);
@@ -85,6 +90,14 @@ export function MealProvider({
   useEffect(() => {
     if (ready) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
   }, [state, ready]);
+
+  // 식단이나 알림 설정이 바뀌면 저녁 메뉴 알림을 다시 예약합니다.
+  const reminder = state.reminder ?? DEFAULT_REMINDER;
+  useEffect(() => {
+    if (ready) syncReminders(state.plan, reminder, recipeHref);
+  }, [ready, state.plan, reminder.on, reminder.hour, recipeHref]);
+
+  const setReminder = useCallback((r: ReminderSetting) => setState((s) => ({ ...s, reminder: r })), []);
 
   const setMembers = useCallback((members: Member[]) => {
     setState((s) => ({ ...s, members, isSample: false, plan: buildWeekPlan(members, new Date()), checked: [] }));
@@ -148,8 +161,10 @@ export function MealProvider({
       toggleChecked,
       clearChecked,
       toggleFavorite,
+      reminder,
+      setReminder,
     }),
-    [state, ready, recipeHref, setMembers, regeneratePlan, restorePlan, dismissSplitIntro, swapMeal, setMeal, toggleChecked, clearChecked, toggleFavorite],
+    [state, ready, recipeHref, setMembers, regeneratePlan, restorePlan, dismissSplitIntro, swapMeal, setMeal, toggleChecked, clearChecked, toggleFavorite, setReminder],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

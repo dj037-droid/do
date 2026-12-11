@@ -7,6 +7,7 @@ import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../legal';
 import { ALLERGEN_LABEL } from '../recipes';
 import { DISLIKES } from '../dislikes';
 import { ageText, GROUP_LABEL, ageGroup, josa } from '../logic';
+import { askReminderPermission, REMINDER_HOURS, remindersSupported } from '../reminders';
 import { useMeal } from '../store';
 import type { Allergen, Member } from '../types';
 
@@ -254,8 +255,50 @@ export function FamilyScreen() {
           update([...draft, { id: `m${Date.now()}`, name: `가족 ${draft.length + 1}`, ageMonths: 7 * 12, allergies: [], dislikes: [] }])
         }
       />
+      <ReminderSettings />
       <AppInfo />
     </Screen>
+  );
+}
+
+/** 저녁 메뉴 알림: 켜면 정한 시각에 그날 저녁 메뉴를 알려 줍니다. 권한은 켤 때만 물어봐요. */
+function ReminderSettings() {
+  const { reminder, setReminder } = useMeal();
+  const [denied, setDenied] = useState(false);
+  const turnOn = async () => {
+    const ok = await askReminderPermission();
+    setDenied(!ok);
+    if (ok) setReminder({ ...reminder, on: true });
+  };
+  return (
+    <View style={{ marginTop: 40, gap: 12 }}>
+      <SectionTitle>저녁 메뉴 알림</SectionTitle>
+      <Muted style={{ lineHeight: 19 }}>
+        매일 정한 시각에 "오늘 저녁은 ○○ 어때요?"라고 알려 드려요. 알림을 누르면 바로 레시피가 열려요.
+      </Muted>
+      {!remindersSupported ? (
+        <Muted>알림은 휴대폰 앱에서 쓸 수 있어요.</Muted>
+      ) : (
+        <>
+          <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+            <Chip label="켜기" selected={reminder.on} onPress={turnOn} />
+            <Chip label="끄기" selected={!reminder.on} onPress={() => setReminder({ ...reminder, on: false })} />
+          </Row>
+          {reminder.on ? (
+            <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+              {REMINDER_HOURS.map((h) => (
+                <Chip key={h} label={`오후 ${h - 12}시`} selected={reminder.hour === h} onPress={() => setReminder({ ...reminder, hour: h })} />
+              ))}
+            </Row>
+          ) : null}
+          {denied ? (
+            <Muted style={{ color: colors.warn, lineHeight: 19 }}>
+              알림이 꺼져 있어요. 휴대폰 설정 → 알림 → 우리집 식탁에서 알림을 허용해 주세요.
+            </Muted>
+          ) : null}
+        </>
+      )}
+    </View>
   );
 }
 

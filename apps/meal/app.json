@@ -50,6 +50,12 @@
           "imageWidth": 180,
           "backgroundColor": "#FFFFFF"
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#FFC83D"
+        }
       ]
     ],
     "description": "가족 나이와 알레르기에 맞춰 아침·저녁 메뉴를 추천하고, 아기 몫 덜어내기 레시피와 장보기 목록을 만들어 주는 가족 식단 앱",
