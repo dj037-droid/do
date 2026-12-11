@@ -1,4 +1,5 @@
 import { AGES, ageLabel } from '../time';
+import { JoinForm } from './FamilyShare';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
@@ -68,8 +69,9 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
       <View style={{ gap: 10 }}>
         <Button label="우리 아이로 시작하기" onPress={() => setStep(1)} />
         <Button label="샘플 먼저 둘러보기" variant="outline" onPress={browse} />
+        <Button label="가족에게 초대 코드를 받았어요" variant="outline" icon="people-outline" onPress={() => setStep(9)} />
       </View>
-    ) : step === 1 && addMode ? (
+    ) : step === 9 ? null : step === 1 && addMode ? (
       <Button label={trimmed ? `${trimmed} 추가하기` : '이름을 적어 주세요'} icon="add" disabled={!trimmed} onPress={add} />
     ) : step === 1 ? (
       <Button label={trimmed ? '다음' : '이름을 적어 주세요'} disabled={!trimmed} onPress={() => setStep(2)} />
@@ -87,7 +89,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
             onPress={() => (addMode ? (router.canGoBack() ? router.back() : router.replace('/' as never)) : setStep(step - 1))}
             color={colors.text}
           />
-          {addMode ? <View /> : <Steps at={step} />}
+          {addMode || step === 9 ? <View /> : <Steps at={step} />}
           <View style={{ width: 44 }} />
         </View>
       ) : null}
@@ -116,7 +118,17 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
               </View>
             ))}
           </View>
-          <Muted style={{ marginTop: 20 }}>모든 정보는 이 폰에만 저장돼요. 회원가입도 필요 없어요.</Muted>
+          <Muted style={{ marginTop: 20 }}>회원가입 없이 시작해요. 가족 초대를 쓰기 전까지 모든 정보는 이 휴대폰에만 저장돼요.</Muted>
+        </>
+      ) : null}
+
+      {step === 9 ? (
+        <>
+          <Text style={[type.display, { marginTop: 12 }]} accessibilityRole="header">
+            가족과 연결하기
+          </Text>
+          <Muted style={{ marginTop: 6, marginBottom: 20 }}>엄마·아빠가 보낸 8자리 초대 코드를 넣으면, 같은 일정과 등하원 알림을 함께 받아요.</Muted>
+          <JoinForm onJoined={() => router.replace('/' as never)} />
         </>
       ) : null}
 

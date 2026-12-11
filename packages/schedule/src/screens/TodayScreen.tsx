@@ -11,7 +11,7 @@ import { describe } from '../parse';
 import { balanceOf } from '../coins';
 import type { Item } from '../types';
 import { EntryRow, SharePreview, VoicePanel, KidSwitcher } from './parts';
-import { GemTree } from './GemTree';
+import { PrintCard } from './PrintCard';
 
 /** 30초마다 화면 시계를 갱신 (다음 셔틀 남은 시간) */
 function useNow() {
@@ -37,7 +37,7 @@ export function TodayScreen() {
   const [saved, setSaved] = useState<Item | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const coins = balanceOf(done, bank);
-  const status = complete ? '오늘 다 했어! 🎉' : left ? `할 일 ${left}개 남았어` : '오늘은 쉬는 날';
+  const status = complete ? '오늘 일정 모두 끝! 🎉' : left ? `남은 일정 ${left}개` : '오늘은 쉬는 날';
 
   return (
     <Screen
@@ -152,24 +152,8 @@ export function TodayScreen() {
         </Glow>
       ) : null}
 
-      {/* 보석 나무: 오늘 할 일을 다 하면 보석 하나 */}
-      <GemTree today={today} />
-
-      {/* 엄마 아빠가 없는 날: 아이 혼자 보는 화면 */}
-      <PressableScale
-        onPress={() => router.push('/solo' as never)}
-        accessibilityRole="link"
-        accessibilityLabel="혼자서도 척척 모드 열기"
-        scaleTo={0.98}
-        style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 16 }}
-      >
-        <Text style={{ fontSize: 34 }}>🦸</Text>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={type.label}>혼자서도 척척</Text>
-          <Text style={type.caption}>엄마 아빠가 없는 날에도 지금 할 일과 챙길 것을 크게 보고 혼자 하나씩 해요</Text>
-        </View>
-        <Icon name="chevron-forward" size={18} color={colors.muted} />
-      </PressableScale>
+      {/* 아이에게 줄 종이 체크리스트 (아이는 휴대폰이 없어요) */}
+      <PrintCard />
 
       <SectionTitle>말로 등록하기</SectionTitle>
       <VoicePanel onSaved={setSaved} />

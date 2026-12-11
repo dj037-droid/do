@@ -17,7 +17,6 @@ export { StickerScreen } from './screens/StickerScreen';
 export { ManageScreen } from './screens/ManageScreen';
 export { ItemScreen } from './screens/ItemScreen';
 export { PortfolioScreen } from './screens/PortfolioScreen';
-export { SoloScreen } from './screens/SoloScreen';
 export { WelcomeScreen } from './screens/WelcomeScreen';
 export { FamilyTypeScreen } from './screens/FamilyTypeScreen';
 export { PiggyScreen } from './screens/PiggyScreen';

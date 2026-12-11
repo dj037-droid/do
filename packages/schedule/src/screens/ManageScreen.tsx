@@ -20,6 +20,7 @@ import { notificationPermission } from "../notify";
 import { CARE_EMOJIS, honor } from "../care";
 import { caregiverWeekText } from "../share";
 import { KidSwitcher, SharePreview } from "./parts";
+import { FamilyShareCard } from "./FamilyShare";
 import { RuleLadder } from "./StickerScreen";
 import { FEATURES } from "../features";
 import { useKids } from "../store";
@@ -28,51 +29,6 @@ import type { Caregiver, Item, PayRule } from "../types";
 import { uid } from "../store";
 
 const AVATARS = ["🐰", "🐯", "🦊", "🐼", "🦄", "🐶", "🐱", "🦖"];
-
-/** 부모님 확인: 아이가 설정을 바꾸지 않도록 간단한 덧셈을 물어봅니다. */
-export function ParentGate({ onPass }: { onPass: () => void }) {
-  const [a, b] = useMemo(
-    () => [
-      6 + Math.floor(Math.random() * 7),
-      5 + Math.floor(Math.random() * 8),
-    ],
-    [],
-  );
-  const [v, setV] = useState("");
-  const [wrong, setWrong] = useState(false);
-  return (
-    <Card style={{ gap: 12 }}>
-      <Text style={type.title}>부모님 확인</Text>
-      <Text style={type.body}>
-        {a} + {b} = ?
-      </Text>
-      <TextInput
-        value={v}
-        onChangeText={(t) => (setV(t.replace(/[^0-9]/g, "")), setWrong(false))}
-        keyboardType="number-pad"
-        accessibilityLabel="덧셈 답"
-        style={{
-          minHeight: 48,
-          borderWidth: 1,
-          borderColor: wrong ? colors.warn : colors.ink,
-          borderRadius: 8,
-          paddingHorizontal: 14,
-          fontSize: 18,
-          color: colors.ink,
-        }}
-      />
-      {wrong ? (
-        <Text style={{ color: colors.warn, fontSize: 13 }}>
-          다시 계산해 주세요.
-        </Text>
-      ) : null}
-      <Button
-        label="확인"
-        onPress={() => (Number(v) === a + b ? onPass() : setWrong(true))}
-      />
-    </Card>
-  );
-}
 
 function ItemRow({ item }: { item: Item }) {
   const s = item.shuttle;
@@ -323,8 +279,6 @@ export function ManageScreen() {
     caregivers,
     setCaregivers,
     duty,
-    parentOk,
-    passParent,
     kids,
     activeId,
     removeKid,
@@ -348,17 +302,6 @@ export function ManageScreen() {
   const others = items
     .filter((i) => i.kind === "kinder" || i.kind === "other")
     .sort(byStart);
-
-  if (!parentOk) {
-    return (
-      <Screen>
-        <Title sub="학원·셔틀·학습 일정과 함께 돌보는 사람을 정하는 곳이에요">
-          관리
-        </Title>
-        <ParentGate onPass={passParent} />
-      </Screen>
-    );
-  }
 
   return (
     <Screen>
@@ -444,6 +387,9 @@ export function ManageScreen() {
           />
         ) : null}
       </Card>
+
+      <SectionTitle>가족과 함께 보기</SectionTitle>
+      <FamilyShareCard />
 
       <SectionTitle>함께 돌보는 사람</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>

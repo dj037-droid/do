@@ -24,7 +24,6 @@ import {
 } from '../portfolio';
 import { KidSwitcher } from './parts';
 import { useKids } from '../store';
-import { ParentGate } from './ManageScreen';
 import { CHILD_TYPES, josa } from '../personality';
 import { WEEKDAY } from '../time';
 
@@ -197,24 +196,8 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
   );
 }
 
-/**
- * 학원 분석 화면. 탭으로 열 때는 지도·외부 링크가 있어서 관리 화면처럼 부모님 확인을 먼저 거칩니다.
- */
+/** 학원 분석 화면 (양육자 전용 앱이라 따로 확인 없이 열려요) */
 export function PortfolioScreen({ asTab = false }: { asTab?: boolean } = {}) {
-  const { parentOk, passParent } = useKids();
-  if (asTab && !parentOk) {
-    return (
-      <Screen>
-        <Text style={[type.display, { marginTop: 8 }]} accessibilityRole="header">
-          학원 분석
-        </Text>
-        <Text style={[type.body, { color: colors.muted, marginTop: 6, marginBottom: 18 }]}>
-          우리 아이 학원을 분석하고 동네 학원을 추천하는 부모님 화면이에요.
-        </Text>
-        <ParentGate onPass={passParent} />
-      </Screen>
-    );
-  }
   return <PortfolioBody asTab={asTab} />;
 }
 

@@ -3,6 +3,22 @@ import { coinsEarned, EMPTY_BANK, type Bank } from './coins';
 import type { EduGoal } from './portfolio';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { syncAlarms } from './notify';
+import { AppState } from 'react-native';
+import {
+  createFamily as apiCreate,
+  FamilyError,
+  familyErrorText,
+  familyReady,
+  joinFamily as apiJoin,
+  leaveFamily as apiLeave,
+  mergeDocs,
+  newInviteCode,
+  pullFamily,
+  pushFamily,
+  sameDoc,
+  type FamilyLink,
+  type SharedDoc,
+} from './sync';
 import { SAMPLE_CAREGIVERS, SAMPLE_CHILD, SAMPLE_DUTY, SAMPLE_ITEMS, SAMPLE_WISHES, sampleDone } from './sample';
 import type { Caregiver, Child, DutyMap, Item, Payday, PayRule } from './types';
 import type { DoneMap, Goals } from './rewards';
@@ -55,8 +71,6 @@ export interface KidData {
   type?: string;
   /** 저금통 (경제 습관) */
   bank?: Bank;
-  /** 보석 나무: 할 일을 다 한 날 받아서 단 보석 */
-  gems?: { date: string; gem: string }[];
 }
 
 /** 저장되는 전체 정보. 돌보는 사람·설정·엄마 아빠 성향은 아이들이 함께 씁니다 */
@@ -70,6 +84,8 @@ interface Persisted {
   onboarded: boolean;
   /** 엄마·아빠 성향 4글자. 모르는 칸은 '-' */
   parents: { mom?: string; dad?: string };
+  /** 가족 공유 (초대 코드로 연결된 가족 공간) */
+  link?: FamilyLink;
 }
 
 export interface FamilyTypes {
@@ -88,9 +104,6 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
   isSample: boolean;
   onboarded: boolean;
   family: FamilyTypes;
-  /** 이번에 앱을 켠 동안 부모님 확인을 통과했는지 (저장하지 않음) */
-  parentOk: boolean;
-  passParent: () => void;
   saveItem: (item: Item) => void;
   removeItem: (id: string) => Item | undefined;
   restoreItem: (item: Item) => void;
@@ -117,10 +130,17 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
   removeKid: (id: string) => void;
   bank: Bank;
   setBank: (fn: (b: Bank) => Bank) => void;
-  gems: { date: string; gem: string }[];
-  hangGem: (date: string, gem: string) => void;
   /** 부모님이 바라는 방향 (샘플에서도 바꿔 볼 수 있어요) */
   setGoal: (goal: EduGoal) => void;
+  /** 가족 공유 */
+  link?: FamilyLink;
+  sync: SyncStatus;
+  familyReady: boolean;
+  createFamily: (me: { name: string; emoji?: string }) => Promise<string | null>;
+  joinFamily: (code: string, me: { name: string; emoji?: string }) => Promise<string | null>;
+  leaveFamily: () => Promise<void>;
+  resetInviteCode: () => Promise<string | null>;
+  syncNow: () => void;
 }
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -139,8 +159,6 @@ const SAMPLE_KID: KidData = {
   investments: [],
   duty: SAMPLE_DUTY,
   paydays: [],
-  // 샘플: 다 채운 나무 1그루 + 키우는 나무(보석 11개)
-  gems: Array.from({ length: 31 }, (_, i) => ({ date: `sample-${String(i).padStart(2, '0')}`, gem: ['ruby', 'gold', 'sapphire', 'emerald', 'amethyst', 'diamond', 'pearl'][(i * 3) % 7] })),
   bank: { spent: SAMPLE_SPENT, bonus: 0, goal: { title: '레고 공룡 세트', price: 30 }, log: [] },
 };
 
@@ -170,6 +188,30 @@ const DEFAULTS: Persisted = {
   onboarded: false,
   parents: {},
 };
+
+/** 가족과 함께 보는 부분만 꺼내요 */
+const sharedOf = (s: Persisted): SharedDoc => ({
+  kids: s.kids.map((k) => ({ id: k.id, child: k.child, items: k.items, duty: k.duty, done: k.done })),
+  caregivers: s.caregivers,
+});
+/** 가족 문서를 이 휴대폰 정보에 반영해요 (이 휴대폰에만 있는 값은 그대로) */
+const applyShared = (s: Persisted, doc: SharedDoc): Persisted => {
+  if (!doc.kids.length) return { ...s, caregivers: doc.caregivers.length ? doc.caregivers : s.caregivers };
+  const kids = doc.kids.map((d) => {
+    const mine = s.kids.find((k) => k.id === d.id);
+    return { ...(mine ?? newKid(d.child)), id: d.id, child: d.child, items: d.items, duty: d.duty, done: d.done };
+  });
+  return {
+    ...s,
+    kids,
+    activeId: kids.some((k) => k.id === s.activeId) ? s.activeId : kids[0].id,
+    caregivers: doc.caregivers,
+    isSample: false,
+    onboarded: true,
+  };
+};
+
+export type SyncStatus = { state: 'off' | 'syncing' | 'ok' | 'error'; at?: number; message?: string };
 
 /** 예전(아이 한 명) 저장 형식을 새 형식으로 옮깁니다 */
 type Legacy = Partial<Omit<KidData, 'id'>> & { family?: FamilyTypes; settings?: Settings; caregivers?: Caregiver[]; isSample?: boolean; onboarded?: boolean };
@@ -208,8 +250,6 @@ const Ctx = createContext<Store | null>(null);
 export function KidsProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [state, setState] = useState<Persisted>(DEFAULTS);
-  const [parentOk, setParentOk] = useState(false);
-  const passParent = useCallback(() => setParentOk(true), []);
   const lastAlarms = useRef<string>('');
 
   useEffect(() => {
@@ -233,6 +273,109 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state, ready]);
 
+  /* ── 가족 공유: 바뀌면 올리고, 주기적으로 받아요 ── */
+  const [sync, setSync] = useState<SyncStatus>({ state: 'off' });
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const busy = useRef(false);
+
+  /** 서버와 한 번 맞추기: 받아서 합치고, 내 바뀐 것이 있으면 올려요 */
+  const syncOnce = useCallback(async () => {
+    const link = stateRef.current.link;
+    if (!link || busy.current) return;
+    busy.current = true;
+    setSync((x) => ({ ...x, state: 'syncing' }));
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const cur = stateRef.current;
+        const l = cur.link!;
+        const local = sharedOf(cur);
+        const pending = !l.base || !sameDoc(local, l.base);
+        const view = await pullFamily(l);
+        const remote = view.doc ?? { kids: [], caregivers: [] };
+        const merged = view.version === l.version ? local : pending ? mergeDocs(l.base, local, remote) : remote;
+        if (!sameDoc(merged, remote) && (merged.kids.length || !remote.kids.length)) {
+          try {
+            const saved = await pushFamily(l, merged, view.version);
+            setState((s) => ({ ...applyShared(s, merged), link: { ...l, version: saved.version, code: saved.code, members: saved.members, base: merged } }));
+            break;
+          } catch (e) {
+            if (e instanceof FamilyError && e.status === 409) continue; // 그사이 누가 고쳤어요 → 다시 합치기
+            throw e;
+          }
+        }
+        setState((s) => ({ ...applyShared(s, remote), link: { ...l, version: view.version, code: view.code, members: view.members, base: remote } }));
+        break;
+      }
+      setSync({ state: 'ok', at: Date.now() });
+    } catch (e) {
+      if (e instanceof FamilyError && e.code === 'not_member') setState((s) => ({ ...s, link: undefined }));
+      setSync({ state: 'error', at: Date.now(), message: familyErrorText(e) });
+    } finally {
+      busy.current = false;
+    }
+  }, []);
+
+  // 내 쪽에서 바뀌면 1.5초 뒤 올려요
+  const sharedSig = ready && state.link ? JSON.stringify(sharedOf(state)) : '';
+  useEffect(() => {
+    if (!sharedSig || !state.link?.base || sharedSig === JSON.stringify(state.link.base)) return;
+    const t = setTimeout(syncOnce, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharedSig]);
+
+  // 20초마다, 그리고 앱으로 돌아올 때 받아요
+  const linked = ready && !!state.link;
+  useEffect(() => {
+    if (!linked) return;
+    syncOnce();
+    const t = setInterval(syncOnce, 20000);
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && syncOnce());
+    return () => {
+      clearInterval(t);
+      sub.remove();
+    };
+  }, [linked, syncOnce]);
+
+  const createFamily = useCallback(async (me: { name: string; emoji?: string }) => {
+    try {
+      const link = await apiCreate(me, sharedOf(stateRef.current));
+      setState((s) => ({ ...s, link, isSample: false, onboarded: true }));
+      setSync({ state: 'ok', at: Date.now() });
+      return null;
+    } catch (e) {
+      return familyErrorText(e);
+    }
+  }, []);
+  const joinFamily = useCallback(async (code: string, me: { name: string; emoji?: string }) => {
+    try {
+      const link = await apiJoin(code, me);
+      setState((s) => ({ ...applyShared(s, link.base ?? { kids: [], caregivers: [] }), link, isSample: false, onboarded: true }));
+      setSync({ state: 'ok', at: Date.now() });
+      return null;
+    } catch (e) {
+      return familyErrorText(e);
+    }
+  }, []);
+  const leaveFamily = useCallback(async () => {
+    const link = stateRef.current.link;
+    if (link) await apiLeave(link).catch(() => {});
+    setState((s) => ({ ...s, link: undefined }));
+    setSync({ state: 'off' });
+  }, []);
+  const resetInviteCode = useCallback(async () => {
+    const link = stateRef.current.link;
+    if (!link) return null;
+    try {
+      const v = await newInviteCode(link);
+      setState((s) => (s.link ? { ...s, link: { ...s.link, code: v.code } } : s));
+      return null;
+    } catch (e) {
+      return familyErrorText(e);
+    }
+  }, []);
+
   /** 지금 고른 아이 정보만 바꿉니다. leave면 샘플에서 우리 아이 것으로 넘어갑니다 */
   const updateKid = useCallback((fn: (k: KidData) => KidData, leave = false) => {
     setState((s) => {
@@ -242,7 +385,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
         isSample: leaving ? false : s.isSample,
         kids: s.kids.map((k) => {
           if (k.id !== s.activeId) return k;
-          const base = leaving ? { ...k, done: {}, coupons: [], investments: [], paydays: [], bank: EMPTY_BANK, gems: [] } : k;
+          const base = leaving ? { ...k, done: {}, coupons: [], investments: [], paydays: [], bank: EMPTY_BANK } : k;
           return fn(base);
         }),
       };
@@ -282,10 +425,6 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const setBank = useCallback((fn: (b: Bank) => Bank) => updateKid((k) => ({ ...k, bank: fn({ ...EMPTY_BANK, ...k.bank }) })), [updateKid]);
-  const hangGem = useCallback(
-    (date: string, gem: string) => updateKid((k) => ((k.gems ?? []).some((g) => g.date === date) ? k : { ...k, gems: [...(k.gems ?? []), { date, gem }] })),
-    [updateKid],
-  );
   const setGoal = useCallback((goal: EduGoal) => updateKid((k) => ({ ...k, child: { ...k.child, goal } })), [updateKid]);
   const setChild = useCallback((child: Child) => updateKid((k) => ({ ...k, child }), true), [updateKid]);
   const setWishes = useCallback((wishes: KidData['wishes']) => updateKid((k) => ({ ...k, wishes })), [updateKid]);
@@ -376,9 +515,15 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       paydays: active.paydays,
       bank: { ...EMPTY_BANK, ...active.bank },
       setBank,
-      gems: active.gems ?? [],
       setGoal,
-      hangGem,
+      link: state.link,
+      sync,
+      familyReady: familyReady(),
+      createFamily,
+      joinFamily,
+      leaveFamily,
+      resetInviteCode,
+      syncNow: syncOnce,
       kids: state.kids,
       activeId: active.id,
       settings: state.settings,
@@ -387,8 +532,6 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       onboarded: state.onboarded,
       family: { child: active.type, mom: state.parents.mom, dad: state.parents.dad },
       ready,
-      parentOk,
-      passParent,
       saveItem,
       removeItem,
       restoreItem,
@@ -410,7 +553,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       addKid,
       removeKid,
     }),
-    [state, active, ready, parentOk, passParent, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, hangGem, setGoal],
+    [state, active, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

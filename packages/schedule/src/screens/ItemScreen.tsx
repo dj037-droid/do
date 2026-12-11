@@ -114,7 +114,7 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
         <Field label="연락처" value={it.phone} onChange={(phone) => set({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />
         <Field label={it.kind === 'study' ? '공부 내용' : '메모'} value={it.memo} onChange={(memo) => set({ memo })} placeholder={it.kind === 'study' ? '예: 학습지 1장' : '예: 2층 201호'} />
         <Field label="챙길 것 (쉼표로 나눠 적기)" value={bringText} onChange={setBringText} placeholder="예: 도복, 띠, 물병" />
-        <Muted>‘혼자서도 척척’ 화면에서 아이가 하나씩 눌러 확인해요.</Muted>
+        <Muted>인쇄한 체크리스트에도 챙길 것 칸이 생겨요.</Muted>
       </Card>
 
       <SectionTitle>셔틀</SectionTitle>

@@ -1,0 +1,64 @@
+import React, { useState } from 'react';
+import { Text, View } from 'react-native';
+import { printChecklist, sheetCount } from '../printsheet';
+import { useKids } from '../store';
+import { addDays, toDateKey } from '../time';
+import { Button, Card, Chip, colors, Muted, Row, type } from '../ui';
+
+type Range = 'today' | 'tomorrow' | 'week';
+const RANGES: { id: Range; label: string }[] = [
+  { id: 'today', label: '오늘' },
+  { id: 'tomorrow', label: '내일' },
+  { id: 'week', label: '일주일' },
+];
+
+function datesOf(range: Range, now = new Date()): string[] {
+  if (range === 'today') return [toDateKey(now)];
+  if (range === 'tomorrow') return [toDateKey(addDays(now, 1))];
+  return Array.from({ length: 7 }, (_, i) => toDateKey(addDays(now, i)));
+}
+
+/** 아이에게 줄 종이 체크리스트. 아이는 휴대폰 없이, 종이에 연필로 체크해요 */
+export function PrintCard() {
+  const { kids, activeId } = useKids();
+  const [range, setRange] = useState<Range>('week');
+  const [who, setWho] = useState<'all' | string>('all');
+  const [failed, setFailed] = useState(false);
+  const chosen = (who === 'all' ? kids : kids.filter((k) => k.id === who)).map((k) => ({ child: k.child, items: k.items }));
+  const dates = datesOf(range);
+  const count = sheetCount(chosen, dates);
+
+  return (
+    <Card style={{ marginTop: 12, gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text style={{ fontSize: 34 }}>🖨️</Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={type.label}>아이에게 줄 체크리스트 인쇄</Text>
+          <Text style={type.caption}>하루에 한 장씩 A4로 뽑아 주면, 아이가 연필로 체크해요</Text>
+        </View>
+      </View>
+      <Row>
+        {RANGES.map((r) => (
+          <Chip key={r.id} label={r.label} selected={range === r.id} onPress={() => setRange(r.id)} />
+        ))}
+      </Row>
+      {kids.length > 1 ? (
+        <Row>
+          <Chip label="모든 아이" selected={who === 'all'} onPress={() => setWho('all')} />
+          {kids.map((k) => (
+            <Chip key={k.id} label={`${k.child.avatar ?? ''} ${k.child.name}`} selected={who === k.id} onPress={() => setWho(k.id)} />
+          ))}
+        </Row>
+      ) : null}
+      <Button
+        label={`체크리스트 인쇄하기 · A4 ${Math.max(1, count)}장`}
+        icon="print-outline"
+        onPress={async () => setFailed(!(await printChecklist(chosen.length ? chosen : kids.filter((k) => k.id === activeId), dates)))}
+      />
+      <Muted style={{ fontSize: 13 }}>
+        {range === 'week' ? '오늘부터 7일 치를 한 번에 뽑아요. 일정이 없는 날은 건너뛰어요. ' : ''}프린터가 없으면 인쇄 창에서 'PDF로 저장'을 골라 편의점·회사에서 뽑아도 돼요.
+      </Muted>
+      {failed ? <Text style={{ color: colors.warn, fontWeight: '700' }}>인쇄 창을 열지 못했어요. 잠시 뒤 다시 눌러 주세요.</Text> : null}
+    </Card>
+  );
+}
