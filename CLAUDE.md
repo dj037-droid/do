@@ -13,5 +13,6 @@
   - PC 빌드 명령: `$env:EAS_NO_VCS="1"; $env:EAS_PROJECT_ROOT="D:\woori\do-main"` 후 apps\schedule 에서 `npx.cmd eas-cli@latest build --platform ios --profile production --auto-submit`
   - C 드라이브는 공간이 없어 D 드라이브 사용. 인증서·API 키는 EAS에 저장됨
 - 진행 방식(사용자 결정): TestFlight로 먼저 다 테스트해 보고, 문제를 모아서 한 번에 고친 뒤 새 빌드 한 번
+- 학원 검색 서버: https://woorizip-academy-search.woorizipofficial.workers.dev (카카오 키는 GitHub 비밀 KAKAO_REST_KEY). expo.dev 환경 변수 EXPO_PUBLIC_ACADEMY_SEARCH_SERVER 에 넣어야 앱에 반영
 - 고쳤지만 아직 새 빌드에 반영 안 된 것:
   - 아이폰 출력 시 체크리스트 아래 칸이 2쪽으로 넘어가던 문제 (printsheet.ts, 커밋 355b669) → 다음 빌드에서 확인 필요
