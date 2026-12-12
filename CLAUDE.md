@@ -6,3 +6,12 @@
 - 개인정보 처리방침: https://woorizip-family-sync.woorizipofficial.workers.dev/privacy
 - 고객 지원: https://woorizip-family-sync.woorizipofficial.workers.dev/support
 - 출시는 iOS 먼저. 앱스토어 등록 글은 docs/kids-release/appstore.md
+
+## iOS 출시 진행 상황
+- 애플 개발자: 개인 계정 (Team ID W53HWJ5K4K). 번들 ID: com.woorizipstudio.schedule. App Store Connect 앱 번호: 6846343941
+- 첫 빌드 1.0.0 (1): 사용자 윈도우 PC(D:\woori\do-main)에서 eas-cli로 빌드 → TestFlight 업로드 완료 (2026-12-12)
+  - PC 빌드 명령: `$env:EAS_NO_VCS="1"; $env:EAS_PROJECT_ROOT="D:\woori\do-main"` 후 apps\schedule 에서 `npx.cmd eas-cli@latest build --platform ios --profile production --auto-submit`
+  - C 드라이브는 공간이 없어 D 드라이브 사용. 인증서·API 키는 EAS에 저장됨
+- 진행 방식(사용자 결정): TestFlight로 먼저 다 테스트해 보고, 문제를 모아서 한 번에 고친 뒤 새 빌드 한 번
+- 고쳤지만 아직 새 빌드에 반영 안 된 것:
+  - 아이폰 출력 시 체크리스트 아래 칸이 2쪽으로 넘어가던 문제 (printsheet.ts, 커밋 355b669) → 다음 빌드에서 확인 필요
