@@ -197,7 +197,7 @@ export function ManageScreen() {
 
   return (
     <Screen>
-      <Title sub="눌러서 고치고, 아래 버튼으로 새 일정을 넣어요">관리</Title>
+      <Title sub="눌러서 고치고, 아래 버튼으로 새 일정을 넣어요">설정</Title>
       <Button
         label="일정 추가"
         icon="add"

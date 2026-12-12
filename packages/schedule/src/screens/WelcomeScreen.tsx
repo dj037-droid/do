@@ -112,7 +112,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
               </View>
             ))}
           </View>
-          <Muted style={{ marginTop: 20 }}>회원가입 없이 바로 시작해요. 계정은 나중에 ‘Settings → 계정 · 백업’에서 만들 수 있어요.</Muted>
+          <Muted style={{ marginTop: 20 }}>회원가입 없이 바로 시작해요. 계정은 나중에 ‘설정 → 계정 · 백업’에서 만들 수 있어요.</Muted>
         </>
       ) : null}
 

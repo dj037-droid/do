@@ -44,12 +44,12 @@ export default function TabsLayout() {
         tabBarIconStyle: { marginBottom: 0 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: '오늘', tabBarLabel: 'Day', tabBarAccessibilityLabel: '오늘', tabBarIcon: icon('today', 'today-outline') }} />
-      <Tabs.Screen name="week" options={{ title: '일주일', tabBarLabel: 'Week', tabBarAccessibilityLabel: '일주일', tabBarIcon: icon('calendar', 'calendar-outline') }} />
-      <Tabs.Screen name="piggy" options={{ title: '저금통', tabBarLabel: 'Piggy', tabBarAccessibilityLabel: '저금통', href: FEATURES.piggy ? undefined : null, tabBarIcon: icon('wallet', 'wallet-outline') }} />
-      <Tabs.Screen name="academy" options={{ title: '학원', tabBarLabel: 'Academy', tabBarAccessibilityLabel: '학원', tabBarIcon: icon('school', 'school-outline') }} />
-      <Tabs.Screen name="stickers" options={{ title: '칭찬', tabBarLabel: 'Stars', tabBarAccessibilityLabel: '칭찬', href: FEATURES.rewards ? undefined : null, tabBarIcon: icon('diamond', 'diamond-outline') }} />
-      <Tabs.Screen name="manage" options={{ title: '관리', tabBarLabel: 'Settings', tabBarAccessibilityLabel: '관리', tabBarIcon: icon('settings', 'settings-outline') }} />
+      <Tabs.Screen name="index" options={{ title: '오늘', tabBarLabel: '오늘', tabBarAccessibilityLabel: '오늘', tabBarIcon: icon('today', 'today-outline') }} />
+      <Tabs.Screen name="week" options={{ title: '일주일', tabBarLabel: '일주일', tabBarAccessibilityLabel: '일주일', tabBarIcon: icon('calendar', 'calendar-outline') }} />
+      <Tabs.Screen name="piggy" options={{ title: '저금통', tabBarLabel: '저금통', tabBarAccessibilityLabel: '저금통', href: FEATURES.piggy ? undefined : null, tabBarIcon: icon('wallet', 'wallet-outline') }} />
+      <Tabs.Screen name="academy" options={{ title: '학원', tabBarLabel: '학원', tabBarAccessibilityLabel: '학원', tabBarIcon: icon('school', 'school-outline') }} />
+      <Tabs.Screen name="stickers" options={{ title: '칭찬', tabBarLabel: '칭찬', tabBarAccessibilityLabel: '칭찬', href: FEATURES.rewards ? undefined : null, tabBarIcon: icon('diamond', 'diamond-outline') }} />
+      <Tabs.Screen name="manage" options={{ title: '설정', tabBarLabel: '설정', tabBarAccessibilityLabel: '설정', tabBarIcon: icon('settings', 'settings-outline') }} />
     </Tabs>
   );
 }
