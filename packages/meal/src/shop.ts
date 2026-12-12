@@ -55,3 +55,29 @@ export function coupangUrl(name: string): string {
   const q = encodeURIComponent(key);
   return isAffiliate ? `${LINK_SERVER}/?q=${q}` : `https://www.coupang.com/np/search?q=${q}`;
 }
+
+/**
+ * 「바로 장보기」 사이트 바로가기 (가족 탭).
+ * - 쿠팡만 쿠팡 파트너스 링크(수수료)예요. 링크 입력 페이지의 '쿠팡 바로 장보기' 값을 PARTNER_LINKS에 넣으면 그걸 쓰고,
+ *   없으면 쿠팡 로켓프레시 페이지를 그냥 엽니다.
+ * - 나머지는 제휴 없이 편의로 여는 링크라 '광고' 표시를 하지 않습니다.
+ * - 휴대폰에 그 쇼핑 앱이 있으면 앱이 열리고, 원래 로그인된 상태 그대로 장을 볼 수 있어요.
+ */
+export interface ShopSite {
+  name: string;
+  emoji: string;
+  note: string;
+  url: string;
+  /** 쿠팡 파트너스 등 수수료를 받는 링크인지 */
+  ad: boolean;
+}
+
+export const COUPANG_HOME_KEY = '쿠팡 바로 장보기';
+
+export const SHOP_SITES: ShopSite[] = [
+  { name: '쿠팡', emoji: '🚀', note: '로켓프레시 · 새벽 도착', url: PARTNER_LINKS[COUPANG_HOME_KEY] ?? 'https://www.coupang.com/np/campaigns/82', ad: true },
+  { name: '컬리', emoji: '🟣', note: '샛별배송', url: 'https://www.kurly.com/main', ad: false },
+  { name: '이마트몰', emoji: '🛒', note: 'SSG 쓱배송', url: 'https://emart.ssg.com/', ad: false },
+  { name: '홈플러스', emoji: '🏬', note: '당일 배송', url: 'https://front.homeplus.co.kr/', ad: false },
+  { name: '오아시스', emoji: '🌿', note: '유기농 · 새벽배송', url: 'https://www.oasis.co.kr/', ad: false },
+];

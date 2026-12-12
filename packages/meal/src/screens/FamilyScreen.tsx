@@ -1,9 +1,10 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Linking, Text, TextInput, View } from 'react-native';
-import { Button, Card, Chip, colors, IconButton, Muted, Row, Screen, SectionTitle, Snackbar, TextButton, Title } from '@woorizip/ui';
+import { Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { Button, Card, Chip, colors, Icon, IconButton, Muted, Row, Screen, SectionTitle, Snackbar, TextButton, Title } from '@woorizip/ui';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../legal';
+import { AFFILIATE_NOTICE, SHOP_SITES } from '../shop';
 import { ALLERGEN_LABEL } from '../recipes';
 import { DISLIKES } from '../dislikes';
 import { ageText, GROUP_LABEL, ageGroup, josa } from '../logic';
@@ -254,8 +255,53 @@ export function FamilyScreen() {
           update([...draft, { id: `m${Date.now()}`, name: `가족 ${draft.length + 1}`, ageMonths: 7 * 12, allergies: [], dislikes: [] }])
         }
       />
+      <ShopSites />
       <AppInfo />
     </Screen>
+  );
+}
+
+/** 바로 장보기: 자주 쓰는 장보기 사이트로 바로 가기. 그 앱이 깔려 있으면 앱이 열려 로그인된 그대로 장을 봐요. */
+function ShopSites() {
+  return (
+    <View style={{ marginTop: 40, gap: 12 }}>
+      <SectionTitle>바로 장보기</SectionTitle>
+      <Muted style={{ lineHeight: 19 }}>자주 쓰는 장보기 앱을 바로 열어요. 앱이 깔려 있으면 로그인된 그대로 장을 볼 수 있어요.</Muted>
+      <Card>
+        {SHOP_SITES.map((site, i) => (
+          <Pressable
+            key={site.name}
+            onPress={() => Linking.openURL(site.url)}
+            accessibilityRole="link"
+            accessibilityLabel={`${site.ad ? '광고 링크: ' : ''}${site.name} 열기`}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              minHeight: 56,
+              paddingVertical: 6,
+              borderTopWidth: i ? 1 : 0,
+              borderTopColor: colors.line,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Text style={{ fontSize: 22, width: 30, textAlign: 'center' }}>{site.emoji}</Text>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink }}>{site.name}</Text>
+              <Muted>{site.note}</Muted>
+            </View>
+            {site.ad ? (
+              <View style={{ backgroundColor: colors.redSoft, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 }}>
+                <Text style={{ fontSize: 11, fontWeight: '800', color: colors.red }}>광고</Text>
+              </View>
+            ) : null}
+            <Icon name="open-outline" size={18} color={colors.muted} />
+          </Pressable>
+        ))}
+      </Card>
+      {/* 쿠팡 링크는 쿠팡 파트너스 광고 링크라 수수료 안내를 같이 보여 줍니다 */}
+      <Muted style={{ lineHeight: 19 }}>쿠팡은 광고 링크예요. {AFFILIATE_NOTICE} 다른 사이트는 제휴 없이 연결만 해 드려요.</Muted>
+    </View>
   );
 }
 
