@@ -1,8 +1,13 @@
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
-import { Button, Card, Chip, colors, IconButton, Muted, Row, Screen, Snackbar, TextButton, Title } from '@woorizip/ui';
+import { Linking, Text, TextInput, View } from 'react-native';
+import { Button, Card, Chip, colors, IconButton, Muted, Row, Screen, SectionTitle, Snackbar, TextButton, Title } from '@woorizip/ui';
+import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../legal';
 import { ALLERGEN_LABEL } from '../recipes';
+import { DISLIKES } from '../dislikes';
 import { ageText, GROUP_LABEL, ageGroup, josa } from '../logic';
+import { askReminderPermission, REMINDER_HOURS, remindersSupported } from '../reminders';
 import { useMeal } from '../store';
 import type { Allergen, Member } from '../types';
 
@@ -35,6 +40,7 @@ function MemberEditor({
   const [ageInput, setAgeInput] = useState(ageValue);
   const [hint, setHint] = useState<string | null>(null);
   const [allergyOpen, setAllergyOpen] = useState(false);
+  const [dislikeOpen, setDislikeOpen] = useState(false);
   useEffect(() => setAgeInput(ageValue), [ageValue]);
 
   const setUnit = (u: AgeUnit) => {
@@ -70,6 +76,11 @@ function MemberEditor({
       ...member,
       allergies: member.allergies.includes(a) ? member.allergies.filter((x) => x !== a) : [...member.allergies, a],
     });
+
+  const dislikes = member.dislikes ?? [];
+  const toggleDislike = (k: string) =>
+    onChange({ ...member, dislikes: dislikes.includes(k) ? dislikes.filter((x) => x !== k) : [...dislikes, k] });
+  const shownDislikes = dislikeOpen ? DISLIKES : DISLIKES.filter((d) => dislikes.includes(d.key));
 
   const unitWord = unit === 'months' ? '개월' : '세';
   const shownAllergens = allergyOpen ? ALLERGENS : ALLERGENS.filter((a) => member.allergies.includes(a));
@@ -150,6 +161,26 @@ function MemberEditor({
           ))}
         </Row>
       ) : null}
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+        <Text style={{ fontWeight: '600', color: colors.text }}>
+          안 먹는 음식{' '}
+          {!dislikeOpen && dislikes.length === 0 ? <Text style={{ color: colors.muted, fontWeight: '400' }}>없음</Text> : null}
+        </Text>
+        <TextButton
+          label={dislikeOpen ? '접기' : dislikes.length ? '고치기' : '추가'}
+          icon={dislikeOpen ? 'chevron-up' : 'add'}
+          onPress={() => setDislikeOpen((o) => !o)}
+        />
+      </View>
+      {dislikeOpen ? <Muted style={{ marginBottom: 6 }}>고른 음식이 들어간 메뉴는 추천하지 않아요.</Muted> : null}
+      {shownDislikes.length ? (
+        <Row style={{ marginTop: 2 }}>
+          {shownDislikes.map((d) => (
+            <Chip key={d.key} label={`${d.emoji} ${d.label}`} selected={dislikes.includes(d.key)} onPress={() => toggleDislike(d.key)} />
+          ))}
+        </Row>
+      ) : null}
     </Card>
   );
 }
@@ -204,7 +235,7 @@ export function FamilyScreen() {
         </>
       }
     >
-      <Title sub="나이와 알레르기에 맞춰 메뉴를 추천해요">우리 가족</Title>
+      <Title sub="나이·알레르기·안 먹는 음식에 맞춰 추천해요">우리 가족</Title>
       {draft.map((m, i) => (
         <MemberEditor
           key={m.id}
@@ -221,9 +252,72 @@ export function FamilyScreen() {
         icon="person-add-outline"
         variant="outline"
         onPress={() =>
-          update([...draft, { id: `m${Date.now()}`, name: `가족 ${draft.length + 1}`, ageMonths: 7 * 12, allergies: [] }])
+          update([...draft, { id: `m${Date.now()}`, name: `가족 ${draft.length + 1}`, ageMonths: 7 * 12, allergies: [], dislikes: [] }])
         }
       />
+      <ReminderSettings />
+      <AppInfo />
     </Screen>
+  );
+}
+
+/** 저녁 메뉴 알림: 켜면 정한 시각에 그날 저녁 메뉴를 알려 줍니다. 권한은 켤 때만 물어봐요. */
+function ReminderSettings() {
+  const { reminder, setReminder } = useMeal();
+  const [denied, setDenied] = useState(false);
+  const turnOn = async () => {
+    const ok = await askReminderPermission();
+    setDenied(!ok);
+    if (ok) setReminder({ ...reminder, on: true });
+  };
+  return (
+    <View style={{ marginTop: 40, gap: 12 }}>
+      <SectionTitle>저녁 메뉴 알림</SectionTitle>
+      <Muted style={{ lineHeight: 19 }}>
+        매일 정한 시각에 "오늘 저녁은 ○○ 어때요?"라고 알려 드려요. 알림을 누르면 바로 레시피가 열려요.
+      </Muted>
+      {!remindersSupported ? (
+        <Muted>알림은 휴대폰 앱에서 쓸 수 있어요.</Muted>
+      ) : (
+        <>
+          <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+            <Chip label="켜기" selected={reminder.on} onPress={turnOn} />
+            <Chip label="끄기" selected={!reminder.on} onPress={() => setReminder({ ...reminder, on: false })} />
+          </Row>
+          {reminder.on ? (
+            <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+              {REMINDER_HOURS.map((h) => (
+                <Chip key={h} label={`오후 ${h - 12}시`} selected={reminder.hour === h} onPress={() => setReminder({ ...reminder, hour: h })} />
+              ))}
+            </Row>
+          ) : null}
+          {denied ? (
+            <Muted style={{ color: colors.warn, lineHeight: 19 }}>
+              알림이 꺼져 있어요. 휴대폰 설정 → 알림 → 우리집 식탁에서 알림을 허용해 주세요.
+            </Muted>
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+}
+
+/** 앱 정보: 건강 안내, 약관 링크 (스토어 심사에서 앱 안에서 찾을 수 있어야 합니다) */
+function AppInfo() {
+  return (
+    <View style={{ marginTop: 40, gap: 12 }}>
+      <SectionTitle>앱 정보</SectionTitle>
+      <Muted style={{ lineHeight: 19 }}>
+        영양 정보는 어른 1인분 기준의 추정치이고, 레시피와 이유식 안내는 일반적인 정보예요. 알레르기가 있거나 이유식을 처음 시작한다면
+        소아청소년과 의사나 영양사와 먼저 상의해 주세요. 입력한 가족 정보는 이 기기에만 저장돼요.
+      </Muted>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginLeft: -8 }}>
+        <TextButton label="개인정보처리방침" onPress={() => Linking.openURL(PRIVACY_URL)} />
+        <TextButton label="이용약관" onPress={() => Linking.openURL(TERMS_URL)} />
+        <TextButton label="문의하기" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+        <TextButton label="사진 출처" onPress={() => router.push('/credits' as never)} />
+      </View>
+      <Muted>버전 {Constants.expoConfig?.version ?? ''}</Muted>
+    </View>
   );
 }

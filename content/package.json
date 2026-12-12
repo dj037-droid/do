@@ -1,0 +1,13 @@
+{
+  "name": "content",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "blog": "tsx scripts/blog.ts",
+    "shorts:data": "tsx scripts/shorts-data.ts",
+    "shorts:render": "tsx scripts/shorts-data.ts && cd ../promo-video && node render-shorts.mjs"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0"
+  }
+}

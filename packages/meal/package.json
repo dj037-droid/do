@@ -1,1 +1,10 @@
-{ "name": "@woorizip/meal", "version": "0.1.0", "private": true, "main": "src/index.ts", "types": "src/index.ts" }
+{
+  "name": "@woorizip/meal",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "expo-notifications": "~58.1.11"
+  }
+}

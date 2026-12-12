@@ -23,7 +23,7 @@ export const DINNER_RECIPES = [
     tags: ['반찬', '밑반찬'], n: [540, 36, 66, 12, 1050], food: 'grain:1 protein:1.5 veg:0.5', pro: 'beef', rice: true,
   }),
   make({
-    id: 'beef-broccoli', title: '소고기 브로콜리 볶음', emoji: '🥦', meals: 'd', min: 20,
+    id: 'beef-broccoli', title: '소고기 브로콜리 볶음', emoji: '🥘', meals: 'd', min: 20,
     split: [1, 9, '굴소스를 넣기 전에 덜어 잘게 다져 주세요.'],
     al: 'soy wheat shellfish',
     ing: ['소고기(불고기용)|300g|육', '브로콜리|1송이|채', '양파|1/2개|채', '굴소스|1큰술|양', '간장|1큰술|양', '다진 마늘|1작은술|양'],
@@ -31,7 +31,7 @@ export const DINNER_RECIPES = [
     tags: ['20분', '채소'], n: [560, 32, 68, 16, 820], food: 'grain:1 protein:1 veg:1', pro: 'beef', rice: true,
   }),
   make({
-    id: 'hamburg-steak', title: '함박스테이크', emoji: '🍔', meals: 'd', min: 35,
+    id: 'hamburg-steak', title: '함박스테이크', emoji: '🥩', meals: 'd', min: 35,
     split: [1, 12, '소스를 끼얹기 전에 덜어 작게 잘라 주세요.'],
     al: 'egg wheat milk soy',
     ing: ['다진 소고기|300g|육', '다진 돼지고기|150g|육', '양파|1개|채', '달걀|1개|달', '빵가루|1/2컵|곡', '우유|3큰술|달', '케첩|3큰술|양', '간장|1큰술|양'],
@@ -47,7 +47,7 @@ export const DINNER_RECIPES = [
     tags: ['한 그릇', '채소'], n: [620, 30, 78, 18, 760], food: 'grain:1 protein:1 veg:1.5', pro: 'beef',
   }),
   make({
-    id: 'tteokgalbi', title: '떡갈비', emoji: '🍢', meals: 'd', min: 35,
+    id: 'tteokgalbi', title: '떡갈비', emoji: '🥩', meals: 'd', min: 35,
     split: [1, 12, '굽기 전에 반죽을 작게 떼어 따로 구워 잘게 잘라 주세요.'],
     al: 'soy wheat sesame', adapt: { sesame: '참기름 빼기' },
     ing: ['다진 소고기|300g|육', '다진 돼지고기|200g|육', '양파|1/2개|채', '간장|2큰술|양', '배|1/4개|과', '다진 마늘|1작은술|양', '참기름|1작은술|양'],
@@ -79,7 +79,7 @@ export const DINNER_RECIPES = [
     tags: ['아이 인기', '면'], n: [650, 30, 88, 18, 700], food: 'grain:1.5 protein:1 veg:1', pro: 'beef',
   }),
   make({
-    id: 'tomato-meatballs', title: '토마토 미트볼', emoji: '🍅', meals: 'd', min: 40,
+    id: 'tomato-meatballs', title: '토마토 미트볼', emoji: '🧆', meals: 'd', min: 40,
     split: [2, 12, '소금을 넣기 전에 미트볼을 덜어 잘게 잘라 주세요.'],
     al: 'egg wheat',
     ing: ['다진 소고기|400g|육', '양파|1개|채', '달걀|1개|달', '빵가루|1/2컵|곡', '토마토 소스|2컵|양', '브로콜리|1/2송이|채', '밥|4공기|곡'],
@@ -89,7 +89,7 @@ export const DINNER_RECIPES = [
 
   // ── 돼지고기 ──
   make({
-    id: 'pork-cabbage-stirfry', title: '돼지고기 양배추 볶음', emoji: '🥬', meals: 'd', min: 20,
+    id: 'pork-cabbage-stirfry', title: '돼지고기 양배추 볶음', emoji: '🥘', meals: 'd', min: 20,
     split: [1, 12, '간장을 넣기 전에 덜어 잘게 다져 주세요.'],
     al: 'soy wheat sesame', adapt: { sesame: '참기름 빼기' },
     ing: ['돼지고기(앞다리)|300g|육', '양배추|1/4통|채', '당근|1/3개|채', '양파|1/2개|채', '간장|2큰술|양', '참기름|1작은술|양'],
@@ -105,7 +105,7 @@ export const DINNER_RECIPES = [
     tags: ['주말', '담백한'], n: [600, 40, 62, 20, 620], food: 'grain:1 protein:1.5 veg:1', pro: 'pork', rice: true,
   }),
   make({
-    id: 'sweet-sour-pork', title: '탕수육', emoji: '🍖', meals: 'd', min: 40,
+    id: 'sweet-sour-pork', title: '탕수육', emoji: '🥩', meals: 'd', min: 40,
     from: 'child',
     al: 'soy wheat',
     ing: ['돼지고기(등심)|400g|육', '감자전분|1컵|곡', '양파|1/2개|채', '당근|1/3개|채', '파인애플|1/2컵|과', '간장|1큰술|양', '식초|3큰술|양', '설탕|3큰술|양'],
@@ -113,7 +113,7 @@ export const DINNER_RECIPES = [
     tags: ['특식', '아이 인기'], n: [700, 30, 96, 22, 640], food: 'grain:1 protein:1 veg:0.5 fruit:0.5', pro: 'pork', rice: true,
   }),
   make({
-    id: 'pork-cutlet', title: '돈가스와 양배추 샐러드', emoji: '🍛', meals: 'd', min: 35,
+    id: 'pork-cutlet', title: '돈가스와 양배추 샐러드', emoji: '🥩', meals: 'd', min: 35,
     from: 'child',
     al: 'wheat egg soy',
     ing: ['돼지고기(등심)|4장|육', '밀가루|1/2컵|곡', '달걀|2개|달', '빵가루|2컵|곡', '양배추|1/4통|채', '돈가스 소스|4큰술|양'],
@@ -121,7 +121,7 @@ export const DINNER_RECIPES = [
     tags: ['아이 인기', '특식'], n: [720, 36, 84, 26, 820], food: 'grain:1.5 protein:1 veg:1', pro: 'pork', rice: true,
   }),
   make({
-    id: 'pork-ginger', title: '돼지고기 생강구이', emoji: '🫚', meals: 'd', min: 20,
+    id: 'pork-ginger', title: '돼지고기 생강구이', emoji: '🥩', meals: 'd', min: 20,
     split: [1, 12, '양념에 재우기 전 고기를 덜어 그냥 구워 잘게 잘라 주세요.'],
     al: 'soy wheat',
     ing: ['돼지고기(목살)|400g|육', '양파|1개|채', '간장|3큰술|양', '생강|1톨|양', '꿀|1큰술|양', '양상추|1/4통|채'],
@@ -147,7 +147,7 @@ export const DINNER_RECIPES = [
 
   // ── 생선 ──
   make({
-    id: 'pollock-stew', title: '순한 동태탕', emoji: '🐟', meals: 'd', min: 30,
+    id: 'pollock-stew', title: '순한 동태탕', emoji: '🍲', meals: 'd', min: 30,
     split: [1, 9, '간을 하기 전에 살을 덜어 가시를 꼼꼼히 발라 주세요.'],
     al: 'fish soy wheat',
     ing: ['동태|1마리|육', '무|1/4개|채', '두부|1/2모|기', '애호박|1/2개|채', '대파|1대|채', '국간장|1큰술|양', '다진 마늘|1작은술|양'],
@@ -187,7 +187,7 @@ export const DINNER_RECIPES = [
     tags: ['오메가3', '면'], n: [680, 32, 84, 22, 520], food: 'grain:1.5 protein:1 veg:0.5 dairy:1', pro: 'fish',
   }),
   make({
-    id: 'fish-cutlet', title: '생선가스', emoji: '🐠', meals: 'd', min: 30,
+    id: 'fish-cutlet', title: '생선가스', emoji: '🐟', meals: 'd', min: 30,
     from: 'child',
     al: 'fish wheat egg',
     ing: ['동태살|400g|육', '밀가루|1/2컵|곡', '달걀|2개|달', '빵가루|2컵|곡', '양배추|1/4통|채', '타르타르 소스|4큰술|양'],
@@ -213,7 +213,7 @@ export const DINNER_RECIPES = [
 
   // ── 해산물 ──
   make({
-    id: 'shrimp-fried-rice', title: '새우 볶음밥', emoji: '🍤', meals: 'd', min: 20,
+    id: 'shrimp-fried-rice', title: '새우 볶음밥', emoji: '🦐', meals: 'd', min: 20,
     split: [1, 12, '간을 하기 전에 덜어 새우를 잘게 다져 주세요.'],
     al: 'shellfish egg',
     ing: ['밥|4공기|곡', '칵테일 새우|200g|육', '달걀|2개|달', '양파|1/2개|채', '당근|1/3개|채', '완두콩|1/2컵|채', '소금|약간|양'],
@@ -245,7 +245,7 @@ export const DINNER_RECIPES = [
     tags: ['면', '해산물'], n: [600, 30, 90, 10, 640], food: 'grain:1.5 protein:1 veg:1', pro: 'seafood',
   }),
   make({
-    id: 'mussel-soup', title: '홍합탕', emoji: '🦪', meals: 'd', min: 20,
+    id: 'mussel-soup', title: '홍합탕', emoji: '🍲', meals: 'd', min: 20,
     from: 'child',
     al: 'shellfish',
     ing: ['홍합|1kg|육', '무|1/6개|채', '대파|1대|채', '다진 마늘|1큰술|양', '소금|약간|양'],
@@ -271,7 +271,7 @@ export const DINNER_RECIPES = [
     tags: ['국물', '부드러운'], n: [420, 22, 64, 9, 720], food: 'grain:1 protein:1 veg:0.5', pro: 'tofu', rice: true,
   }),
   make({
-    id: 'cabbage-doenjang-soup', title: '배추 된장국과 두부구이', emoji: '🥬', meals: 'd', min: 25,
+    id: 'cabbage-doenjang-soup', title: '배추 된장국과 두부구이', emoji: '🍲', meals: 'd', min: 25,
     split: [1, 9, '된장 풀기 전에 배추와 두부를 덜어 잘게 다져 주세요.'],
     al: 'soy fish', adapt: { fish: '멸치 육수 대신 다시마 육수' },
     ing: ['알배추|1/4통|채', '두부|1모|기', '된장|1.5큰술|양', '멸치 다시마 육수|1L|기', '대파|1/2대|채'],
@@ -279,7 +279,7 @@ export const DINNER_RECIPES = [
     tags: ['국물', '콩'], n: [440, 22, 64, 11, 860], food: 'grain:1 protein:1 veg:1', pro: 'tofu', rice: true,
   }),
   make({
-    id: 'tofu-mushroom-hotpot', title: '두부 버섯 전골', emoji: '🍄', meals: 'd', min: 30,
+    id: 'tofu-mushroom-hotpot', title: '두부 버섯 전골', emoji: '🍲', meals: 'd', min: 30,
     split: [1, 9, '간장을 넣기 전에 두부와 버섯을 덜어 잘게 다져 주세요.'],
     al: 'soy wheat',
     ing: ['두부|1모|기', '표고버섯|4개|채', '팽이버섯|1봉|채', '알배추|1/4통|채', '다진 소고기|100g|육', '국간장|1.5큰술|양'],
@@ -287,7 +287,7 @@ export const DINNER_RECIPES = [
     tags: ['국물', '채소'], n: [460, 26, 62, 12, 820], food: 'grain:1 protein:1 veg:1.5', pro: 'tofu', rice: true,
   }),
   make({
-    id: 'tofu-patties', title: '두부 동그랑땡', emoji: '🟡', meals: 'd', min: 30,
+    id: 'tofu-patties', title: '두부 동그랑땡', emoji: '🧆', meals: 'd', min: 30,
     split: [1, 12, '소금을 넣기 전에 반죽을 덜어 작게 부쳐 주세요.'],
     al: 'soy egg wheat',
     ing: ['두부|1모|기', '다진 돼지고기|150g|육', '당근|1/3개|채', '부추|1/2줌|채', '달걀|2개|달', '밀가루|3큰술|곡'],
@@ -305,7 +305,7 @@ export const DINNER_RECIPES = [
     tags: ['아이 인기', '단백질'], n: [600, 36, 70, 18, 860], food: 'grain:1 protein:1 veg:1', pro: 'chicken', rice: true,
   }),
   make({
-    id: 'samgyetang', title: '영계 삼계탕', emoji: '🐔', meals: 'd', min: 70,
+    id: 'samgyetang', title: '영계 삼계탕', emoji: '🍲', meals: 'd', min: 70,
     split: [1, 7, '소금을 넣기 전에 국물과 살을 덜어 찹쌀과 함께 으깨 주세요.'],
     al: 'treenut', adapt: { treenut: '잣·밤 빼기' },
     ing: ['영계|2마리|육', '찹쌀|1/2컵|곡', '마늘|10쪽|양', '대추|6개|과', '밤|4개|기', '대파|1대|채', '소금|약간|양'],
@@ -321,7 +321,7 @@ export const DINNER_RECIPES = [
     tags: ['아이 인기', '한 그릇'], n: [640, 40, 78, 16, 820], food: 'grain:1 protein:1.5', pro: 'chicken',
   }),
   make({
-    id: 'soy-dakgalbi', title: '간장 닭갈비', emoji: '🍗', meals: 'd', min: 30,
+    id: 'soy-dakgalbi', title: '간장 닭갈비', emoji: '🥘', meals: 'd', min: 30,
     split: [1, 12, '양념에 재우기 전 고기와 고구마를 덜어 따로 익혀 잘게 잘라 주세요.'],
     al: 'soy wheat sesame', adapt: { sesame: '참기름 빼기' },
     ing: ['닭다리살|500g|육', '양배추|1/4통|채', '고구마|1개|채', '떡볶이 떡|1줌|곡', '간장|3큰술|양', '다진 마늘|1큰술|양', '참기름|1작은술|양'],
@@ -329,7 +329,7 @@ export const DINNER_RECIPES = [
     tags: ['특식', '든든한'], n: [660, 38, 80, 18, 900], food: 'grain:1 protein:1 veg:1', pro: 'chicken', rice: true,
   }),
   make({
-    id: 'chicken-cream-stew', title: '닭고기 크림 스튜', emoji: '🥘', meals: 'd', min: 35,
+    id: 'chicken-cream-stew', title: '닭고기 크림 스튜', emoji: '🍲', meals: 'd', min: 35,
     split: [2, 9, '우유를 넣기 전에 닭고기와 채소를 덜어 으깨 주세요.'],
     al: 'milk wheat',
     ing: ['닭다리살|400g|육', '감자|2개|채', '당근|1개|채', '양파|1개|채', '브로콜리|1/2송이|채', '우유|400ml|달', '밀가루|2큰술|곡', '버터|1큰술|달'],
@@ -363,7 +363,7 @@ export const DINNER_RECIPES = [
     tags: ['15분', '한 그릇'], n: [520, 18, 80, 14, 520], food: 'grain:1 protein:1 veg:1', pro: 'egg',
   }),
   make({
-    id: 'gondre-rice', title: '곤드레밥', emoji: '🌿', meals: 'd', min: 40,
+    id: 'gondre-rice', title: '곤드레밥', emoji: '🍚', meals: 'd', min: 40,
     split: [1, 9, '양념장 없이 덜어 나물을 잘게 다져 주세요.'],
     al: 'soy wheat sesame', adapt: { sesame: '참기름 빼기' },
     ing: ['쌀|2컵|곡', '삶은 곤드레|150g|채', '다진 돼지고기|100g|육', '간장|3큰술|양', '참기름|1큰술|양', '달래|1줌|채'],

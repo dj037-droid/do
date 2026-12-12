@@ -4,6 +4,7 @@ import { Button, Card, colors, Icon, Muted, Screen, SectionTitle, Title } from '
 import { CATEGORY_ORDER, shoppingList, totalAmount } from '../logic';
 import { useMeal } from '../store';
 import { AFFILIATE_NOTICE, coupangUrl } from '../shop';
+import { KitLink } from './Tools';
 
 export function ShoppingScreen() {
   const { plan, checked, toggleChecked, clearChecked } = useMeal();
@@ -83,8 +84,8 @@ export function ShoppingScreen() {
                         height: 22,
                         borderRadius: 6,
                         borderWidth: 2,
-                        borderColor: on ? colors.red : colors.faint,
-                        backgroundColor: on ? colors.red : 'transparent',
+                        borderColor: on ? colors.ink : colors.faint,
+                        backgroundColor: on ? colors.ink : 'transparent',
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
@@ -140,6 +141,7 @@ export function ShoppingScreen() {
           </View>
         );
       })}
+      <KitLink />
       {done > 0 ? <Button label="체크 모두 해제" icon="close-circle-outline" variant="outline" onPress={clearChecked} style={{ marginTop: 8 }} /> : null}
     </Screen>
   );
