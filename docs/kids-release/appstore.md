@@ -12,7 +12,7 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 | 플랫폼 | iOS |
 | 이름 | 우리아이 하루 |
 | 기본 언어 | 한국어 |
-| 번들 ID | com.woorizip.schedule |
+| 번들 ID | com.woorizipstudio.schedule |
 | SKU | woorizip-schedule |
 | 사용자 액세스 | 전체 액세스 |
 

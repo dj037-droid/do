@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.woorizip.schedule",
+      "bundleIdentifier": "com.woorizipstudio.schedule",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
