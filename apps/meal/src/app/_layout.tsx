@@ -1,17 +1,11 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { MealProvider, useReminderNavigation } from '@woorizip/meal';
+import { MealProvider } from '@woorizip/meal';
 import { colors, WebGlobalStyle } from '@woorizip/ui';
-
-function ReminderLinks() {
-  useReminderNavigation();
-  return null;
-}
 
 export default function RootLayout() {
   return (
     <MealProvider>
-      <ReminderLinks />
       <StatusBar style="dark" />
       <WebGlobalStyle />
       <Stack
