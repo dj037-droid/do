@@ -76,9 +76,9 @@
 [🛒 실제로 써 본 것만 남기고 나머지는 지워 주세요. 링크가 [링크]로 비어 있으면 쿠팡 파트너스에서 만들어 넣어 주세요.]
 
 **이 요리에 쓰면 편한 도구**
-- 실리콘 머핀틀: [링크]
-- 유아 흡착 식판: [링크]
-- 에어프라이어: [링크]
+- 실리콘 머핀틀: https://link.coupang.com/a/jpJNc6roSi
+- 유아 흡착 식판: https://link.coupang.com/a/jpI7MLuAyy
+- 에어프라이어: https://link.coupang.com/a/jpJIvbCALs
 
 **주재료**
 - 달걀: https://link.coupang.com/a/jkSEs5OkIm

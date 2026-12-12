@@ -75,8 +75,8 @@
 [🛒 실제로 써 본 것만 남기고 나머지는 지워 주세요. 링크가 [링크]로 비어 있으면 쿠팡 파트너스에서 만들어 넣어 주세요.]
 
 **이 요리에 쓰면 편한 도구**
-- 코팅 프라이팬: [링크]
-- 유아 흡착 식판: [링크]
+- 코팅 프라이팬: https://link.coupang.com/a/jpKh3fO8PY
+- 유아 흡착 식판: https://link.coupang.com/a/jpI7MLuAyy
 
 **주재료**
 - 밀가루 박력분: https://link.coupang.com/a/jnRoxrTlPE

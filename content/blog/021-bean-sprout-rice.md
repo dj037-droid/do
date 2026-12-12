@@ -79,8 +79,8 @@
 [🛒 실제로 써 본 것만 남기고 나머지는 지워 주세요. 링크가 [링크]로 비어 있으면 쿠팡 파트너스에서 만들어 넣어 주세요.]
 
 **이 요리에 쓰면 편한 도구**
-- 야채 다지기: [링크]
-- 유아 흡착 식판: [링크]
+- 야채 다지기: https://link.coupang.com/a/jpI9CABuP6
+- 유아 흡착 식판: https://link.coupang.com/a/jpI7MLuAyy
 
 **주재료**
 - 쌀: https://link.coupang.com/a/jkSKqWsa8i
