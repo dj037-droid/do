@@ -69,7 +69,7 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 |---|---|
 | 지원 URL | https://woorizip-family-sync.woorizipofficial.workers.dev/support |
 | 마케팅 URL | (비워 두기) |
-| 저작권 | 2026 [운영자 이름] |
+| 저작권 | 2026 우리집 스튜디오 |
 | 스크린샷 (6.9형 디스플레이) | docs/kids-release/iphone-screens 폴더의 그림 5장 (0-welcome → 4-fee 순서) |
 
 ## 4. 연령 등급
@@ -95,7 +95,7 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 | 칸 | 넣을 값 |
 |---|---|
 | 로그인 필요 | 체크 해제 (로그인 없이 쓸 수 있어요) |
-| 연락처 | [운영자 이름], [전화번호], woorizipofficial@gmail.com |
+| 연락처 | [담당자 이름], [전화번호], woorizipofficial@gmail.com |
 
 **심사 메모 (Notes) — 심사원이 읽기 쉽게 영어로**
 ```
