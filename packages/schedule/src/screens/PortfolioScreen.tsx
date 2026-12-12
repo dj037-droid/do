@@ -204,6 +204,28 @@ function DomainRow({ s }: { s: DomainStat }) {
   );
 }
 
+/** 영역별 균형: 신경 쓸 영역을 위로 올리고 3개만 먼저 보여요 */
+function DomainList({ list }: { list: DomainStat[] }) {
+  const [all, setAll] = useState(false);
+  const rank = (s: DomainStat) => (s.target > 0 && s.level !== 'ok' ? 0 : 1);
+  const sorted = list.map((s, i) => ({ s, i })).sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i).map((x) => x.s);
+  const shown = all ? sorted : sorted.slice(0, 3);
+  return (
+    <>
+      <Card style={{ paddingVertical: 6 }}>
+        {shown.map((s) => (
+          <DomainRow key={s.domain} s={s} />
+        ))}
+      </Card>
+      {sorted.length > 3 ? (
+        <View style={{ marginTop: 10 }}>
+          <Button label={all ? '접기' : `나머지 ${sorted.length - 3}개 더 보기`} variant="outline" onPress={() => setAll(!all)} />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
 function SuggestionCard({ s }: { s: Suggestion }) {
   const accent = s.tone === 'rest' ? colors.warn : colors.primary;
   const tag = s.tone === 'rest' ? '쉬어 가기' : '유지';
@@ -588,11 +610,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         <SleepRow bedtime={child.bedtime ?? DEFAULT_BEDTIME} wakeTime={child.wakeTime ?? DEFAULT_WAKE} onChange={setSleep} />
 
         <SectionTitle>영역별 균형</SectionTitle>
-        <Card style={{ paddingVertical: 6 }}>
-          {p.domains.map((s) => (
-            <DomainRow key={s.domain} s={s} />
-          ))}
-        </Card>
+        <DomainList list={p.domains} />
         <Muted style={{ marginTop: 8 }}>막대 가운데 세로선이 {AGE_BAND_LABEL[p.band]} 참고 기준이에요. 학원과 집 학습을 합친 시간이에요.</Muted>
 
         <SectionTitle>요일별 바쁜 정도</SectionTitle>
