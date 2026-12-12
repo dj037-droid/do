@@ -6,6 +6,7 @@
  * - 초대 코드마다 작은 Durable Object 하나: 코드 → 가족 공간 id.
  * - 구성원마다 비밀 토큰을 발급하고, 토큰은 해시로만 저장해요.
  *
+ * GET  /privacy, /support                            → 개인정보 처리방침, 고객 지원 페이지
  * POST /family             { member }                  → 가족 공간 만들기
  * POST /join               { code, member }            → 초대 코드로 참여
  * GET  /family/:id                                     → 문서 받기 (Authorization: Bearer 토큰)
@@ -23,6 +24,9 @@
  * 가입할 때 복구 코드(12자리)를 한 번 보여 주고, 서버에는 해시로만 저장해요.
  * 비밀번호는 PBKDF2(SHA-256, 10만 번)로만 저장하고, 5번 틀리면 15분 동안 잠가요.
  */
+
+import PRIVACY_HTML from '../../docs/kids-release/privacy.html';
+import SUPPORT_HTML from '../../docs/kids-release/support.html';
 
 const MAX_DOC = 400_000; // 글자 수. 일정 수백 개도 넉넉해요
 const MAX_MEMBERS = 8;
@@ -79,6 +83,10 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     const url = new URL(req.url);
     const parts = url.pathname.split('/').filter(Boolean);
+    // 앱스토어에 적는 개인정보 처리방침·고객 지원 주소
+    if (req.method === 'GET' && parts.length === 1 && (parts[0] === 'privacy' || parts[0] === 'support')) {
+      return new Response(parts[0] === 'privacy' ? PRIVACY_HTML : SUPPORT_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' } });
+    }
     let body = {};
     try {
       if (req.method === 'POST' || req.method === 'PUT') body = await readBody(req);

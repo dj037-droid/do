@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import React, { useState } from "react";
-import { Platform, Pressable, TextInput, View } from "react-native";
+import { Linking, Platform, Pressable, TextInput, View } from "react-native";
 import {
   Button,
   Card,
@@ -418,8 +418,31 @@ export function ManageScreen() {
         )}
       </Card>
       <Muted style={{ marginTop: 12 }}>
-        {KIND_LABEL.academy}·학습 일정은 모두 이 기기에 저장돼요.
+        {KIND_LABEL.academy}·학습 일정은 이 기기에 저장돼요. 계정이나 가족 공유를 켜면 서버에도 함께 저장돼요.
       </Muted>
+
+      <SectionTitle>앱 정보</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        <InfoLink label="개인정보 처리방침" url={`${SITE}/privacy`} />
+        <Divider />
+        <InfoLink label="고객 지원 · 문의" url={`${SITE}/support`} />
+      </Card>
     </Screen>
+  );
+}
+
+const SITE = "https://woorizip-family-sync.woorizipofficial.workers.dev";
+
+function InfoLink({ label, url }: { label: string; url: string }) {
+  return (
+    <Pressable
+      onPress={() => Linking.openURL(url)}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      style={{ flexDirection: "row", alignItems: "center", paddingVertical: 14 }}
+    >
+      <Text style={[type.label, { flex: 1 }]}>{label}</Text>
+      <Icon name="open-outline" size={18} color={colors.muted} />
+    </Pressable>
   );
 }

@@ -11,6 +11,8 @@ on:
     branches: [main]
     paths:
       - "server/family-sync/**"
+      - "docs/kids-release/privacy.html"
+      - "docs/kids-release/support.html"
       - ".github/workflows/deploy-family-sync.yml"
   workflow_dispatch:
 
