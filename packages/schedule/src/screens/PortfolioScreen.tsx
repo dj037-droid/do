@@ -99,11 +99,28 @@ function AskAiCard({ make, ageYears }: { make: (t: AskTopic) => string; ageYears
   const topics = ASK_TOPICS.filter((t) => t.id !== 'school' || (ageYears >= 4 && ageYears <= 7));
   const [topic, setTopic] = useState<AskTopic>('balance');
   const [msg, setMsg] = useState('');
+  const [open, setOpen] = useState(false);
   const text = make(topic);
   const send = async () => {
     const r = await shareText(text);
     setMsg(r === 'copied' ? '질문을 복사했어요. AI 앱을 열고 붙여 넣어 주세요.' : r === 'failed' ? '보내지 못했어요. 다시 눌러 주세요.' : '');
   };
+  if (!open) {
+    return (
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="AI에게 물어볼 질문 만들기 열기">
+        {({ pressed }) => (
+          <Card style={[{ flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.8 }]}>
+            <Icon name="sparkles" size={20} color={colors.primary} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={type.label}>AI에게 물어볼 질문 만들기</Text>
+              <Muted>기록을 정리해 ChatGPT·Claude에 붙여 넣을 글을 만들어요</Muted>
+            </View>
+            <Icon name="chevron-forward" size={18} color={colors.muted} />
+          </Card>
+        )}
+      </Pressable>
+    );
+  }
   return (
     <Card style={{ gap: 12 }}>
       <Text style={type.body}>궁금한 것을 고르면, 이 앱의 기록을 정리한 질문 글을 만들어 드려요. ChatGPT나 Claude 같은 AI 앱에 붙여 넣어 물어보세요.</Text>
@@ -113,7 +130,7 @@ function AskAiCard({ make, ageYears }: { make: (t: AskTopic) => string; ageYears
         ))}
       </Row>
       <View style={{ backgroundColor: colors.surface, borderRadius: 14, padding: 12 }}>
-        <Text style={[type.caption, { lineHeight: 18 }]} numberOfLines={9}>
+        <Text style={[type.caption, { lineHeight: 18 }]} numberOfLines={6}>
           {text}
         </Text>
       </View>
@@ -377,23 +394,95 @@ function SearchGuide() {
 }
 
 /** 공식 기준 한 줄 카드: 상태 · 제목 · 설명 · 출처 */
-function OfficialCard({ c }: { c: OfficialCheck }) {
-  const tone = c.status === 'good' ? { bg: '#E7F6EF', fg: '#12805C', label: '좋아요' } : c.status === 'warn' ? { bg: colors.warnSoft, fg: colors.warn, label: '살펴봐요' } : { bg: colors.primarySoft, fg: colors.primaryInk, label: '참고' };
+const TONE = {
+  good: { bg: '#E7F6EF', fg: '#12805C', label: '좋아요' },
+  warn: { bg: colors.warnSoft, fg: colors.warn, label: '살펴봐요' },
+  info: { bg: colors.primarySoft, fg: colors.primaryInk, label: '참고' },
+};
+
+/** 공식 기준: 한 줄씩 보여 주고, 눌러야 자세한 설명과 출처가 펼쳐져요 (살펴볼 항목은 처음부터 펼쳐요) */
+function OfficialList({ list }: { list: OfficialCheck[] }) {
+  const [open, setOpen] = useState<string[]>(() => list.filter((c) => c.status === 'warn').map((c) => c.id));
   return (
-    <Card style={{ gap: 6 }}>
+    <Card style={{ paddingVertical: 4 }}>
+      {list.map((c, i) => {
+        const tone = TONE[c.status];
+        const on = open.includes(c.id);
+        return (
+          <View key={c.id} style={i > 0 ? { borderTopWidth: 1, borderTopColor: colors.line } : undefined}>
+            <Pressable
+              onPress={() => setOpen(on ? open.filter((x) => x !== c.id) : [...open, c.id])}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: on }}
+              accessibilityLabel={`${tone.label}, ${c.title}`}
+              style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingVertical: 8 }, pressed && { opacity: 0.7 }]}
+            >
+              <View style={{ backgroundColor: tone.bg, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 }}>
+                <Text style={{ color: tone.fg, fontSize: 12, fontWeight: '700' }}>{tone.label}</Text>
+              </View>
+              <Text style={[type.label, { flex: 1 }]}>{c.title}</Text>
+              <Icon name={on ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
+            </Pressable>
+            {on ? (
+              <View style={{ gap: 4, paddingBottom: 12 }}>
+                <Text style={type.body}>{c.text}</Text>
+                {c.source ? (
+                  <Text style={[type.caption, { fontSize: 12 }]}>
+                    출처 · {c.source.org} 「{c.source.title}」
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
+/** 잠드는·일어나는 시간: 한 줄로 보여 주고 '바꾸기'를 누르면 고를 수 있어요 */
+function SleepRow({ bedtime, wakeTime, onChange }: { bedtime: string; wakeTime: string; onChange: (v: { bedtime?: string; wakeTime?: string }) => void }) {
+  const [edit, setEdit] = useState(false);
+  return (
+    <Card style={{ marginTop: 10, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ backgroundColor: tone.bg, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 }}>
-          <Text style={{ color: tone.fg, fontSize: 12, fontWeight: '700' }}>{tone.label}</Text>
-        </View>
-        <Text style={[type.label, { flex: 1 }]}>{c.title}</Text>
-      </View>
-      <Text style={type.body}>{c.text}</Text>
-      {c.source ? (
-        <Text style={[type.caption, { fontSize: 12 }]}>
-          출처 · {c.source.org} 「{c.source.title}」
+        <Icon name="moon-outline" size={18} color={colors.muted} />
+        <Text style={[type.body, { flex: 1 }]}>
+          잠 {bedtime} · 일어남 {wakeTime}
         </Text>
+        <Button label={edit ? '닫기' : '바꾸기'} variant="outline" onPress={() => setEdit(!edit)} style={{ minHeight: 36, paddingVertical: 6, paddingHorizontal: 14 }} />
+      </View>
+      {edit ? (
+        <>
+          <Text style={type.caption}>잠드는 시간</Text>
+          <Row>
+            {['20:00', '20:30', '21:00', '21:30', '22:00', '22:30'].map((t) => (
+              <Chip key={t} label={t} selected={bedtime === t} onPress={() => onChange({ bedtime: t })} />
+            ))}
+          </Row>
+          <Text style={type.caption}>일어나는 시간</Text>
+          <Row>
+            {['06:30', '07:00', '07:30', '08:00', '08:30'].map((t) => (
+              <Chip key={t} label={t} selected={wakeTime === t} onPress={() => onChange({ wakeTime: t })} />
+            ))}
+          </Row>
+        </>
       ) : null}
     </Card>
+  );
+}
+
+/** 일정 점검: 먼저 2개만 보여 주고 나머지는 '더 보기'로 */
+function SuggestionList({ list }: { list: Suggestion[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? list : list.slice(0, 2);
+  return (
+    <View style={{ gap: 12 }}>
+      {shown.map((x) => (
+        <SuggestionCard key={x.id} s={x} />
+      ))}
+      {list.length > 2 ? <Button label={all ? '접기' : `더 보기 (${list.length - 2}개)`} variant="outline" onPress={() => setAll(!all)} /> : null}
+    </View>
   );
 }
 
@@ -495,27 +584,8 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         </Pressable>
 
         <SectionTitle>공식 기준으로 점검</SectionTitle>
-        <Muted style={{ marginTop: -4, marginBottom: 12 }}>WHO 같은 공신력 있는 기관의 권고와 비교했어요. 기관마다 출처를 함께 적었어요.</Muted>
-        <View style={{ gap: 10 }}>
-          {official.map((c) => (
-            <OfficialCard key={c.id} c={c} />
-          ))}
-        </View>
-        <Card style={{ marginTop: 10, gap: 8 }}>
-          <Text style={type.label}>생활 리듬</Text>
-          <Text style={type.caption}>잠드는 시간</Text>
-          <Row>
-            {['20:00', '20:30', '21:00', '21:30', '22:00', '22:30'].map((t) => (
-              <Chip key={t} label={t} selected={(child.bedtime ?? DEFAULT_BEDTIME) === t} onPress={() => setSleep({ bedtime: t })} />
-            ))}
-          </Row>
-          <Text style={type.caption}>일어나는 시간</Text>
-          <Row>
-            {['06:30', '07:00', '07:30', '08:00', '08:30'].map((t) => (
-              <Chip key={t} label={t} selected={(child.wakeTime ?? DEFAULT_WAKE) === t} onPress={() => setSleep({ wakeTime: t })} />
-            ))}
-          </Row>
-        </Card>
+        <OfficialList list={official} />
+        <SleepRow bedtime={child.bedtime ?? DEFAULT_BEDTIME} wakeTime={child.wakeTime ?? DEFAULT_WAKE} onChange={setSleep} />
 
         <SectionTitle>영역별 균형</SectionTitle>
         <Card style={{ paddingVertical: 6 }}>
@@ -557,11 +627,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         {checks.length ? (
           <>
             <SectionTitle>일정 점검</SectionTitle>
-            <View style={{ gap: 12 }}>
-              {checks.map((s) => (
-                <SuggestionCard key={s.id} s={s} />
-              ))}
-            </View>
+            <SuggestionList list={checks} />
           </>
         ) : null}
         {p.unknown.length ? (
