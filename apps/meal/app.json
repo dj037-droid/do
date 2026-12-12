@@ -9,7 +9,6 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.woorizip.meal",
-      "buildNumber": "1",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -26,7 +25,6 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.woorizip.meal",
-      "versionCode": 1,
       "permissions": [],
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
