@@ -181,7 +181,15 @@ export async function outputHtml(html: string, dialogTitle: string): Promise<boo
     // 휴대폰: A4 PDF로 만든 뒤 공유 창을 띄워요 → 카톡 '나에게 보내기'·가족 단톡방으로 보내서 PC나 프린터에서 출력
     const Print = await import('expo-print');
     const Sharing = await import('expo-sharing');
-    const { uri } = await Print.printToFileAsync({ html, width: 595, height: 842 });
+    // 아이폰은 CSS @page 여백 대신 자체 여백을 써서 한 장 높이를 꽉 채우면 마지막 칸이 다음 장으로 넘어가요
+    // → 여백은 직접 주고(약 14mm), 한 장 높이를 조금 줄여 여유를 둬요
+    const ios = Platform.OS === 'ios';
+    const { uri } = await Print.printToFileAsync({
+      html: ios ? html.replace('</head>', '<style>@page { margin: 0; } .page { height: 255mm; }</style></head>') : html,
+      width: 595,
+      height: 842,
+      ...(ios ? { margins: { left: 40, top: 40, right: 40, bottom: 40 } } : null),
+    });
     if (!(await Sharing.isAvailableAsync())) {
       await Print.printAsync({ uri });
       return true;
