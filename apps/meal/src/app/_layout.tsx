@@ -28,6 +28,7 @@ export default function RootLayout() {
         <Stack.Screen name="recipe/[id]" options={{ title: '레시피' }} />
         <Stack.Screen name="search" options={{ headerShown: false, title: '메뉴 찾기' }} />
         <Stack.Screen name="credits" options={{ title: '사진 출처' }} />
+        <Stack.Screen name="kit" options={{ title: '아이 식사 준비물' }} />
       </Stack>
     </MealProvider>
   );

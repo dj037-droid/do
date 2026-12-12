@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALLERGEN_LABEL, RECIPES } from '../../packages/meal/src/recipes';
-import { keywords, priority } from './blog';
+import { keywords, uploadOrder } from './blog';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PUBLIC = join(ROOT, 'promo-video', 'public', 'shorts');
@@ -39,7 +39,7 @@ function hook(r: (typeof RECIPES)[number]) {
   return `아이랑 같이 먹는 ${r.meals.includes('breakfast') ? '아침' : '저녁'}`;
 }
 
-const list = [...RECIPES].sort((a, b) => priority(b) - priority(a) || a.id.localeCompare(b.id));
+const list = uploadOrder();
 
 const data = list.map((r) => ({
   id: r.id,

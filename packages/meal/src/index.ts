@@ -14,6 +14,8 @@ export { SearchScreen } from './screens/SearchScreen';
 export * from './search';
 export * from './legal';
 export { CreditsScreen } from './screens/CreditsScreen';
+export { KitScreen } from './screens/Tools';
+export { TOOLS, KITS, ALL_TOOLS, toolsFor } from './tools';
 export { PHOTO_CREDITS } from './photos';
 export * from './shop';
 export { REMINDER_HOURS, remindersSupported, askReminderPermission, useReminderNavigation, type ReminderSetting } from './reminders';

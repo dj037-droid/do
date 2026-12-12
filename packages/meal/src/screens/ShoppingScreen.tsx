@@ -4,6 +4,7 @@ import { Button, Card, colors, Icon, Muted, Screen, SectionTitle, Title } from '
 import { CATEGORY_ORDER, shoppingList, totalAmount } from '../logic';
 import { useMeal } from '../store';
 import { AFFILIATE_NOTICE, coupangUrl } from '../shop';
+import { KitLink } from './Tools';
 
 export function ShoppingScreen() {
   const { plan, checked, toggleChecked, clearChecked } = useMeal();
@@ -140,6 +141,7 @@ export function ShoppingScreen() {
           </View>
         );
       })}
+      <KitLink />
       {done > 0 ? <Button label="체크 모두 해제" icon="close-circle-outline" variant="outline" onPress={clearChecked} style={{ marginTop: 8 }} /> : null}
     </Screen>
   );

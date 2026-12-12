@@ -28,6 +28,7 @@ import { RecipeMeta } from './RecipeCard';
 import { FamilyBand } from './FamilyBand';
 import { NutritionCard } from './Nutrition';
 import { portionText } from '../nutrition';
+import { RecipeTools } from './Tools';
 
 const KIND_LABEL: Record<ServeKind, { text: string; tone: 'primary' | 'green' | 'warn' }> = {
   direct: { text: '그대로 OK', tone: 'primary' },
@@ -275,6 +276,8 @@ export function RecipeScreen({ id }: { id: string }) {
                 </View>
               </View>
             ) : null}
+
+            <RecipeTools recipe={recipe} />
 
             <Button
               label={fav ? '즐겨찾기에 저장됨' : '즐겨찾기에 저장'}

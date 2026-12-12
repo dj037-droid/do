@@ -1,16 +1,20 @@
 /**
  * 레시피 데이터(packages/meal)로 네이버 블로그 글 초안을 만듭니다.
  *
- *   npm run blog            → content/blog/*.md 106개 + 업로드 일정표
+ *   npm run blog            → content/blog/*.md (메뉴 전체) + 업로드 일정표
+ *   이미 있던 글은 번호를 그대로 두고, 새 메뉴는 뒤에 이어 붙입니다.
  *   npm run blog -- 3       → 처음 3개만
  *
  * 초안은 뼈대입니다. [✍️ ...] 자리에 직접 겪은 이야기와 사진을 꼭 넣어 주세요.
  * 네이버는 비슷한 글(유사문서)과 경험 없는 글을 낮게 평가합니다.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALLERGEN_LABEL, RECIPES } from '../../packages/meal/src/recipes';
+import { buyName, PARTNER_LINKS } from '../../packages/meal/src/shop';
+import { toolsFor, toolUrl } from '../../packages/meal/src/tools';
+import { TOOL_LINKS } from '../../packages/meal/src/tool-links';
 import type { AgeGroup, Recipe } from '../../packages/meal/src/types';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -78,11 +82,16 @@ function related(r: Recipe): Recipe[] {
     .slice(0, 3);
 }
 
-/** 쿠팡 파트너스에 걸기 좋은 재료·도구 (양념·소스류, 요리 도구) */
-function shoppable(r: Recipe): string[] {
-  const items = r.ingredients.filter((i) => i.category === '양념' || i.category === '기타').map((i) => i.name);
-  const tools = /찝|찜/.test(r.steps.join()) ? ['내열 유리 찜기'] : /굽|부치|볶/.test(r.steps.join()) ? ['코팅 프라이팬'] : ['스텐 냄비'];
-  return [...items.slice(0, 3), ...tools];
+/** 쿠팡 파트너스 링크를 걸 항목: 이 요리에 쓰면 편한 도구(앱과 같은 것) + 주재료. 앱에 넣은 링크가 있으면 그대로 씁니다. */
+function shoppable(r: Recipe): { name: string; url?: string; tool: boolean }[] {
+  const tools = toolsFor(r).map((t) => ({ name: t.name, url: TOOL_LINKS[t.name] ? toolUrl(t) : undefined, tool: true }));
+  const main = r.ingredients
+    .filter((i) => i.category !== '양념')
+    .map((i) => buyName(i.name))
+    .filter((n, i, a) => a.indexOf(n) === i)
+    .slice(0, 4)
+    .map((n) => ({ name: n, url: PARTNER_LINKS[n], tool: false }));
+  return [...tools, ...main];
 }
 
 export function post(r: Recipe): string {
@@ -96,6 +105,8 @@ export function post(r: Recipe): string {
   L.push(`<!-- 대표 키워드: ${kw[0]} / 보조: ${kw.slice(1).join(', ')} -->`);
   L.push(`<!-- 다른 제목 후보: ${alt.join(' || ')} -->`, '');
   L.push(`# ${title}`, '');
+  // 경제적 이해관계는 글 맨 앞에 표시합니다 (공정위 추천·보증 심사지침 2024.12 개정)
+  L.push(`> ${DISCLOSURE}`, '');
   L.push(`📷 [대표 사진: 완성된 ${r.title}, 밝은 곳에서 위에서 찍기]`, '');
   L.push(
     `안녕하세요! 오늘은 **${kw[0]}**를 소개할게요.`,
@@ -151,8 +162,12 @@ export function post(r: Recipe): string {
   L.push(`아이 몫은 어른의 1/3~1/2 정도로 덜어 주시면 돼요.`, '');
 
   L.push(`## 이 요리에 쓴 것들`, '');
-  L.push(`[🛒 쿠팡 파트너스 링크를 아래 항목에 걸어 주세요. 실제로 쓰는 제품만!]`, '');
-  for (const s of shoppable(r)) L.push(`- ${s}: [링크]`);
+  L.push(`[🛒 실제로 써 본 것만 남기고 나머지는 지워 주세요. 링크가 [링크]로 비어 있으면 쿠팡 파트너스에서 만들어 넣어 주세요.]`, '');
+  const items = shoppable(r);
+  L.push('**이 요리에 쓰면 편한 도구**');
+  for (const x of items.filter((x) => x.tool)) L.push(`- ${x.name}: ${x.url ?? '[링크]'}`);
+  L.push('', '**주재료**');
+  for (const x of items.filter((x) => !x.tool)) L.push(`- ${x.name}: ${x.url ?? '[링크]'}`);
   L.push('');
 
   L.push(`## 같이 보면 좋은 레시피`, '');
@@ -178,10 +193,26 @@ export function priority(r: Recipe): number {
   return (r.tags.includes('인기') ? 3 : 0) + (r.split ? 2 : 0) + (r.minutes <= 15 ? 1 : 0) + (r.tags.includes('아이') ? 1 : 0);
 }
 
+/** 업로드 순서. 이미 만든 일정표가 있으면 그 순서를 지키고, 새 메뉴만 뒤에 붙입니다(이미 올린 글 번호가 바뀌지 않게). */
+export function uploadOrder(): Recipe[] {
+  const byPriority = [...RECIPES].sort((a, b) => priority(b) - priority(a) || a.id.localeCompare(b.id));
+  const csv = join(OUT, '_업로드순서.csv');
+  if (!existsSync(csv)) return byPriority;
+  const ids = readFileSync(csv, 'utf8')
+    .split('\n')
+    .slice(1)
+    .map((l) => l.split(',')[1]?.replace(/^\d+-/, '').replace(/\.md$/, ''))
+    .filter(Boolean);
+  const known = ids.map((id) => RECIPES.find((r) => r.id === id)).filter((r): r is Recipe => !!r);
+  return [...known, ...byPriority.filter((r) => !known.includes(r))];
+}
+
 function main() {
   const limit = Number(process.argv[2]) || RECIPES.length;
-  const list = [...RECIPES].sort((a, b) => priority(b) - priority(a) || a.id.localeCompare(b.id)).slice(0, limit);
+  const list = uploadOrder().slice(0, limit);
   mkdirSync(OUT, { recursive: true });
+  // 예전에 만든 초안은 지우고 새로 씁니다 (번호는 일정표 순서 그대로)
+  for (const f of readdirSync(OUT)) if (/^\d{3}-.*\.md$/.test(f)) rmSync(join(OUT, f));
   const rows = ['순서,파일,대표 키워드,제목,쇼츠 파일'];
   list.forEach((r, i) => {
     const no = String(i + 1).padStart(3, '0');
@@ -189,8 +220,9 @@ function main() {
     writeFileSync(join(OUT, file), post(r));
     rows.push([no, file, keywords(r)[0], `"${titles(r)[0]}"`, `shorts/${r.id}.mp4`].join(','));
   });
-  writeFileSync(join(OUT, '_업로드순서.csv'), '﻿' + rows.join('\n'));
-  console.log(`블로그 초안 ${list.length}개 → ${OUT}`);
+  writeFileSync(join(OUT, '_업로드순서.csv'), '\ufeff' + rows.join('\n'));
+  const linked = list.flatMap(shoppable).filter((x) => x.url).length;
+  console.log(`블로그 초안 ${list.length}개 → ${OUT} (쿠팡 링크 자동으로 넣은 곳 ${linked}개)`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();
