@@ -13,6 +13,7 @@
   - PC 빌드 명령: `$env:EAS_NO_VCS="1"; $env:EAS_PROJECT_ROOT="D:\woori\do-main"` 후 apps\schedule 에서 `npx.cmd eas-cli@latest build --platform ios --profile production --auto-submit`
   - C 드라이브는 공간이 없어 D 드라이브 사용. 인증서·API 키는 EAS에 저장됨
 - 두 번째 빌드 1.0.0 (2): 인쇄 수정·초대 코드 숨김·학원 검색 서버 반영, TestFlight 업로드 완료 (2026-12-13)
+- 세 번째 빌드 1.0.0 (3): 체크리스트 '다 했어요·기분' 칸 위로 올린 출력 확인용, TestFlight 업로드 완료 (2026-12-13)
 - 진행 방식(사용자 결정): TestFlight로 먼저 다 테스트해 보고, 문제를 모아서 한 번에 고친 뒤 새 빌드 한 번
 - 학원 검색 서버: https://woorizip-academy-search.woorizipofficial.workers.dev (카카오 키는 GitHub 비밀 KAKAO_REST_KEY). expo.dev 환경 변수 EXPO_PUBLIC_ACADEMY_SEARCH_SERVER 등록 완료(2026-12-13) → 다음 빌드에서 앱 안 학원 목록 확인
 - 고쳤지만 아직 새 빌드에 반영 안 된 것:
