@@ -161,6 +161,18 @@ export function printChecklist(kids: SheetKid[], dateKeys: string[]): Promise<bo
   return outputHtml(checklistHtml(kids, dateKeys), '체크리스트 보내기');
 }
 
+/**
+ * 휴대폰별 출력 설정 (A4 = 595×842pt). 한 장 높이에 여유를 둬서 아래 칸이 다음 장으로 넘어가거나 겹치지 않게 해요.
+ * - ios: 아이폰은 CSS @page 여백을 따르지 않고 자체 여백을 써요 → 여백을 직접 주고(40pt ≈ 14mm) 한 장 높이를 255mm로
+ * - android: CSS @page 여백(14mm)을 따라요 → 인쇄 가능 높이 269mm보다 조금 작은 262mm로
+ * 공통: 카드·표·제목이 장 경계에서 반으로 잘리지 않게 해요 (학원 리포트처럼 여러 장인 문서)
+ */
+const KEEP = 'section, table, tr, .card, .box, .all, .memo, h1, h2, h3 { break-inside: avoid; page-break-inside: avoid; } h2, h3 { break-after: avoid; page-break-after: avoid; }';
+export const PRINT_PROFILE: Record<'ios' | 'android', { css: string; margins?: { left: number; top: number; right: number; bottom: number } }> = {
+  ios: { css: `@page { margin: 0; } .page { height: 255mm; } ${KEEP}`, margins: { left: 40, top: 40, right: 40, bottom: 40 } },
+  android: { css: `@page { size: A4; margin: 14mm; } .page { height: 262mm; } ${KEEP}` },
+};
+
 /** A4 문서 내보내기: 웹은 인쇄 창, 휴대폰은 PDF를 만들어 공유 창(카톡 등) */
 export async function outputHtml(html: string, dialogTitle: string): Promise<boolean> {
   try {
@@ -181,14 +193,12 @@ export async function outputHtml(html: string, dialogTitle: string): Promise<boo
     // 휴대폰: A4 PDF로 만든 뒤 공유 창을 띄워요 → 카톡 '나에게 보내기'·가족 단톡방으로 보내서 PC나 프린터에서 출력
     const Print = await import('expo-print');
     const Sharing = await import('expo-sharing');
-    // 아이폰은 CSS @page 여백 대신 자체 여백을 써서 한 장 높이를 꽉 채우면 마지막 칸이 다음 장으로 넘어가요
-    // → 여백은 직접 주고(약 14mm), 한 장 높이를 조금 줄여 여유를 둬요
-    const ios = Platform.OS === 'ios';
+    const prof = PRINT_PROFILE[Platform.OS === 'ios' ? 'ios' : 'android'];
     const { uri } = await Print.printToFileAsync({
-      html: ios ? html.replace('</head>', '<style>@page { margin: 0; } .page { height: 255mm; }</style></head>') : html,
+      html: html.replace('</head>', `<style>${prof.css}</style></head>`),
       width: 595,
       height: 842,
-      ...(ios ? { margins: { left: 40, top: 40, right: 40, bottom: 40 } } : null),
+      ...(prof.margins ? { margins: prof.margins } : null),
     });
     if (!(await Sharing.isAvailableAsync())) {
       await Print.printAsync({ uri });
