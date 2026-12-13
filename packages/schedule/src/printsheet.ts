@@ -53,6 +53,10 @@ function page(kid: SheetKid, dateKey: string): string {
         <div class="date">${date}</div>
       </div>
     </header>
+    <div class="top">
+      <div class="all"><i></i><span>오늘 공부를 모두 했어요!</span></div>
+      <div class="mood">오늘 기분 <span>😀</span><span>🙂</span><span>😐</span><span>😢</span> <small>동그라미 해요</small></div>
+    </div>
     <p class="how">하나 끝낼 때마다 오른쪽 네모에 ✔ 표시해요</p>
     ${
       entries.length
@@ -69,10 +73,6 @@ function page(kid: SheetKid, dateKey: string): string {
       <div class="memo"><b class="label">나의 한마디</b><span></span><span></span></div>
       <div class="memo"><b class="label">엄마·아빠 한마디</b><span></span><span></span></div>
     </div>
-    <div class="foot">
-      <div class="all"><i></i><span>오늘 공부를 모두 했어요!</span></div>
-      <div class="mood">오늘 기분 <span>😀</span><span>🙂</span><span>😐</span><span>😢</span> <small>동그라미 해요</small></div>
-    </div>
   </section>`;
 }
 
@@ -86,8 +86,8 @@ export function checklistHtml(kids: SheetKid[], dateKeys: string[]): string {
   * { box-sizing: border-box; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { margin: 0; font-family: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; color: #1a1b1f; }
-  /* 한 장 = 인쇄 가능한 높이. 넘치지 않게 잘라 두고 아래 칸은 바닥에 붙여요 */
-  .page { height: 268mm; display: flex; flex-direction: column; overflow: hidden; page-break-after: always; break-after: page; }
+  /* 하루 = 한 장. 높이는 내용만큼 (아래에 붙이는 칸이 없어서 아이폰·안드로이드 모두 같은 모양) */
+  .page { page-break-after: always; break-after: page; }
   .page:last-child { page-break-after: auto; break-after: auto; }
   header { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 2px solid #1a1b1f; }
   .avatar { width: 60px; height: 60px; border-radius: 50%; background: #f1f2f4; display: flex; align-items: center; justify-content: center; font-size: 34px; line-height: 1; }
@@ -104,11 +104,12 @@ export function checklistHtml(kids: SheetKid[], dateKeys: string[]): string {
   .box { width: 56px; text-align: right; }
   .box i { width: 34px; height: 34px; border: 2.5px solid #1a1b1f; border-radius: 10px; display: inline-block; }
   .rest { font-size: 22px; text-align: center; padding: 60px 0; line-height: 1.6; }
-  .foot { margin-top: auto; padding-top: 16px; display: grid; gap: 12px; font-size: 15px; }
-  .all { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1.5px solid #1a1b1f; border-radius: 16px; font-size: 18px; font-weight: 700; }
-  .all i { width: 28px; height: 28px; border: 2.5px solid #1a1b1f; border-radius: 50%; display: inline-block; }
+  /* 다 했어요·기분 칸은 위쪽에: 아래로 밀려 다음 장으로 넘어가는 일이 없게 해요 */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: 15px; }
+  .all { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1.5px solid #1a1b1f; border-radius: 14px; font-size: 16px; font-weight: 700; }
+  .all i { width: 24px; height: 24px; border: 2.5px solid #1a1b1f; border-radius: 50%; display: inline-block; }
   .mood { color: #333; }
-  .mood span { font-size: 24px; margin-left: 12px; }
+  .mood span { font-size: 22px; margin-left: 8px; }
   .mood small { color: #777; margin-left: 8px; }
   .label { display: block; font-size: 14px; font-weight: 700; color: #1a1b1f; margin-bottom: 6px; }
   .reading { margin-top: 22px; }
@@ -137,14 +138,14 @@ export function checklistHtml(kids: SheetKid[], dateKeys: string[]): string {
   .tight .icon { font-size: 16px; width: 32px; }
   .tight .sub { font-size: 11.5px; margin-top: 1px; }
   .tight .box i { width: 26px; height: 26px; border-width: 2px; border-radius: 8px; }
-  .tight .foot { gap: 8px; padding-top: 10px; }
-  .tight .mood span { font-size: 20px; }
+  .tight .top { margin-top: 10px; }
+  .tight .mood span { font-size: 19px; }
   .tight .reading { margin-top: 12px; }
   .tight .bookline { height: 26px; }
   .tight .notes { margin-top: 10px; }
   .tight .memo { padding: 8px 12px 6px; }
   .tight .memo span { height: 24px; }
-  .tight .all { padding: 8px 14px; font-size: 16px; }
+  .tight .all { padding: 6px 12px; font-size: 14px; }
   /* 아주 많은 날: 설명 줄과 메모 칸을 빼서 한 장에 맞춰요 */
   .packed .sub, .packed .notes { display: none; }
 </style></head><body>${pages.join('') || page(kids[0], dateKeys[0])}</body></html>`;
@@ -162,16 +163,16 @@ export function printChecklist(kids: SheetKid[], dateKeys: string[]): Promise<bo
 }
 
 /**
- * 휴대폰별 출력 설정 (A4 = 595×842pt). 한 장 높이에 여유를 둬서 아래 칸이 다음 장으로 넘어가거나 겹치지 않게 해요.
- * - ios: 아이폰은 CSS @page 여백을 따르지 않고 자체 여백을 써요 → 여백을 직접 주고(40pt ≈ 14mm),
- *   mm 높이가 실제보다 크게 그려져서(255mm로 줘도 아래 '오늘 기분' 줄이 2쪽으로 넘어감) 높이를 고정하지 않고 내용만큼만 써요
- * - android: CSS @page 여백(14mm)을 따라요 → 인쇄 가능 높이 269mm보다 조금 작은 262mm로
+ * 휴대폰별 출력 설정 (A4 = 595×842pt). 내용과 크기는 아이폰·안드로이드가 똑같고, 여백 주는 방법만 달라요.
+ * - ios: 아이폰은 CSS @page 여백을 따르지 않아요 → 여백을 직접 줘요(40pt ≈ 14mm)
+ * - android: CSS @page 여백(14mm)을 따라요
+ * 체크리스트는 '다 했어요·기분' 칸을 위로 올려서 아래 줄이 다음 장으로 넘어가지 않아요.
  * 공통: 카드·표·제목이 장 경계에서 반으로 잘리지 않게 해요 (학원 리포트처럼 여러 장인 문서)
  */
 const KEEP = 'section, table, tr, .card, .box, .all, .memo, h1, h2, h3 { break-inside: avoid; page-break-inside: avoid; } h2, h3 { break-after: avoid; page-break-after: avoid; }';
 export const PRINT_PROFILE: Record<'ios' | 'android', { css: string; margins?: { left: number; top: number; right: number; bottom: number } }> = {
-  ios: { css: `@page { margin: 0; } .page { height: auto; } .foot { margin-top: 28px; } ${KEEP}`, margins: { left: 40, top: 40, right: 40, bottom: 40 } },
-  android: { css: `@page { size: A4; margin: 14mm; } .page { height: 262mm; } ${KEEP}` },
+  ios: { css: `@page { margin: 0; } ${KEEP}`, margins: { left: 40, top: 40, right: 40, bottom: 40 } },
+  android: { css: `@page { size: A4; margin: 14mm; } ${KEEP}` },
 };
 
 /** A4 문서 내보내기: 웹은 인쇄 창, 휴대폰은 PDF를 만들어 공유 창(카톡 등) */
