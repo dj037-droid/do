@@ -76,7 +76,7 @@
 
 **이 요리에 쓰면 편한 도구**
 - 에어프라이어: https://link.coupang.com/a/jpJIvbCALs
-- 이유식 큐브 용기: https://link.coupang.com/a/jpI4wnaZP2
+- 이유식 큐브 용기: https://link.coupang.com/a/jpK2jbJqsm
 - 전자레인지 실리콘 찜기: https://link.coupang.com/a/jpKkBfu57c
 
 **주재료**

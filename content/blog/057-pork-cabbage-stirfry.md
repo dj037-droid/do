@@ -81,8 +81,8 @@
 
 **이 요리에 쓰면 편한 도구**
 - 유리 밀폐용기: https://link.coupang.com/a/jpJlyTHdTg
-- 유아 흡착 식판: https://link.coupang.com/a/jpI7MLuAyy
-- 코팅 프라이팬: https://link.coupang.com/a/jpKh3fO8PY
+- 유아 흡착 식판: https://link.coupang.com/a/jpKZ8k0Saq
+- 코팅 프라이팬: https://link.coupang.com/a/jpKXe69cku
 
 **주재료**
 - 돼지고기 앞다리: https://link.coupang.com/a/jmUEQ49Pky

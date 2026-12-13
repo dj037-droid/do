@@ -64,7 +64,7 @@
 
 **이 요리에 쓰면 편한 도구**
 - 에어프라이어: https://link.coupang.com/a/jpJIvbCALs
-- 코팅 프라이팬: https://link.coupang.com/a/jpKh3fO8PY
+- 코팅 프라이팬: https://link.coupang.com/a/jpKXe69cku
 
 **주재료**
 - 밀가루: https://link.coupang.com/a/jkSWaYQ3Iy

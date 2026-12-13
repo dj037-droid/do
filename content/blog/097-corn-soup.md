@@ -65,7 +65,7 @@
 **이 요리에 쓰면 편한 도구**
 - 핸드 블렌더: https://link.coupang.com/a/jpKmF2VGRo
 - 편수 냄비: https://link.coupang.com/a/jpJgcVyg9Y
-- 코팅 프라이팬: https://link.coupang.com/a/jpKh3fO8PY
+- 코팅 프라이팬: https://link.coupang.com/a/jpKXe69cku
 
 **주재료**
 - 옥수수 통조림: https://link.coupang.com/a/jmVqSIsGCO

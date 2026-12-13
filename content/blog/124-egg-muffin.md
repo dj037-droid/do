@@ -77,7 +77,7 @@
 
 **이 요리에 쓰면 편한 도구**
 - 실리콘 머핀틀: https://link.coupang.com/a/jpJNc6roSi
-- 유아 흡착 식판: https://link.coupang.com/a/jpI7MLuAyy
+- 유아 흡착 식판: https://link.coupang.com/a/jpKZ8k0Saq
 - 에어프라이어: https://link.coupang.com/a/jpJIvbCALs
 
 **주재료**

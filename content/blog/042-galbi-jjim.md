@@ -90,7 +90,7 @@
 
 **이 요리에 쓰면 편한 도구**
 - 핸드 블렌더: https://link.coupang.com/a/jpKmF2VGRo
-- 이유식 큐브 용기: https://link.coupang.com/a/jpI4wnaZP2
+- 이유식 큐브 용기: https://link.coupang.com/a/jpK2jbJqsm
 - 야채 다지기: https://link.coupang.com/a/jpI9CABuP6
 
 **주재료**

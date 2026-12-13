@@ -80,7 +80,7 @@
 
 **이 요리에 쓰면 편한 도구**
 - 편수 냄비: https://link.coupang.com/a/jpJgcVyg9Y
-- 이유식 큐브 용기: https://link.coupang.com/a/jpI4wnaZP2
+- 이유식 큐브 용기: https://link.coupang.com/a/jpK2jbJqsm
 
 **주재료**
 - 닭: https://link.coupang.com/a/jmUZaIjrrh

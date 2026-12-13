@@ -84,7 +84,7 @@
 
 **이 요리에 쓰면 편한 도구**
 - 유리 밀폐용기: https://link.coupang.com/a/jpJlyTHdTg
-- 유아 흡착 식판: https://link.coupang.com/a/jpI7MLuAyy
+- 유아 흡착 식판: https://link.coupang.com/a/jpKZ8k0Saq
 - 야채 다지기: https://link.coupang.com/a/jpI9CABuP6
 
 **주재료**

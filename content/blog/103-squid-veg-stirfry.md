@@ -69,7 +69,7 @@
 
 **이 요리에 쓰면 편한 도구**
 - 유리 밀폐용기: https://link.coupang.com/a/jpJlyTHdTg
-- 코팅 프라이팬: https://link.coupang.com/a/jpKh3fO8PY
+- 코팅 프라이팬: https://link.coupang.com/a/jpKXe69cku
 
 **주재료**
 - 오징어: https://link.coupang.com/a/jnSvGqOQU0

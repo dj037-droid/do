@@ -81,8 +81,8 @@
 
 **이 요리에 쓰면 편한 도구**
 - 편수 냄비: https://link.coupang.com/a/jpJgcVyg9Y
-- 이유식 큐브 용기: https://link.coupang.com/a/jpI4wnaZP2
-- 코팅 프라이팬: https://link.coupang.com/a/jpKh3fO8PY
+- 이유식 큐브 용기: https://link.coupang.com/a/jpK2jbJqsm
+- 코팅 프라이팬: https://link.coupang.com/a/jpKXe69cku
 
 **주재료**
 - 북어채: https://link.coupang.com/a/jnRg2dUmlM

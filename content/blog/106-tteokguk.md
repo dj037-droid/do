@@ -73,7 +73,7 @@
 
 **이 요리에 쓰면 편한 도구**
 - 편수 냄비: https://link.coupang.com/a/jpJgcVyg9Y
-- 코팅 프라이팬: https://link.coupang.com/a/jpKh3fO8PY
+- 코팅 프라이팬: https://link.coupang.com/a/jpKXe69cku
 
 **주재료**
 - 떡국 떡: https://link.coupang.com/a/jnRBGjOjfw

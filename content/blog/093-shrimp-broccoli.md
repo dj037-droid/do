@@ -63,7 +63,7 @@
 
 **이 요리에 쓰면 편한 도구**
 - 유리 밀폐용기: https://link.coupang.com/a/jpJlyTHdTg
-- 코팅 프라이팬: https://link.coupang.com/a/jpKh3fO8PY
+- 코팅 프라이팬: https://link.coupang.com/a/jpKXe69cku
 - 야채 다지기: https://link.coupang.com/a/jpI9CABuP6
 
 **주재료**

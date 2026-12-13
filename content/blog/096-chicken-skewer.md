@@ -71,7 +71,7 @@
 
 **이 요리에 쓰면 편한 도구**
 - 핸드 블렌더: https://link.coupang.com/a/jpKmF2VGRo
-- 코팅 프라이팬: https://link.coupang.com/a/jpKh3fO8PY
+- 코팅 프라이팬: https://link.coupang.com/a/jpKXe69cku
 
 **주재료**
 - 닭다리살: https://link.coupang.com/a/jkTFLajecC

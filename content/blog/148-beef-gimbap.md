@@ -68,7 +68,7 @@
 
 **이 요리에 쓰면 편한 도구**
 - 김밥 김발: https://link.coupang.com/a/jpKgfNYwCG
-- 코팅 프라이팬: https://link.coupang.com/a/jpKh3fO8PY
+- 코팅 프라이팬: https://link.coupang.com/a/jpKXe69cku
 
 **주재료**
 - 쌀: https://link.coupang.com/a/jkSKqWsa8i
