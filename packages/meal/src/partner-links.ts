@@ -158,4 +158,5 @@ export const PARTNER_LINKS: Record<string, string> = {
   '양송이버섯': 'https://link.coupang.com/a/joAyT7dM3E',
   '냉동 만두': 'https://link.coupang.com/a/joACz1rTFI',
   '숙주': 'https://link.coupang.com/a/joAFjytSGi',
+  '쿠팡 바로 장보기': 'https://link.coupang.com/a/jrlKBEFfXg',
 };
