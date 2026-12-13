@@ -163,13 +163,14 @@ export function printChecklist(kids: SheetKid[], dateKeys: string[]): Promise<bo
 
 /**
  * 휴대폰별 출력 설정 (A4 = 595×842pt). 한 장 높이에 여유를 둬서 아래 칸이 다음 장으로 넘어가거나 겹치지 않게 해요.
- * - ios: 아이폰은 CSS @page 여백을 따르지 않고 자체 여백을 써요 → 여백을 직접 주고(40pt ≈ 14mm) 한 장 높이를 255mm로
+ * - ios: 아이폰은 CSS @page 여백을 따르지 않고 자체 여백을 써요 → 여백을 직접 주고(40pt ≈ 14mm),
+ *   mm 높이가 실제보다 크게 그려져서(255mm로 줘도 아래 '오늘 기분' 줄이 2쪽으로 넘어감) 높이를 고정하지 않고 내용만큼만 써요
  * - android: CSS @page 여백(14mm)을 따라요 → 인쇄 가능 높이 269mm보다 조금 작은 262mm로
  * 공통: 카드·표·제목이 장 경계에서 반으로 잘리지 않게 해요 (학원 리포트처럼 여러 장인 문서)
  */
 const KEEP = 'section, table, tr, .card, .box, .all, .memo, h1, h2, h3 { break-inside: avoid; page-break-inside: avoid; } h2, h3 { break-after: avoid; page-break-after: avoid; }';
 export const PRINT_PROFILE: Record<'ios' | 'android', { css: string; margins?: { left: number; top: number; right: number; bottom: number } }> = {
-  ios: { css: `@page { margin: 0; } .page { height: 255mm; } ${KEEP}`, margins: { left: 40, top: 40, right: 40, bottom: 40 } },
+  ios: { css: `@page { margin: 0; } .page { height: auto; } .foot { margin-top: 28px; } ${KEEP}`, margins: { left: 40, top: 40, right: 40, bottom: 40 } },
   android: { css: `@page { size: A4; margin: 14mm; } .page { height: 262mm; } ${KEEP}` },
 };
 
