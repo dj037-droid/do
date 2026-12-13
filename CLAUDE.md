@@ -16,3 +16,5 @@
 - 학원 검색 서버: https://woorizip-academy-search.woorizipofficial.workers.dev (카카오 키는 GitHub 비밀 KAKAO_REST_KEY). expo.dev 환경 변수 EXPO_PUBLIC_ACADEMY_SEARCH_SERVER 등록 완료(2026-12-13) → 다음 빌드에서 앱 안 학원 목록 확인
 - 고쳤지만 아직 새 빌드에 반영 안 된 것:
   - 아이폰 출력 시 체크리스트 아래 칸이 2쪽으로 넘어가던 문제 (printsheet.ts, 커밋 355b669) → 다음 빌드에서 확인 필요
+  - 초대 코드(가족과 함께 보기) 숨김: 앱은 본인만 쓰고 가족에게는 카톡 보내기로 공유 (FEATURES.familyShare=false). 계정 지우면 서버 백업 일정도 삭제
+- 제품 방향(사용자 결정): 복잡한 과정은 과감하게 삭제

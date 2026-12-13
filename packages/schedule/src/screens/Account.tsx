@@ -189,7 +189,7 @@ export function AccountCard() {
           </View>
         ) : mode === 'delete' ? (
           <View style={{ gap: 10 }}>
-            <Text style={type.caption}>계정을 지우려면 비밀번호를 넣어 주세요. 가족 일정은 지워지지 않아요.</Text>
+            <Text style={type.caption}>계정을 지우려면 비밀번호를 넣어 주세요. 서버에 백업된 일정도 함께 지워지고, 이 휴대폰의 일정은 그대로 남아요.</Text>
             <TextInput value={password} onChangeText={setPassword} placeholder="비밀번호" placeholderTextColor={colors.placeholder} secureTextEntry accessibilityLabel="비밀번호" style={inputStyle} />
             {err ? <Text style={{ color: colors.warn, fontWeight: '600' }}>{err}</Text> : null}
             <Row>

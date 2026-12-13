@@ -1,4 +1,5 @@
 import { AGES, ageLabel } from '../time';
+import { FEATURES } from '../features';
 import { JoinForm } from './FamilyShare';
 import { LoginForm } from './Account';
 import { familyReady } from '../sync';
@@ -14,7 +15,9 @@ const AVATARS = ['🐰', '🐯', '🦊', '🐼', '🦄', '🐶', '🐱', '🦖']
 const POINTS: { icon: IconName; head: string; body: string }[] = [
   { icon: 'calendar-outline', head: '학원·셔틀 일정을 한 화면에', body: '요일마다 다른 일정도 한눈에 봐요' },
   { icon: 'print-outline', head: '아이에게는 종이 체크리스트로', body: '일주일 치를 미리 뽑아 주면 연필로 체크해요' },
-  { icon: 'bus-outline', head: '등하원 셔틀 시간은 가족과 공유', body: '초대 코드로 엄마·아빠·할머니가 같이 봐요' },
+  FEATURES.familyShare
+    ? { icon: 'bus-outline', head: '등하원 셔틀 시간은 가족과 공유', body: '초대 코드로 엄마·아빠·할머니가 같이 봐요' }
+    : { icon: 'bus-outline', head: '셔틀 타기 전에 알림', body: '등하원 셔틀 시간을 잊지 않게 미리 알려 줘요' },
   { icon: 'school-outline', head: '교육 목표에 맞춘 학원 분석', body: '나이와 목표에 맞게 부족한 영역을 짚어 줘요' },
 ];
 
@@ -59,7 +62,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
         <Button label="우리 아이로 시작하기" onPress={() => setStep(1)} />
         <Button label="샘플 먼저 둘러보기" variant="outline" onPress={browse} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button label="초대 코드 받았어요" variant="ghost" onPress={() => setStep(9)} style={{ flex: 1 }} />
+          {FEATURES.familyShare ? <Button label="초대 코드 받았어요" variant="ghost" onPress={() => setStep(9)} style={{ flex: 1 }} /> : null}
           {familyReady() ? <Button label="계정으로 로그인" variant="ghost" onPress={() => setStep(8)} style={{ flex: 1 }} /> : null}
         </View>
       </View>

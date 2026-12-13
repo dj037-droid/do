@@ -283,8 +283,12 @@ export function ManageScreen() {
       <SectionTitle>계정 · 백업</SectionTitle>
       <AccountCard />
 
-      <SectionTitle>가족과 함께 보기</SectionTitle>
-      <FamilyShareCard />
+      {FEATURES.familyShare ? (
+        <>
+          <SectionTitle>가족과 함께 보기</SectionTitle>
+          <FamilyShareCard />
+        </>
+      ) : null}
 
       <SectionTitle>어린이집·유치원 · 기타</SectionTitle>
       <ListCard items={others} />

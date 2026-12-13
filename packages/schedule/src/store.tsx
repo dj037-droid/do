@@ -1,3 +1,4 @@
+import { FEATURES } from './features';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { coinsEarned, EMPTY_BANK, type Bank } from './coins';
 import type { EduGoal } from './portfolio';
@@ -446,11 +447,13 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     try {
       await deleteAccount(acct.email, password);
       setState((s) => ({ ...s, account: undefined }));
+      // 가족 공유를 쓰지 않으면 계정의 일정도 서버에서 함께 지워요 (마지막 사람이 나가면 가족 공간이 지워져요)
+      if (!FEATURES.familyShare) await leaveFamily();
       return null;
     } catch (e) {
       return familyErrorText(e);
     }
-  }, []);
+  }, [leaveFamily]);
   const resetInviteCode = useCallback(async () => {
     const link = stateRef.current.link;
     if (!link) return null;
