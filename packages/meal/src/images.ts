@@ -1,14 +1,13 @@
 import type { ImageSourcePropType } from 'react-native';
+import { PHOTOS } from './photos';
 import { recipeById } from './recipes';
 
 /**
- * 메뉴 그림. 지금은 사진 없이 이모지와 따뜻한 바탕색으로 보여 줍니다.
- * 큰 그림은 음식의 모양(국·덮밥·전·면…), 오른쪽 아래 작은 동그라미는 주재료입니다.
- * 나중에 직접 찍은 사진을 넣으려면 PHOTOS에 `'레시피id': require('../assets/food/레시피id.jpg')` 를 추가하세요.
+ * 메뉴 그림. 사진(photos.ts)이 있으면 사진을, 없으면 이모지와 따뜻한 바탕색을 보여 줍니다.
+ * 직접 찍은 사진으로 바꾸려면 packages/meal/assets/food/<레시피id>.jpg 를 바꾸고 photos.ts 의 출처를 고치세요.
  */
-const PHOTOS: Record<string, ImageSourcePropType> = {};
 
-const TINTS = ['#FFEDE6', '#FFF4D6', '#E9F6EC', '#FDEBD3', '#F3EFEA'];
+const TINTS = ['#F4F4F2', '#FFF4D6', '#F4F4F2', '#FDEBD3', '#F3EFEA'];
 
 // [음식 모양, 주재료]
 // 🍲 국·탕  🥘 찌개·찜·조림·볶음  🥣 죽·수프·볼  🍚 밥·덮밥  🍜 국수  🍝 파스타·잡채  🥞 전·팬케이크
@@ -131,11 +130,12 @@ export interface RecipeVisual {
 }
 
 export function recipeVisual(id: string): RecipeVisual {
+  const source: ImageSourcePropType | undefined = PHOTOS[id];
   const r = recipeById(id);
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const [emoji, badge] = VISUALS[id] ?? [r?.emoji];
-  return { source: PHOTOS[id], emoji, badge, tint: TINTS[h % TINTS.length] };
+  return { source, emoji, badge, tint: TINTS[h % TINTS.length] };
 }
 
 /** 그림이 빠진 레시피 id (검사용) */

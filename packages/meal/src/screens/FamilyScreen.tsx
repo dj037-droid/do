@@ -1,7 +1,12 @@
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
-import { Button, Card, Chip, colors, IconButton, Muted, Row, Screen, Snackbar, TextButton, Title } from '@woorizip/ui';
+import { Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { Button, Card, Chip, colors, Icon, IconButton, Muted, Row, Screen, SectionTitle, Snackbar, TextButton, Title } from '@woorizip/ui';
+import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../legal';
+import { AFFILIATE_NOTICE, SHOP_SITES } from '../shop';
 import { ALLERGEN_LABEL } from '../recipes';
+import { DISLIKES } from '../dislikes';
 import { ageText, GROUP_LABEL, ageGroup, josa } from '../logic';
 import { useMeal } from '../store';
 import type { Allergen, Member } from '../types';
@@ -35,6 +40,7 @@ function MemberEditor({
   const [ageInput, setAgeInput] = useState(ageValue);
   const [hint, setHint] = useState<string | null>(null);
   const [allergyOpen, setAllergyOpen] = useState(false);
+  const [dislikeOpen, setDislikeOpen] = useState(false);
   useEffect(() => setAgeInput(ageValue), [ageValue]);
 
   const setUnit = (u: AgeUnit) => {
@@ -70,6 +76,11 @@ function MemberEditor({
       ...member,
       allergies: member.allergies.includes(a) ? member.allergies.filter((x) => x !== a) : [...member.allergies, a],
     });
+
+  const dislikes = member.dislikes ?? [];
+  const toggleDislike = (k: string) =>
+    onChange({ ...member, dislikes: dislikes.includes(k) ? dislikes.filter((x) => x !== k) : [...dislikes, k] });
+  const shownDislikes = dislikeOpen ? DISLIKES : DISLIKES.filter((d) => dislikes.includes(d.key));
 
   const unitWord = unit === 'months' ? '개월' : '세';
   const shownAllergens = allergyOpen ? ALLERGENS : ALLERGENS.filter((a) => member.allergies.includes(a));
@@ -150,6 +161,26 @@ function MemberEditor({
           ))}
         </Row>
       ) : null}
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+        <Text style={{ fontWeight: '600', color: colors.text }}>
+          안 먹는 음식{' '}
+          {!dislikeOpen && dislikes.length === 0 ? <Text style={{ color: colors.muted, fontWeight: '400' }}>없음</Text> : null}
+        </Text>
+        <TextButton
+          label={dislikeOpen ? '접기' : dislikes.length ? '고치기' : '추가'}
+          icon={dislikeOpen ? 'chevron-up' : 'add'}
+          onPress={() => setDislikeOpen((o) => !o)}
+        />
+      </View>
+      {dislikeOpen ? <Muted style={{ marginBottom: 6 }}>고른 음식이 들어간 메뉴는 추천하지 않아요.</Muted> : null}
+      {shownDislikes.length ? (
+        <Row style={{ marginTop: 2 }}>
+          {shownDislikes.map((d) => (
+            <Chip key={d.key} label={`${d.emoji} ${d.label}`} selected={dislikes.includes(d.key)} onPress={() => toggleDislike(d.key)} />
+          ))}
+        </Row>
+      ) : null}
     </Card>
   );
 }
@@ -204,7 +235,7 @@ export function FamilyScreen() {
         </>
       }
     >
-      <Title sub="나이와 알레르기에 맞춰 메뉴를 추천해요">우리 가족</Title>
+      <Title sub="나이·알레르기·안 먹는 음식에 맞춰 추천해요">우리 가족</Title>
       {draft.map((m, i) => (
         <MemberEditor
           key={m.id}
@@ -221,9 +252,75 @@ export function FamilyScreen() {
         icon="person-add-outline"
         variant="outline"
         onPress={() =>
-          update([...draft, { id: `m${Date.now()}`, name: `가족 ${draft.length + 1}`, ageMonths: 7 * 12, allergies: [] }])
+          update([...draft, { id: `m${Date.now()}`, name: `가족 ${draft.length + 1}`, ageMonths: 7 * 12, allergies: [], dislikes: [] }])
         }
       />
+      <ShopSites />
+      <AppInfo />
     </Screen>
+  );
+}
+
+/** 바로 장보기: 자주 쓰는 장보기 사이트로 바로 가기. 그 앱이 깔려 있으면 앱이 열려 로그인된 그대로 장을 봐요. */
+function ShopSites() {
+  return (
+    <View style={{ marginTop: 40, gap: 12 }}>
+      <SectionTitle>바로 장보기</SectionTitle>
+      <Muted style={{ lineHeight: 19 }}>자주 쓰는 장보기 앱을 바로 열어요. 앱이 깔려 있으면 로그인된 그대로 장을 볼 수 있어요.</Muted>
+      <Card>
+        {SHOP_SITES.map((site, i) => (
+          <Pressable
+            key={site.name}
+            onPress={() => Linking.openURL(site.url)}
+            accessibilityRole="link"
+            accessibilityLabel={`${site.ad ? '광고 링크: ' : ''}${site.name} 열기`}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              minHeight: 56,
+              paddingVertical: 6,
+              borderTopWidth: i ? 1 : 0,
+              borderTopColor: colors.line,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Text style={{ fontSize: 22, width: 30, textAlign: 'center' }}>{site.emoji}</Text>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink }}>{site.name}</Text>
+              <Muted>{site.note}</Muted>
+            </View>
+            {site.ad ? (
+              <View style={{ backgroundColor: colors.redSoft, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 }}>
+                <Text style={{ fontSize: 11, fontWeight: '800', color: colors.red }}>광고</Text>
+              </View>
+            ) : null}
+            <Icon name="open-outline" size={18} color={colors.muted} />
+          </Pressable>
+        ))}
+      </Card>
+      {/* 쿠팡 링크는 쿠팡 파트너스 광고 링크라 수수료 안내를 같이 보여 줍니다 */}
+      <Muted style={{ lineHeight: 19 }}>쿠팡은 광고 링크예요. {AFFILIATE_NOTICE} 다른 사이트는 제휴 없이 연결만 해 드려요.</Muted>
+    </View>
+  );
+}
+
+/** 앱 정보: 건강 안내, 약관 링크 (스토어 심사에서 앱 안에서 찾을 수 있어야 합니다) */
+function AppInfo() {
+  return (
+    <View style={{ marginTop: 40, gap: 12 }}>
+      <SectionTitle>앱 정보</SectionTitle>
+      <Muted style={{ lineHeight: 19 }}>
+        영양 정보는 어른 1인분 기준의 추정치이고, 레시피와 이유식 안내는 일반적인 정보예요. 알레르기가 있거나 이유식을 처음 시작한다면
+        소아청소년과 의사나 영양사와 먼저 상의해 주세요. 입력한 가족 정보는 이 기기에만 저장돼요.
+      </Muted>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginLeft: -8 }}>
+        <TextButton label="개인정보처리방침" onPress={() => Linking.openURL(PRIVACY_URL)} />
+        <TextButton label="이용약관" onPress={() => Linking.openURL(TERMS_URL)} />
+        <TextButton label="문의하기" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+        <TextButton label="사진 출처" onPress={() => router.push('/credits' as never)} />
+      </View>
+      <Muted>버전 {Constants.expoConfig?.version ?? ''}</Muted>
+    </View>
   );
 }

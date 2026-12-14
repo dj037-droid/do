@@ -10,6 +10,10 @@
  * - 사용자가 버튼을 누를 때만 이동합니다. 자동 이동(리다이렉트)이나 클릭 위장은 하지 않습니다.
  * - 서버로는 재료 이름만 보냅니다 (개인정보 없음).
  */
+import { PARTNER_LINKS } from './partner-links';
+
+export { PARTNER_LINKS };
+
 const LINK_SERVER = (process.env.EXPO_PUBLIC_COUPANG_LINK_SERVER ?? '').replace(/\/$/, '');
 
 /** 파트너스 링크(수수료)로 연결되는지 */
@@ -44,59 +48,6 @@ export function buyName(name: string): string {
   return BUY_AS[q] ?? q;
 }
 
-/**
- * 쿠팡 파트너스 '링크 생성'으로 직접 만든 링크 (방법 A).
- * 재료 이름(buyName) → https://link.coupang.com/a/... 형식.
- * 여기 있는 재료는 파트너스 링크로, 없는 재료는 변환 서버나 일반 검색으로 엽니다.
- */
-export const PARTNER_LINKS: Record<string, string> = {
-  '양파': 'https://link.coupang.com/a/jkSGGbE7mm',
-  '달걀': 'https://link.coupang.com/a/jkSEs5OkIm',
-  '당근': 'https://link.coupang.com/a/jkSIwGKk2K',
-  '쌀': 'https://link.coupang.com/a/jkSKqWsa8i',
-  '대파': 'https://link.coupang.com/a/jkSLYJMYMe',
-  '우유': 'https://link.coupang.com/a/jkSNrFNdFA',
-  '애호박': 'https://link.coupang.com/a/jkSOSaxYAK',
-  '두부': 'https://link.coupang.com/a/jkSRPpXRrU',
-  '감자': 'https://link.coupang.com/a/jkSTd7VtkW',
-  '다진 소고기': 'https://link.coupang.com/a/jkSUsQ9cC4',
-  '밀가루': 'https://link.coupang.com/a/jkSWaYQ3Iy',
-  '무': 'https://link.coupang.com/a/jkSX5lQ6JE',
-  '브로콜리': 'https://link.coupang.com/a/jkS0JOHolg',
-  '시금치': 'https://link.coupang.com/a/jkS3LeR0rk',
-  '버터': 'https://link.coupang.com/a/jkS7eDt9NI',
-  '양배추': 'https://link.coupang.com/a/jkS86rlCay',
-  '김가루': 'https://link.coupang.com/a/jkTiTZm9U4',
-  '모닝빵': 'https://link.coupang.com/a/jkTlIkRowS',
-  '다진 돼지고기': 'https://link.coupang.com/a/jkToAyXS8q',
-  '연어': 'https://link.coupang.com/a/jkTqsXl0YC',
-  '바나나': 'https://link.coupang.com/a/jkTsk0fcm4',
-  '육수용 멸치 다시마': 'https://link.coupang.com/a/jkTwsucvdc',
-  '사과': 'https://link.coupang.com/a/jkTzBx7DoW',
-  '표고버섯': 'https://link.coupang.com/a/jkTCBw4ClM',
-  '빵가루': 'https://link.coupang.com/a/jkTEIP2Qhg',
-  '닭다리살': 'https://link.coupang.com/a/jkTFLajecC',
-  '쪽파': 'https://link.coupang.com/a/jkTGUNxYB2',
-  '소고기 불고기용': 'https://link.coupang.com/a/jkTIyANR5E',
-  '방울토마토': 'https://link.coupang.com/a/jkTJHLvmLs',
-  '닭가슴살': 'https://link.coupang.com/a/jkTKPwQYOy',
-  '오이': 'https://link.coupang.com/a/jkTNnZQJ1E',
-  '고구마': 'https://link.coupang.com/a/jkTOrLBlmu',
-  '파프리카': 'https://link.coupang.com/a/jkTPDVrShw',
-  '슬라이스 치즈': 'https://link.coupang.com/a/jkTRqrJrwW',
-  '플레인 요거트': 'https://link.coupang.com/a/jkTZAcnEpU',
-  '간장': 'https://link.coupang.com/a/jkT2dqvrB6',
-  '참기름': 'https://link.coupang.com/a/jkT5DBJX76',
-  '소금': 'https://link.coupang.com/a/jkUej2JJjE',
-  '다진 마늘': 'https://link.coupang.com/a/jkUfQ9hTBQ',
-  '국간장': 'https://link.coupang.com/a/jkUhisYicu',
-  '된장': 'https://link.coupang.com/a/jkUjkzHd3A',
-  '마요네즈': 'https://link.coupang.com/a/jkUkENTL0m',
-  '깐마늘': 'https://link.coupang.com/a/jkUlw1yqrs',
-  '꿀': 'https://link.coupang.com/a/jkUuedCW7M',
-  '토마토 소스': 'https://link.coupang.com/a/jkUxl9UL8K',
-};
-
 export function coupangUrl(name: string): string {
   const key = buyName(name);
   const own = PARTNER_LINKS[key];
@@ -104,3 +55,29 @@ export function coupangUrl(name: string): string {
   const q = encodeURIComponent(key);
   return isAffiliate ? `${LINK_SERVER}/?q=${q}` : `https://www.coupang.com/np/search?q=${q}`;
 }
+
+/**
+ * 「바로 장보기」 사이트 바로가기 (가족 탭).
+ * - 쿠팡만 쿠팡 파트너스 링크(수수료)예요. 링크 입력 페이지의 '쿠팡 바로 장보기' 값을 PARTNER_LINKS에 넣으면 그걸 쓰고,
+ *   없으면 쿠팡 로켓프레시 페이지를 그냥 엽니다.
+ * - 나머지는 제휴 없이 편의로 여는 링크라 '광고' 표시를 하지 않습니다.
+ * - 휴대폰에 그 쇼핑 앱이 있으면 앱이 열리고, 원래 로그인된 상태 그대로 장을 볼 수 있어요.
+ */
+export interface ShopSite {
+  name: string;
+  emoji: string;
+  note: string;
+  url: string;
+  /** 쿠팡 파트너스 등 수수료를 받는 링크인지 */
+  ad: boolean;
+}
+
+export const COUPANG_HOME_KEY = '쿠팡 바로 장보기';
+
+export const SHOP_SITES: ShopSite[] = [
+  { name: '쿠팡', emoji: '🚀', note: '로켓프레시 · 새벽 도착', url: PARTNER_LINKS[COUPANG_HOME_KEY] ?? 'https://www.coupang.com/np/campaigns/82', ad: true },
+  { name: '컬리', emoji: '🟣', note: '샛별배송', url: 'https://www.kurly.com/main', ad: false },
+  { name: '이마트몰', emoji: '🛒', note: 'SSG 쓱배송', url: 'https://emart.ssg.com/', ad: false },
+  { name: '홈플러스', emoji: '🏬', note: '당일 배송', url: 'https://front.homeplus.co.kr/', ad: false },
+  { name: '오아시스', emoji: '🌿', note: '유기농 · 새벽배송', url: 'https://www.oasis.co.kr/', ad: false },
+];

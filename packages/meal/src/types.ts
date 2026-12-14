@@ -94,6 +94,8 @@ export interface Member {
   /** 어른은 undefined */
   ageMonths?: number;
   allergies: Allergen[];
+  /** 안 먹는(비선호) 음식 key. dislikes.ts의 DISLIKES 참고. 예전 저장 데이터에는 없을 수 있어요. */
+  dislikes?: string[];
 }
 
 export interface DayPlan {

@@ -1,4 +1,5 @@
-import { blockingAllergens, familyScore } from './logic';
+import { DISLIKE_LABEL, dislikedBy } from './dislikes';
+import { blockingAllergens, eatsMeals, familyScore } from './logic';
 import { PROTEIN_LABEL } from './nutrition';
 import { ALLERGEN_LABEL, RECIPES } from './recipes';
 import type { MealTime, Member, ProteinSource, Recipe } from './types';
@@ -73,6 +74,8 @@ export interface SearchHit {
   fits: boolean;
   /** 가족이 피해야 하는 알레르기 재료 이름 (빼거나 바꿀 수 없는 것만) */
   warn: string[];
+  /** 가족이 안 먹는 음식 (예: '아빠 버섯') */
+  dislike: string[];
 }
 
 /**
@@ -108,7 +111,11 @@ export function searchRecipes(query: string, filter: SearchFilter, members: Memb
     }
     if (!ok) continue;
     const warn = fam === null ? [...new Set(members.flatMap((m) => blockingAllergens(r, m)))].map((a) => ALLERGEN_LABEL[a]) : [];
-    hits.push({ hit: { recipe: r, fits: fam !== null, warn }, score: score * 100 + (fam ?? -50) });
+    const dislike =
+      fam === null
+        ? dislikedBy(r, members.filter(eatsMeals)).map(({ member, keys }) => `${member.name} ${keys.map((k) => DISLIKE_LABEL[k]).join('·')}`)
+        : [];
+    hits.push({ hit: { recipe: r, fits: fam !== null, warn, dislike }, score: score * 100 + (fam ?? -50) });
   }
   return hits.sort((a, b) => b.score - a.score || a.hit.recipe.title.localeCompare(b.hit.recipe.title, 'ko')).map((h) => h.hit);
 }
