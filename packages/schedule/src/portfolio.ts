@@ -192,8 +192,9 @@ export const GOAL_PATH: Record<EduGoal, Partial<Record<AgeBand, string>>> = {
   },
 };
 
-/** 학군지: 지도에서 바로 찾아볼 수 있게 자주 찾는 동네를 모아 두었어요 */
-export const SCHOOL_DISTRICTS = ['대치동', '목동', '중계동', '분당 수내동', '일산 후곡'];
+/** 학군지: 지도에서 바로 찾아볼 수 있게 자주 찾는 동네를 모아 두었어요.
+ * 대전·대구·평촌은 체험단이 있는 지역부터 넣었어요 (2026-12-14). 부산은 부산 엄마들께 동네 이름을 여쭤본 뒤 추가 */
+export const SCHOOL_DISTRICTS = ['대치동', '목동', '중계동', '분당 수내동', '일산 후곡', '안양 평촌동', '대전 둔산동', '대구 수성구'];
 
 /** 학원 대신 집에서 해 볼 수 있는 방법 */
 const AT_HOME: Record<Domain, string> = {
