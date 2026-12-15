@@ -42,10 +42,8 @@ function page(kid: SheetKid, dateKey: string): string {
       </tr>`;
     })
     .join('');
-  // 일정이 많은 날은 줄 간격과 글자를 줄여서 하루가 꼭 한 장에 들어가게 해요.
-  const load = entries.length;
-  const density = load > 10 ? ' tight packed' : load > 7 ? ' tight' : load > 5 ? ' compact' : load <= 3.5 ? ' roomy' : '';
-  return `<section class="page${density}">
+  // 글자 크기는 일정 개수와 상관없이 늘 같아요 (날마다 종이 모양이 바뀌지 않게)
+  return `<section class="page">
     <header>
       <div class="avatar">${esc(kid.child.avatar ?? '🙂')}</div>
       <div>
@@ -96,13 +94,13 @@ export function checklistHtml(kids: SheetKid[], dateKeys: string[]): string {
   .how { font-size: 13px; color: #666; margin: 10px 0 2px; letter-spacing: 0.2px; }
   table { width: 100%; border-collapse: collapse; }
   tr { border-bottom: 1px solid #d9dbe0; page-break-inside: avoid; }
-  td { padding: 12px 4px; vertical-align: middle; }
+  td { padding: 8px 4px; vertical-align: middle; }
   .time { width: 64px; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; }
   .icon { width: 40px; font-size: 22px; text-align: center; }
   .what b { font-size: 19px; font-weight: 700; letter-spacing: -0.4px; }
   .sub { font-size: 13px; color: #666; margin-top: 2px; }
   .box { width: 56px; text-align: right; }
-  .box i { width: 34px; height: 34px; border: 2.5px solid #1a1b1f; border-radius: 10px; display: inline-block; }
+  .box i { width: 30px; height: 30px; border: 2.5px solid #1a1b1f; border-radius: 10px; display: inline-block; }
   .rest { font-size: 22px; text-align: center; padding: 60px 0; line-height: 1.6; }
   /* 다 했어요·기분 칸은 위쪽에: 아래로 밀려 다음 장으로 넘어가는 일이 없게 해요 */
   .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: 15px; }
@@ -120,34 +118,6 @@ export function checklistHtml(kids: SheetKid[], dateKeys: string[]): string {
   .notes { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .memo { border: 1.5px solid #d4d7dc; border-radius: 14px; padding: 12px 14px 8px; }
   .memo span { display: block; border-bottom: 1px solid #c9ccd2; height: 32px; }
-  /* 공부가 적은 날: 크게 */
-  .roomy td { padding: 22px 4px; }
-  .roomy .time { font-size: 20px; width: 76px; }
-  .roomy .icon { font-size: 30px; width: 52px; }
-  .roomy .what b { font-size: 25px; }
-  .roomy .sub { font-size: 15px; }
-  .roomy .box i { width: 44px; height: 44px; border-width: 3px; border-radius: 12px; }
-  /* 일정이 많은 날 */
-  .compact td { padding: 8px 4px; }
-  .compact .what b { font-size: 17px; }
-  .compact .icon { font-size: 19px; }
-  .compact .box i { width: 30px; height: 30px; }
-  .tight td { padding: 5px 4px; }
-  .tight .what b { font-size: 15px; }
-  .tight .time { font-size: 15px; }
-  .tight .icon { font-size: 16px; width: 32px; }
-  .tight .sub { font-size: 11.5px; margin-top: 1px; }
-  .tight .box i { width: 26px; height: 26px; border-width: 2px; border-radius: 8px; }
-  .tight .top { margin-top: 10px; }
-  .tight .mood span { font-size: 19px; }
-  .tight .reading { margin-top: 12px; }
-  .tight .bookline { height: 26px; }
-  .tight .notes { margin-top: 10px; }
-  .tight .memo { padding: 8px 12px 6px; }
-  .tight .memo span { height: 24px; }
-  .tight .all { padding: 6px 12px; font-size: 14px; }
-  /* 아주 많은 날: 설명 줄과 메모 칸을 빼서 한 장에 맞춰요 */
-  .packed .sub, .packed .notes { display: none; }
 </style></head><body>${pages.join('') || page(kids[0], dateKeys[0])}</body></html>`;
 }
 
