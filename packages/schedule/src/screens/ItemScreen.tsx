@@ -82,7 +82,7 @@ const FEE_TEXT: Record<'kinder' | 'academy' | 'study', { title: string; label: s
 /** 버튼 칸 하나 (시·분 고르기) */
 function Cell({ label, on, onPress, cols }: { label: string; on: boolean; onPress: () => void; cols: number }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} style={{ width: `${100 / cols}%`, padding: 3 }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} style={{ width: `${Math.floor(10000 / cols) / 100}%`, padding: 3 }}>
       <View style={{ height: 42, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.ink : colors.surface }}>
         <Text style={[type.body, { color: on ? '#fff' : colors.text, fontWeight: on ? '700' : '500', fontVariant: ['tabular-nums'] }]}>{label}</Text>
       </View>

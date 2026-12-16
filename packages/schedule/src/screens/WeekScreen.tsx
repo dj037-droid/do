@@ -86,9 +86,12 @@ export function WeekScreen() {
             </Text>
           ))}
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
-          {cells.map((day, i) => {
-            if (!day) return <View key={`e${i}`} style={{ width: `${100 / 7}%`, height: 84 }} />;
+        <View style={{ marginTop: 4 }}>
+          {Array.from({ length: cells.length / 7 }, (_, w) => (
+          <View key={`w${w}`} style={{ flexDirection: 'row' }}>
+          {cells.slice(w * 7, w * 7 + 7).map((day, j) => {
+            const i = w * 7 + j;
+            if (!day) return <View key={`e${i}`} style={{ flex: 1, height: 84 }} />;
             const key = toDateKey(new Date(y, m, day));
             const on = key === selected;
             const list = entriesOn(items, key).filter((e) => e.role === 'main');
@@ -101,7 +104,7 @@ export function WeekScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`${m + 1}월 ${day}일, 일정 ${list.length}개`}
-                style={{ width: `${100 / 7}%`, height: 84, padding: 1.5 }}
+                style={{ flex: 1, height: 84, padding: 1.5 }}
               >
                 <View style={{ flex: 1, borderRadius: 10, paddingTop: 3, paddingHorizontal: 2, backgroundColor: on ? colors.primarySoft : 'transparent', borderWidth: on ? 1.5 : 0, borderColor: colors.primary, overflow: 'hidden' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
@@ -125,6 +128,8 @@ export function WeekScreen() {
               </Pressable>
             );
           })}
+          </View>
+          ))}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', paddingTop: 6, paddingBottom: 2 }}>
           {(['kinder', 'academy', 'study', 'other'] as Kind[]).map((k) => (

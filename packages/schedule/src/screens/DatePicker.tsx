@@ -35,7 +35,7 @@ export function DatePicker({ value, onPick }: { value?: string; onPick: (dateKey
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {cells.map((day, i) => {
-          if (!day) return <View key={`e${i}`} style={{ width: `${100 / 7}%`, height: 42 }} />;
+          if (!day) return <View key={`e${i}`} style={{ width: `${Math.floor(10000 / 7) / 100}%`, height: 42 }} />;
           const key = toDateKey(new Date(y, m, day));
           const on = key === value;
           return (
@@ -45,7 +45,7 @@ export function DatePicker({ value, onPick }: { value?: string; onPick: (dateKey
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               accessibilityLabel={`${m + 1}월 ${day}일`}
-              style={{ width: `${100 / 7}%`, height: 42, alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: `${Math.floor(10000 / 7) / 100}%`, height: 42, alignItems: 'center', justifyContent: 'center' }}
             >
               <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.ink : 'transparent', borderWidth: key === today && !on ? 1.5 : 0, borderColor: colors.line }}>
                 <Text style={[type.body, { color: on ? '#fff' : colors.text, fontWeight: on ? '700' : '400' }]}>{day}</Text>
@@ -71,7 +71,7 @@ export function MonthDayPicker({ value, onChange }: { value: number[]; onChange:
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`매달 ${d}일`}
-            style={{ width: `${100 / 7}%`, height: 42, alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: `${Math.floor(10000 / 7) / 100}%`, height: 42, alignItems: 'center', justifyContent: 'center' }}
           >
             <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.ink : colors.surface }}>
               <Text style={[type.body, { color: on ? '#fff' : colors.text, fontWeight: on ? '700' : '400' }]}>{d}</Text>
