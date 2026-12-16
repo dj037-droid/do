@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { compareOn, MIN_KIDS, placeOf, sendAndCompare, stopCompare, type CompareResult, type Spread } from '../compare';
 import { shareText } from '../share';
 import { useKids } from '../store';
 import { analyzeStudy, hoursLabel, STUDY_TOPICS, studyPrompt, SUBJECT_INFO, type StudyStats, type StudyTopic } from '../study';
@@ -10,7 +11,7 @@ import { KidSwitcher } from './parts';
 
 /** 내 아이 학습 분석 통계: 앱에 적은 공부 일정과 완료 기록으로 그래프를 그려요 */
 export function StudyScreen() {
-  const { child, items, done } = useKids();
+  const { child, items, done, activeId, isSample } = useKids();
   const s = useMemo(() => analyzeStudy(items, done), [items, done]);
 
   return (
@@ -33,6 +34,8 @@ export function StudyScreen() {
           <DayColumns s={s} />
           <SectionTitle>최근 4주 실천</SectionTitle>
           <WeekDoneBars s={s} />
+          <SectionTitle>또래와 비교</SectionTitle>
+          <CompareCard key={activeId} s={s} kidId={activeId} age={child.ageYears} sample={isSample} />
           <SectionTitle>AI에게 공부 상담하기</SectionTitle>
           <AskStudy make={(t) => studyPrompt(child, s, t)} />
         </>
@@ -183,6 +186,119 @@ function AskStudy({ make }: { make: (t: StudyTopic) => string }) {
       <Button label="상담 질문 보내기 · 복사" icon="sparkles" onPress={send} />
       {msg ? <Muted>{msg}</Muted> : null}
       <Muted>아이 이름은 넣지 않아요. AI 답변은 참고용이고 틀릴 수 있어요. 아이를 어떤 유형으로 단정하지 마시고, 걱정되는 점은 선생님이나 전문가와 상담해 주세요.</Muted>
+    </Card>
+  );
+}
+
+/** 보통 범위 막대: 회색 띠 = 가운데 절반(보통 범위), 세로 선 = 가운데 값, 동그라미 = 우리 아이 */
+function RangeBar({ label, value, sp, unit }: { label: string; value: number; sp: Spread; unit: (v: number) => string }) {
+  if (sp.p25 === null || sp.p75 === null || sp.median === null) return null;
+  const max = Math.max(value, sp.p75, 1) * 1.25;
+  const x = (v: number) => `${Math.min(100, (v / max) * 100)}%` as const;
+  const place = placeOf(value, sp);
+  return (
+    <View style={{ gap: 8 }} accessible accessibilityLabel={`${label}: 우리 아이 ${unit(value)}, 보통 범위 ${unit(sp.p25)}에서 ${unit(sp.p75)}, ${place ? `보통보다 ${place}`.replace('보통보다 보통이에요', '보통이에요') : ''}`}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <Text style={type.label}>{label}</Text>
+        <Text style={[type.caption, { color: colors.text }]}>
+          우리 아이 <Text style={{ fontWeight: '800' }}>{unit(value)}</Text>
+        </Text>
+      </View>
+      <View style={{ height: 22, justifyContent: 'center' }}>
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.surface }} />
+        <View style={{ position: 'absolute', left: x(sp.p25), width: `${((sp.p75 - sp.p25) / max) * 100}%`, height: 8, borderRadius: 4, backgroundColor: '#C9CDD4' }} />
+        <View style={{ position: 'absolute', left: x(sp.median), width: 2, marginLeft: -1, height: 16, backgroundColor: colors.muted }} />
+        <View style={{ position: 'absolute', left: x(value), width: 18, height: 18, marginLeft: -9, borderRadius: 9, backgroundColor: '#2F6BEA', borderWidth: 3, borderColor: '#fff' }} />
+      </View>
+      <Text style={type.caption}>
+        보통 범위 {unit(sp.p25)}~{unit(sp.p75)} · {place === '보통이에요' ? '보통이에요' : place ? `보통보다 ${place}` : ''}
+      </Text>
+    </View>
+  );
+}
+
+/** 함께 만드는 평균: 켠 사람만 이름 없이 숫자를 보태고, 같은 나이대가 충분히 모이면 보통 범위를 보여 줘요 */
+function CompareCard({ s, kidId, age, sample }: { s: StudyStats; kidId: string; age: number; sample: boolean }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [res, setRes] = useState<CompareResult | null>(null);
+  const [err, setErr] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const rate = s.hasDoneRecords && s.planned28 ? Math.round((s.done28 / s.planned28) * 100) : null;
+  const nums = { age, sessions: s.sessionsPerWeek, minutes: s.minutesPerWeek, rate };
+
+  const run = async () => {
+    setBusy(true);
+    setErr(false);
+    try {
+      setRes(await sendAndCompare(kidId, nums));
+      setOn(true);
+    } catch {
+      setErr(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    if (sample) return setOn(false);
+    compareOn().then((v) => {
+      setOn(v);
+      if (v) run();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kidId, sample]);
+
+  const enough = res && res.sessions.n >= MIN_KIDS;
+  return (
+    <Card style={{ gap: 14 }}>
+      {!on ? (
+        <>
+          <Text style={type.body}>우리 앱을 쓰는 같은 나이 아이들은 일주일에 얼마나 공부할까요? 참여한 가족의 숫자를 이름 없이 모아 '보통 범위'를 보여 드려요.</Text>
+          <View style={{ backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 4 }}>
+            <Text style={[type.caption, { fontWeight: '800', color: colors.text }]}>함께 보태는 숫자</Text>
+            <Text style={type.caption}>나이 · 일주일 공부 횟수와 시간 · 최근 4주 실천률</Text>
+            <Text style={type.caption}>아이 이름, 일정 내용, 계정, 연락처는 보내지 않아요. 언제든 끌 수 있고, 끄면 보탠 숫자도 지워져요.</Text>
+          </View>
+          <Button
+            label={sample ? '샘플을 둘러보는 중이에요' : busy ? '연결하는 중…' : '비교에 참여하기'}
+            icon="people-outline"
+            disabled={sample || busy || on === null}
+            onPress={run}
+          />
+          {sample ? <Muted>우리 아이 일정을 넣으면 참여할 수 있어요.</Muted> : null}
+        </>
+      ) : err ? (
+        <Muted>지금은 연결할 수 없어요. 인터넷을 확인하고 잠시 뒤 다시 열어 주세요.</Muted>
+      ) : !res ? (
+        <Muted>숫자를 불러오는 중이에요…</Muted>
+      ) : !enough ? (
+        <View style={{ gap: 6 }}>
+          <Text style={type.label}>
+            {res.band} 아이 {res.sessions.n}명이 모였어요
+          </Text>
+          <Muted>{MIN_KIDS}명이 모이면 보통 범위를 보여 드려요. 적은 숫자로 비교하면 틀린 걱정을 할 수 있어서 기다려요. (지금 모든 나이 {res.total}명)</Muted>
+        </View>
+      ) : (
+        <>
+          <Text style={type.caption}>
+            우리 앱을 쓰는 {res.band} 아이 {res.sessions.n}명과 비교했어요. 회색 띠가 가운데 절반(보통 범위)이에요.
+          </Text>
+          <RangeBar label="일주일 공부 횟수" value={nums.sessions} sp={res.sessions} unit={(v) => `${v}번`} />
+          {nums.minutes && res.minutes.n >= MIN_KIDS ? <RangeBar label="일주일 공부 시간" value={nums.minutes} sp={res.minutes} unit={hoursLabel} /> : null}
+          {rate !== null && res.rate.n >= MIN_KIDS ? <RangeBar label="최근 4주 실천률" value={rate} sp={res.rate} unit={(v) => `${v}%`} /> : null}
+          <Muted>전국 평균이 아니라 우리 앱을 쓰는 가족끼리의 숫자예요. 집에서 하는 공부만 세고 학원은 빠져요. 많이 할수록 좋은 건 아니에요. 아이가 즐겁게 꾸준히 하는지가 더 중요해요.</Muted>
+        </>
+      )}
+      {on ? (
+        <Button
+          label="참여 끄기 (보탠 숫자 지우기)"
+          variant="ghost"
+          onPress={async () => {
+            await stopCompare();
+            setOn(false);
+            setRes(null);
+          }}
+        />
+      ) : null}
     </Card>
   );
 }

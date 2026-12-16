@@ -17,6 +17,10 @@ class_name = "InviteCode"
 name = "ACCOUNT"
 class_name = "Account"
 
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Stats"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Family", "InviteCode"]
@@ -24,3 +28,7 @@ new_sqlite_classes = ["Family", "InviteCode"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Account"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Stats"]

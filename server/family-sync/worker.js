@@ -23,6 +23,11 @@
  * POST /account/recover  { email, code, newPassword }           → 비밀번호를 잊었을 때 복구 코드로 새 비밀번호 + 로그인
  * 가입할 때 복구 코드(12자리)를 한 번 보여 주고, 서버에는 해시로만 저장해요.
  * 비밀번호는 PBKDF2(SHA-256, 10만 번)로만 저장하고, 5번 틀리면 15분 동안 잠가요.
+ *
+ * 함께 만드는 평균 (보호자가 '비교에 참여하기'를 켠 경우에만, 이름·계정 없이)
+ * POST /stats        { anonId, age, sessions, minutes, rate? }  → 우리 아이 숫자를 올리고 같은 나이대 요약을 받아요
+ * POST /stats/delete { anonId }                                  → 참여 끄기: 올린 숫자를 지워요
+ * anonId 는 휴대폰이 만든 아무 의미 없는 번호예요(계정·가족 공간과 이어지지 않아요). 60일 동안 안 올리면 빠져요.
  */
 
 import PRIVACY_HTML from '../../docs/kids-release/privacy.html';
@@ -92,6 +97,13 @@ export default {
       if (req.method === 'POST' || req.method === 'PUT') body = await readBody(req);
     } catch (e) {
       return fail(e.message === 'too_large' ? 413 : 400, e.message === 'too_large' ? 'too_large' : 'bad_json');
+    }
+
+    // 함께 만드는 평균
+    if (req.method === 'POST' && parts[0] === 'stats' && (parts.length === 1 || (parts.length === 2 && parts[1] === 'delete'))) {
+      const anonId = String(body.anonId ?? '');
+      if (!/^[0-9a-f]{32}$/.test(anonId)) return fail(400, 'bad_id');
+      return env.STATS.get(env.STATS.idFromName('all')).fetch(`https://do/${parts[1] ?? 'put'}`, { method: 'POST', body: JSON.stringify(body) });
     }
 
     // 가족 공간 만들기
@@ -414,5 +426,77 @@ export class Account {
     }
 
     return fail(404, 'not_found');
+  }
+}
+
+/** 나이대: 너무 잘게 나누면 사람이 적어서 2~3살씩 묶어요 */
+const AGE_BANDS = [
+  { id: 'a4', label: '6세 이하', min: 0, max: 6 },
+  { id: 'a7', label: '7~8세', min: 7, max: 8 },
+  { id: 'a9', label: '9~10세', min: 9, max: 10 },
+  { id: 'a11', label: '11~13세', min: 11, max: 13 },
+  { id: 'a14', label: '14세 이상', min: 14, max: 99 },
+];
+const bandOf = (age) => AGE_BANDS.find((b) => age >= b.min && age <= b.max) ?? AGE_BANDS[0];
+const STALE_MS = 60 * 24 * 3600 * 1000;
+const clampInt = (v, lo, hi) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null;
+};
+/** 정렬된 숫자에서 p(0~1) 위치 값 */
+function quant(sorted, p) {
+  if (!sorted.length) return null;
+  const i = (sorted.length - 1) * p;
+  const lo = Math.floor(i);
+  const hi = Math.ceil(i);
+  return Math.round(sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo));
+}
+const spread = (vals) => {
+  const s = [...vals].sort((a, b) => a - b);
+  return { n: s.length, p25: quant(s, 0.25), median: quant(s, 0.5), p75: quant(s, 0.75) };
+};
+
+/** 익명 숫자 모음 (전체가 Durable Object 하나, SQLite) */
+export class Stats {
+  constructor(state) {
+    this.sql = state.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS kids (
+      anon TEXT PRIMARY KEY, band TEXT NOT NULL, sessions INTEGER NOT NULL, minutes INTEGER NOT NULL, rate INTEGER, updated INTEGER NOT NULL)`);
+  }
+
+  summary(band) {
+    const since = Date.now() - STALE_MS;
+    const rows = this.sql.exec('SELECT sessions, minutes, rate FROM kids WHERE band = ? AND updated > ?', band.id, since).toArray();
+    const total = this.sql.exec('SELECT COUNT(*) AS n FROM kids WHERE updated > ?', since).one().n;
+    return {
+      band: band.label,
+      total,
+      sessions: spread(rows.map((r) => r.sessions)),
+      minutes: spread(rows.map((r) => r.minutes).filter((m) => m > 0)),
+      rate: spread(rows.map((r) => r.rate).filter((r) => r !== null)),
+    };
+  }
+
+  async fetch(req) {
+    const path = new URL(req.url).pathname;
+    const body = await req.json().catch(() => ({}));
+    if (path === '/delete') {
+      this.sql.exec('DELETE FROM kids WHERE anon = ?', body.anonId);
+      return json({ ok: true });
+    }
+    const age = clampInt(body.age, 0, 20);
+    const sessions = clampInt(body.sessions, 0, 70);
+    const minutes = clampInt(body.minutes, 0, 3000);
+    const rate = body.rate === null || body.rate === undefined ? null : clampInt(body.rate, 0, 100);
+    if (age === null || sessions === null || minutes === null) return fail(400, 'bad_numbers');
+    const band = bandOf(age);
+    this.sql.exec(
+      `INSERT INTO kids (anon, band, sessions, minutes, rate, updated) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(anon) DO UPDATE SET band = excluded.band, sessions = excluded.sessions, minutes = excluded.minutes, rate = excluded.rate, updated = excluded.updated`,
+      body.anonId, band.id, sessions, minutes, rate, Date.now(),
+    );
+    // 오래된 숫자는 지워요 (가끔 한 번)
+    if (Math.random() < 0.05) this.sql.exec('DELETE FROM kids WHERE updated <= ?', Date.now() - STALE_MS);
+    return json(this.summary(band));
   }
 }
