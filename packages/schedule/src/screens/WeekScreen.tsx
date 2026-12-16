@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { Button, Card, colors, Divider, Icon, IconButton, Muted, Screen, SectionTitle, Title, type, Text } from '../ui';
 import { useKids } from '../store';
 import { dateLabel, entriesOn, fromDateKey, toDateKey, toMin, WEEKDAY } from '../time';
@@ -20,11 +20,13 @@ export const KIND_TINT: Record<Kind, [string, string]> = {
 /**
  * 달력: 한 달 일정을 한눈에 보고, 날짜를 누르면 아래에 그날 일정이 나와요.
  * 일정을 누르면 바로 고치고, '이 날에 일정 넣기'로 새 일정을 넣어요.
+ * 날짜를 길게 누르면 바로 고치기: 일정이 하나면 그 일정, 여러 개면 고를 목록, 없으면 새 일정.
  */
 export function WeekScreen() {
   const { items, done, toggleDone, kids, child } = useKids();
   const today = toDateKey(new Date());
   const [selected, setSelected] = useState(today);
+  const [quick, setQuick] = useState<string | null>(null);
   const [month, setMonth] = useState(() => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -41,6 +43,16 @@ export function WeekScreen() {
   const pm = entries.filter((e) => toMin(e.time) >= 12 * 60);
   const checked = done[selected] ?? [];
   const sel = fromDateKey(selected);
+
+  const longPress = (key: string) => {
+    setSelected(key);
+    const list = entriesOn(items, key).filter((e) => e.role === 'main');
+    if (list.length === 0) router.push(`/item/new?on=${key}` as never);
+    else if (list.length === 1) router.push(`/item/${list[0].item.id}` as never);
+    else setQuick(key);
+  };
+  const quickList = quick ? entriesOn(items, quick).filter((e) => e.role === 'main') : [];
+  const quickDay = quick ? fromDateKey(quick) : null;
 
   const goMonth = (d: Date) => setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
   const goToday = () => {
@@ -66,7 +78,7 @@ export function WeekScreen() {
   return (
     <Screen>
       <KidSwitcher style={{ marginTop: 4 }} />
-      <Title sub="날짜를 누르면 그날 일정이 나오고, 일정을 누르면 바로 고쳐요">{kids.length > 1 ? `${child.name}의 달력` : '달력'}</Title>
+      <Title sub="날짜를 누르면 그날 일정이 나오고, 길게 누르면 바로 고쳐요">{kids.length > 1 ? `${child.name}의 달력` : '달력'}</Title>
 
       <View style={{ backgroundColor: colors.card, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 4, borderWidth: 1, borderColor: colors.line, marginTop: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
@@ -101,6 +113,9 @@ export function WeekScreen() {
               <Pressable
                 key={key}
                 onPress={() => setSelected(key)}
+                onLongPress={() => longPress(key)}
+                delayLongPress={400}
+                accessibilityHint="길게 누르면 이 날 일정을 바로 고쳐요"
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`${m + 1}월 ${day}일, 일정 ${list.length}개`}
@@ -152,6 +167,44 @@ export function WeekScreen() {
         onPress={() => router.push(`/item/new?on=${selected}` as never)}
         style={{ marginTop: 16 }}
       />
+
+      <Modal visible={!!quick} transparent animationType="fade" onRequestClose={() => setQuick(null)}>
+        <Pressable onPress={() => setQuick(null)} accessibilityLabel="닫기" style={{ flex: 1, backgroundColor: 'rgba(17,19,22,0.45)', justifyContent: 'flex-end' }}>
+          <Pressable onPress={() => {}} style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 10, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
+            <Text style={type.title}>{quickDay ? `${quickDay.getMonth() + 1}월 ${quickDay.getDate()}일(${WEEKDAY[quickDay.getDay()]})` : ''} 어떤 일정을 고칠까요?</Text>
+            {quickList.map((e) => {
+              const [bg, ink] = KIND_TINT[e.item.kind];
+              return (
+                <Pressable
+                  key={e.key}
+                  onPress={() => {
+                    setQuick(null);
+                    router.push(`/item/${e.item.id}` as never);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${e.item.title} 고치기`}
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? colors.surface : bg })}
+                >
+                  <Text style={[type.num, { width: 64, color: ink, fontWeight: '700' }]}>{e.time || '시간 자유'}</Text>
+                  <Text numberOfLines={1} style={[type.body, { flex: 1, color: colors.ink, fontWeight: '600' }]}>{e.item.title}</Text>
+                  <Icon name="create-outline" size={18} color={ink} />
+                </Pressable>
+              );
+            })}
+            <Button
+              label="이 날에 새 일정 넣기"
+              icon="add"
+              variant="outline"
+              onPress={() => {
+                const k = quick;
+                setQuick(null);
+                router.push(`/item/new?on=${k}` as never);
+              }}
+            />
+            <Button label="닫기" variant="outline" onPress={() => setQuick(null)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Screen>
   );
 }
