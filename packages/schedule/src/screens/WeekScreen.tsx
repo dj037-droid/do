@@ -1,30 +1,57 @@
+import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { View } from 'react-native';
-import { Card, colors, DateStrip, Divider, Muted, Screen, SectionTitle, Title, type, Text } from '../ui';
+import { Pressable, View } from 'react-native';
+import { Button, Card, colors, Divider, Icon, IconButton, Muted, Screen, SectionTitle, Title, type, Text } from '../ui';
 import { useKids } from '../store';
-import { weekDays, weekKey } from '../rewards';
 import { dateLabel, entriesOn, fromDateKey, toDateKey, toMin, WEEKDAY } from '../time';
-import type { Entry } from '../types';
+import type { Entry, Kind } from '../types';
 import { EntryRow, KidSwitcher } from './parts';
 
+const ORDER = [1, 2, 3, 4, 5, 6, 0]; // 월요일부터
+
+/** 일정 종류마다 달력 칸 색 (배경, 글자) */
+export const KIND_TINT: Record<Kind, [string, string]> = {
+  kinder: ['#E6F6EC', '#1F7A47'],
+  academy: ['#FFEEDD', '#A8520F'],
+  study: ['#E6EEFE', '#2457C5'],
+  other: ['#F0F0F3', '#55585F'],
+};
+
 /**
- * 일주일 보기: 요일을 고르면 그날 일정을 오전·오후로 나눠 보여 줍니다.
- * 일정을 옮기거나 바꾸려면 일정을 눌러 고칩니다.
+ * 달력: 한 달 일정을 한눈에 보고, 날짜를 누르면 아래에 그날 일정이 나와요.
+ * 일정을 누르면 바로 고치고, '이 날에 일정 넣기'로 새 일정을 넣어요.
  */
 export function WeekScreen() {
   const { items, done, toggleDone, kids, child } = useKids();
   const today = toDateKey(new Date());
-  const days = weekDays(weekKey(today));
   const [selected, setSelected] = useState(today);
+  const [month, setMonth] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  });
+  const y = month.getFullYear();
+  const m = month.getMonth();
+  const lead = (month.getDay() + 6) % 7;
+  const last = new Date(y, m + 1, 0).getDate();
+  const cells = [...Array.from({ length: lead }, () => 0), ...Array.from({ length: last }, (_, i) => i + 1)];
+  while (cells.length % 7) cells.push(0);
+
   const entries = entriesOn(items, selected);
   const am = entries.filter((e) => toMin(e.time) < 12 * 60);
   const pm = entries.filter((e) => toMin(e.time) >= 12 * 60);
   const checked = done[selected] ?? [];
+  const sel = fromDateKey(selected);
 
-  const block = (label: string, list: Entry[]) => (
-    <View>
-      <SectionTitle>{label}</SectionTitle>
-      {list.length ? (
+  const goMonth = (d: Date) => setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+  const goToday = () => {
+    setSelected(today);
+    goMonth(new Date());
+  };
+
+  const block = (label: string, list: Entry[]) =>
+    list.length ? (
+      <View>
+        <SectionTitle>{label}</SectionTitle>
         <Card style={{ paddingVertical: 4 }}>
           {list.map((e, i) => (
             <React.Fragment key={e.key}>
@@ -33,26 +60,93 @@ export function WeekScreen() {
             </React.Fragment>
           ))}
         </Card>
-      ) : (
-        <Muted>{label} 일정이 없어요.</Muted>
-      )}
-    </View>
-  );
+      </View>
+    ) : null;
 
   return (
     <Screen>
       <KidSwitcher style={{ marginTop: 4 }} />
-      <Title sub="요일을 누르면 그날 일정이 보여요">{kids.length > 1 ? `${child.name}의 일주일` : '일주일'}</Title>
-      <View style={{ backgroundColor: colors.card, borderRadius: 20, padding: 10, borderWidth: 1, borderColor: colors.line, marginTop: 6 }}>
-        <DateStrip
-          days={days.map((k) => ({ key: k, weekday: WEEKDAY[fromDateKey(k).getDay()], day: String(fromDateKey(k).getDate()), isToday: k === today }))}
-          selected={selected}
-          onSelect={setSelected}
-        />
+      <Title sub="날짜를 누르면 그날 일정이 나오고, 일정을 누르면 바로 고쳐요">{kids.length > 1 ? `${child.name}의 달력` : '달력'}</Title>
+
+      <View style={{ backgroundColor: colors.card, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 4, borderWidth: 1, borderColor: colors.line, marginTop: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
+          <IconButton name="chevron-back" label="지난달" color={colors.ink} onPress={() => goMonth(new Date(y, m - 1, 1))} />
+          <Pressable onPress={goToday} accessibilityRole="button" accessibilityLabel="오늘로 가기" style={{ alignItems: 'center' }}>
+            <Text style={type.label}>
+              {y}년 {m + 1}월
+            </Text>
+            {toDateKey(month).slice(0, 7) !== today.slice(0, 7) || selected !== today ? <Text style={[type.caption, { color: colors.primary }]}>오늘로</Text> : null}
+          </Pressable>
+          <IconButton name="chevron-forward" label="다음 달" color={colors.ink} onPress={() => goMonth(new Date(y, m + 1, 1))} />
+        </View>
+        <View style={{ flexDirection: 'row', marginTop: 2 }}>
+          {ORDER.map((d) => (
+            <Text key={d} style={[type.caption, { flex: 1, textAlign: 'center', color: d === 0 ? colors.warn : d === 6 ? colors.primary : colors.muted }]}>
+              {WEEKDAY[d]}
+            </Text>
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
+          {cells.map((day, i) => {
+            if (!day) return <View key={`e${i}`} style={{ width: `${100 / 7}%`, height: 84 }} />;
+            const key = toDateKey(new Date(y, m, day));
+            const on = key === selected;
+            const list = entriesOn(items, key).filter((e) => e.role === 'main');
+            const wd = new Date(y, m, day).getDay();
+            const doneAll = list.length > 0 && list.every((e) => (done[key] ?? []).includes(e.item.id));
+            return (
+              <Pressable
+                key={key}
+                onPress={() => setSelected(key)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${m + 1}월 ${day}일, 일정 ${list.length}개`}
+                style={{ width: `${100 / 7}%`, height: 84, padding: 1.5 }}
+              >
+                <View style={{ flex: 1, borderRadius: 10, paddingTop: 3, paddingHorizontal: 2, backgroundColor: on ? colors.primarySoft : 'transparent', borderWidth: on ? 1.5 : 0, borderColor: colors.primary, overflow: 'hidden' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+                    <View style={{ minWidth: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: key === today ? colors.ink : 'transparent' }}>
+                      <Text style={[type.num, { fontSize: 12, fontWeight: '700', color: key === today ? '#fff' : wd === 0 ? colors.warn : wd === 6 ? colors.primary : colors.text }]}>{day}</Text>
+                    </View>
+                    {doneAll ? <Icon name="checkmark-circle" size={11} color="#1F7A47" /> : null}
+                  </View>
+                  {list.slice(0, 3).map((e) => {
+                    const [bg, ink] = KIND_TINT[e.item.kind];
+                    return (
+                      <View key={e.key} style={{ backgroundColor: bg, borderRadius: 4, paddingHorizontal: 2, marginTop: 2 }}>
+                        <Text numberOfLines={1} style={{ fontSize: 9.5, lineHeight: 13, color: ink, fontWeight: '600', letterSpacing: -0.4 }}>
+                          {e.item.title}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                  {list.length > 3 ? <Text style={{ fontSize: 9.5, lineHeight: 12, color: colors.muted, textAlign: 'center' }}>+{list.length - 3}</Text> : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', paddingTop: 6, paddingBottom: 2 }}>
+          {(['kinder', 'academy', 'study', 'other'] as Kind[]).map((k) => (
+            <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: KIND_TINT[k][0], borderWidth: 1, borderColor: KIND_TINT[k][1] }} />
+              <Text style={[type.caption, { fontSize: 11 }]}>{k === 'kinder' ? '유치원' : k === 'academy' ? '학원' : k === 'study' ? '학습' : '일정'}</Text>
+            </View>
+          ))}
+        </View>
       </View>
+
       <Text style={[type.title, { marginTop: 18 }]}>{dateLabel(selected)}</Text>
+      {entries.length ? <Muted>일정을 누르면 바로 고칠 수 있어요.</Muted> : <Muted>이 날은 일정이 없어요.</Muted>}
       {block('오전', am)}
       {block('오후', pm)}
+      <Button
+        label={`${sel.getMonth() + 1}월 ${sel.getDate()}일(${WEEKDAY[sel.getDay()]})에 일정 넣기`}
+        icon="add"
+        variant="outline"
+        onPress={() => router.push(`/item/new?on=${selected}` as never)}
+        style={{ marginTop: 16 }}
+      />
     </Screen>
   );
 }

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { Button, Card, Chip, colors, Muted, Row, Screen, SectionTitle, Title, type, Text } from '../ui';
 import { uid, useKids } from '../store';
-import { dateLabel, KIND_LABEL, monthDaysLabel, readTime, timeWords, toDateKey, WEEKDAY } from '../time';
+import { addDays, dateLabel, entriesOn, fromDateKey, KIND_LABEL, monthDaysLabel, readTime, timeWords, toDateKey, WEEKDAY } from '../time';
 import { DatePicker, MonthDayPicker } from './DatePicker';
 import type { Item, Kind, Shuttle } from '../types';
 import { REACTION_LABEL } from '../standards';
@@ -203,6 +203,50 @@ function TimeField({ label, value, onChange, error, optional, fallback }: { labe
   );
 }
 
+/** 고른 날에 이미 있는 다른 일정 (겹치지 않게 보면서 넣어요) */
+function AlreadyThere({ it, repeat, items }: { it: Item; repeat: 'week' | 'month' | 'once'; items: Item[] }) {
+  const others = items.filter((x) => x.id !== it.id);
+  const now = new Date();
+  // 보여 줄 날짜: 매주 → 고른 요일마다 다가오는 날, 매달 → 다가오는 그 날짜(최대 3개), 하루만 → 그 날
+  let keys: string[] = [];
+  if (repeat === 'week') {
+    keys = DAY_ORDER.filter((d) => it.days.includes(d)).map((d) => toDateKey(addDays(now, (d - now.getDay() + 7) % 7)));
+  } else if (repeat === 'month') {
+    for (let i = 0; i < 62 && keys.length < 3; i++) {
+      const d = addDays(now, i);
+      const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      if ((it.monthDays ?? []).some((m) => Math.min(m, last) === d.getDate())) keys.push(toDateKey(d));
+    }
+  } else if (it.date) keys = [it.date];
+  if (!keys.length) return null;
+  return (
+    <View style={{ backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 8 }}>
+      <Text style={[type.caption, { fontWeight: '700', color: colors.text }]}>📋 이 날 이미 있는 일정</Text>
+      {keys.map((k) => {
+        const list = entriesOn(others, k).filter((e) => e.role === 'main');
+        const d = fromDateKey(k);
+        const head = repeat === 'week' ? `${WEEKDAY[d.getDay()]}요일` : dateLabel(k);
+        return (
+          <View key={k} style={{ flexDirection: 'row', gap: 10 }}>
+            <Text style={[type.caption, { width: 64, fontWeight: '700', color: colors.text }]}>{head}</Text>
+            <View style={{ flex: 1, gap: 2 }}>
+              {list.length ? (
+                list.map((e) => (
+                  <Text key={e.key} style={[type.caption, { color: colors.text }]} numberOfLines={1}>
+                    {e.item.start ? `${e.item.start}${e.item.end ? `~${e.item.end}` : ''}` : '시간 자유'} · {e.item.title}
+                  </Text>
+                ))
+              ) : (
+                <Text style={type.caption}>비어 있어요</Text>
+              )}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> }) {
   const { items, saveItem, removeItem, kids, child } = useKids();
   const existing = items.find((i) => i.id === id);
@@ -281,6 +325,7 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
             <DatePicker value={it.date} onPick={(date) => set({ date })} />
           </View>
         )}
+        <AlreadyThere it={it} repeat={repeat} items={items} />
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           <TimeField label="시작 (없어도 돼요)" value={it.start} onChange={(start) => set({ start })} error={tried && badTime(it.start)} optional />
           {it.start ? <TimeField label="끝 (없어도 돼요)" value={it.end} onChange={(end) => set({ end })} error={tried && badTime(it.end)} optional fallback={shift(readTime(it.start), 60)} /> : null}
@@ -291,7 +336,7 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
         {it.kind !== 'study' ? (
           <>
             <Field label="챙길 것 (쉼표로 나눠 적기)" value={bringText} onChange={setBringText} placeholder="예: 도복, 띠, 물병" />
-            <Muted>오늘·일주일 일정에 챙길 것이 함께 보여요.</Muted>
+            <Muted>오늘·달력 일정에 챙길 것이 함께 보여요.</Muted>
           </>
         ) : null}
       </Card>
