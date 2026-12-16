@@ -11,7 +11,6 @@ import {
   COMMON_BY_BAND,
   EDU_GOALS,
   GOAL_PATH,
-  SCHOOL_DISTRICTS,
   analyzePortfolio,
   domainOf,
   DOMAIN_INFO,
@@ -763,21 +762,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
                 returnKeyType="search"
                 style={{ minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: colors.ink, backgroundColor: colors.card }}
               />
-              <Muted>한 번 넣어 두면 추천 학원마다 우리 동네 지도에 등록된 학원을 자동으로 찾아 드려요.</Muted>
-              <Text style={[type.caption, { fontWeight: '800', color: colors.text, marginTop: 4 }]}>학군지에서 찾아보기</Text>
-              <Row>
-                {SCHOOL_DISTRICTS.map((d) => (
-                  <Chip
-                    key={d}
-                    label={d}
-                    selected={settings.area === d}
-                    onPress={() => {
-                      setArea(d);
-                      setSettings({ ...settings, area: d });
-                    }}
-                  />
-                ))}
-              </Row>
+              <Muted>한 번 넣어 두면 추천 학원마다 우리 동네 지도에 등록된 학원을 자동으로 찾아 드려요. 대치동·평촌동·수성구처럼 다른 동네도 적어서 찾아볼 수 있어요.</Muted>
               <SearchGuide />
             </Card>
             <View style={{ gap: 12 }}>
