@@ -298,6 +298,12 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state, ready]);
 
+  /* 앱을 다시 열면 알람을 새로 맞춰요: 울리던 다시 울림은 멈추고, 앞으로 7일 치 다시 울림을 채워요 */
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && syncAlarms().catch(() => {}));
+    return () => sub.remove();
+  }, []);
+
   /* ── 가족 공유: 바뀌면 올리고, 주기적으로 받아요 ── */
   const [sync, setSync] = useState<SyncStatus>({ state: 'off' });
   const stateRef = useRef(state);

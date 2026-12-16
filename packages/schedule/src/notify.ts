@@ -68,16 +68,83 @@ export function alarmsFor(item: Item, childName: string): { at: string; dayShift
   return out;
 }
 
-/** 모든 아이의 일정을 기준으로 기기 알람을 처음부터 다시 맞춥니다. */
-export async function syncAlarms(groups: { items: Item[]; name: string }[]): Promise<void> {
+/**
+ * 다시 울림: 알람을 끄기 전에는 1분마다 다시 울려요 (처음 + 9번 = 최대 10분).
+ * 알림을 누르거나 '그만 울리기'를 누르거나 앱을 열면 멈춰요.
+ * 아이폰은 예약 알림을 한 번에 64개까지만 둘 수 있어서, 매주 알람을 먼저 맞추고
+ * 남은 자리에 가까운 날(7일 안)의 다시 울림을 채워요. 앱을 열 때마다 새로 채워요.
+ */
+export const REPEAT_EVERY_MIN = 1;
+export const REPEAT_TIMES = 9;
+const MAX_PENDING = 60;
+const WINDOW_DAYS = 7;
+const CATEGORY = 'alarm';
+const STOP_ACTION = 'stop';
+
+let categoryReady = false;
+async function ensureCategory() {
+  if (categoryReady || isWeb) return;
+  categoryReady = true;
+  await Notifications.setNotificationCategoryAsync(CATEGORY, [
+    { identifier: STOP_ACTION, buttonTitle: '그만 울리기', options: { opensAppToForeground: true } },
+  ]).catch(() => {});
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/** 울린 알림이 어느 날 어느 알람인지 (다시 울림은 저장된 값, 처음 알림은 일정·역할·울린 날짜로) */
+export function occOf(n: Notifications.Notification): string | undefined {
+  const d = n.request.content.data as { occ?: string; itemId?: string; role?: string } | undefined;
+  if (d?.occ) return d.occ;
+  if (d?.itemId && d.role) return `${d.itemId}|${d.role}|${dayKey(new Date(n.date))}`;
+  return undefined;
+}
+
+/** 한 번 울린 알람(occ)의 남은 다시 울림을 모두 취소해요 */
+export async function stopRepeats(occ?: string): Promise<void> {
+  if (isWeb) return;
+  const all = await Notifications.getAllScheduledNotificationsAsync().catch(() => []);
+  await Promise.all(
+    all
+      .filter((n) => n.identifier.startsWith('rep|') && (!occ || n.identifier.startsWith(`rep|${occ}|`)))
+      .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier).catch(() => {})),
+  );
+}
+
+/** 알림에서 '그만 울리기'를 누르거나 알림을 눌러 앱을 열면, 그 알람의 다시 울림을 멈춰요 */
+export function listenAlarmResponses(): () => void {
+  if (isWeb) return () => {};
+  const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+    stopRepeats(occOf(r.notification)).catch(() => {});
+  });
+  return () => sub.remove();
+}
+
+
+let queue: Promise<void> = Promise.resolve();
+let lastGroups: { items: Item[]; name: string }[] = [];
+
+/** 모든 아이의 일정을 기준으로 기기 알람을 처음부터 다시 맞춥니다. (여러 번 불려도 차례로 한 번씩) */
+export function syncAlarms(groups: { items: Item[]; name: string }[] = lastGroups): Promise<void> {
+  lastGroups = groups;
+  queue = queue.then(() => doSync(groups)).catch(() => {});
+  return queue;
+}
+
+async function doSync(groups: { items: Item[]; name: string }[]): Promise<void> {
   if (isWeb) return;
   if ((await notificationPermission(false)) !== 'granted') return;
+  await ensureCategory();
   await Notifications.cancelAllScheduledNotificationsAsync();
+  let pending = 0;
+  const repeats: { when: Date; occ: string; payload: AlarmPayload }[] = [];
+  const now = Date.now();
   for (const { items, name: childName } of groups)
   for (const item of items) {
     for (const a of alarmsFor(item, childName)) {
       const [hour, minute] = a.at.split(':').map(Number);
-      const content = { title: a.payload.title, body: a.payload.body, data: a.payload as unknown as Record<string, unknown>, sound: 'default' };
+      const content = { title: a.payload.title, body: a.payload.body, data: a.payload as unknown as Record<string, unknown>, sound: 'default', categoryIdentifier: CATEGORY };
       if (item.days.length) {
         for (const day of item.days) {
           const weekday = ((day + a.dayShift + 7) % 7) + 1; // expo: 1=일 … 7=토
@@ -85,17 +152,48 @@ export async function syncAlarms(groups: { items: Item[]; name: string }[]): Pro
             content,
             trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday, hour, minute, channelId: CHANNEL },
           });
+          pending++;
         }
       } else if (item.date) {
         const [y, mo, d] = item.date.split('-').map(Number);
         const when = new Date(y, mo - 1, d + a.dayShift, hour, minute);
-        if (when.getTime() > Date.now()) {
+        if (when.getTime() > now) {
           await Notifications.scheduleNotificationAsync({
             content,
             trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: CHANNEL },
           });
+          pending++;
         }
       }
+      // 앞으로 7일 안에 울릴 때마다, 그 뒤 1분 간격 다시 울림 후보를 모아요
+      for (let i = 0; i <= WINDOW_DAYS; i++) {
+        const base = new Date(now);
+        const when = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i, hour, minute);
+        if (when.getTime() <= now) continue;
+        const classDay = new Date(when.getFullYear(), when.getMonth(), when.getDate() - a.dayShift);
+        const on = item.days.length ? item.days.includes(classDay.getDay()) : item.date === dayKey(classDay);
+        if (!on) continue;
+        repeats.push({ when, occ: `${item.id}|${a.payload.role}|${dayKey(when)}`, payload: a.payload });
+      }
+    }
+  }
+  // 가까운 알람부터 남은 자리만큼 다시 울림을 맞춰요
+  repeats.sort((x, y) => x.when.getTime() - y.when.getTime());
+  for (const r of repeats) {
+    if (pending + REPEAT_TIMES > MAX_PENDING) break;
+    for (let k = 1; k <= REPEAT_TIMES; k++) {
+      await Notifications.scheduleNotificationAsync({
+        identifier: `rep|${r.occ}|${k}`,
+        content: {
+          title: r.payload.title,
+          body: `${r.payload.body} (다시 알림)`,
+          data: { ...r.payload, occ: r.occ } as unknown as Record<string, unknown>,
+          sound: 'default',
+          categoryIdentifier: CATEGORY,
+        },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(r.when.getTime() + k * REPEAT_EVERY_MIN * 60000), channelId: CHANNEL },
+      });
+      pending++;
     }
   }
 }

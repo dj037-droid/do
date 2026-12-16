@@ -1,18 +1,38 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { Button, colors, DISPLAY, type, Wash, Text } from '../ui';
-import { alarmsFor, type AlarmPayload } from '../notify';
+import * as Notifications from 'expo-notifications';
+import { alarmsFor, listenAlarmResponses, occOf, stopRepeats, type AlarmPayload } from '../notify';
 import { useKids } from '../store';
 import { fromMin, occursOn, toDateKey } from '../time';
 
 /**
- * 화면 알람 (웹 미리보기용). 앱이 열려 있는 동안 알람 시각이 되면 큰 카드로 알리고 소리 내어 읽어 줍니다.
- * 휴대폰 앱에서는 기기 알림이 울리므로 이 카드는 쓰지 않습니다.
+ * 화면 알람. 앱이 열려 있는 동안 알람이 울리면 큰 카드로 알려요.
+ * - 웹 미리보기: 알람 시각을 직접 확인해서 카드를 띄워요.
+ * - 휴대폰: 기기 알림이 오면 카드를 띄우고, '확인'을 누르면 1분마다 다시 울리는 알림을 멈춰요.
  */
 export function AlarmOverlay() {
   const { kids } = useKids();
-  const [alarm, setAlarm] = useState<AlarmPayload | null>(null);
+  const [alarm, setAlarm] = useState<(AlarmPayload & { occ?: string }) | null>(null);
   const fired = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const stopOnTap = listenAlarmResponses();
+    const sub = Notifications.addNotificationReceivedListener((n) => {
+      const d = n.request.content.data as Partial<AlarmPayload> | undefined;
+      if (d?.itemId && d.title) setAlarm({ ...(d as AlarmPayload), occ: occOf(n) });
+    });
+    return () => {
+      stopOnTap();
+      sub.remove();
+    };
+  }, []);
+
+  const close = () => {
+    if (Platform.OS !== 'web') stopRepeats(alarm?.occ).catch(() => {});
+    setAlarm(null);
+  };
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -48,7 +68,7 @@ export function AlarmOverlay() {
         <Text style={[type.caption, { color: colors.ink }]}>알람</Text>
         <Text style={{ fontFamily: DISPLAY, fontSize: 32, lineHeight: 38, color: colors.ink }}>{alarm.title}</Text>
         <Text style={[type.body, { color: colors.ink }]}>{alarm.body}</Text>
-        <Button label="확인" icon="checkmark" variant="light" onPress={() => setAlarm(null)} style={{ marginTop: 8 }} />
+        <Button label={Platform.OS === 'web' ? '확인' : '확인 (그만 울리기)'} icon="checkmark" variant="light" onPress={close} style={{ marginTop: 8 }} />
       </Wash>
     </View>
   );
