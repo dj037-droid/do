@@ -171,3 +171,71 @@ export function studyPrompt(child: Child, s: StudyStats, topic: StudyTopic): str
   ];
   return lines.filter((l) => l != null).join('\n');
 }
+
+/* ───────── 하루 시간 나눠 보기: 수면 · 유치원·학원 · 집공부 · 쉬는 시간 ───────── */
+
+export type Part = 'sleep' | 'school' | 'study' | 'rest';
+export const PART_INFO: Record<Part, { label: string; emoji: string; color: string }> = {
+  sleep: { label: '수면', emoji: '😴', color: '#5B5FC7' },
+  school: { label: '유치원·학원', emoji: '🏫', color: '#E0893A' },
+  study: { label: '집공부', emoji: '📚', color: '#2F6BEA' },
+  rest: { label: '쉬는 시간', emoji: '🌈', color: '#3BAA6E' },
+};
+export const PARTS: Part[] = ['sleep', 'school', 'study', 'rest'];
+
+export interface DayParts {
+  day: number; // 0=일
+  sleep: number;
+  school: number;
+  study: number;
+  rest: number;
+}
+export interface DayTime {
+  days: DayParts[];
+  /** 7일 평균 (분) */
+  avg: Omit<DayParts, 'day'>;
+  /** 엄마가 잠드는·일어나는 시간을 직접 정했는지 (안 정했으면 기본값으로 계산) */
+  sleepSet: boolean;
+  /** 끝나는 시간이 없어 시간 합계에서 빠진 유치원·학원 일정 수 (일주일) */
+  unknownSchool: number;
+}
+
+/** 일정 한 번의 시간(분). 유치원·학원은 끝나는 시간이 있어야 알 수 있고, 셔틀이 없으면 오가는 시간도 더해요 */
+function blockMinutes(it: Item): number | null {
+  if (it.kind === 'study') return studyMinutes(it);
+  if (!it.end) return null;
+  const m = toMin(it.end) - toMin(it.start);
+  if (m <= 0) return null;
+  return m + (it.shuttle ? 0 : (it.travelMins ?? 0) * 2);
+}
+
+export function analyzeDay(child: Child, items: Item[], defaults: { bedtime: string; wakeTime: string }): DayTime {
+  const bed = toMin(child.bedtime ?? defaults.bedtime);
+  const wake = toMin(child.wakeTime ?? defaults.wakeTime);
+  const sleep = (wake - bed + 1440) % 1440 || 600;
+  const weekly = items.filter((i) => i.days.length);
+  let unknownSchool = 0;
+  const days = DAY_ORDER.map((day) => {
+    let school = 0;
+    let study = 0;
+    for (const it of weekly) {
+      if (!it.days.includes(day)) continue;
+      if (it.kind === 'kinder' || it.kind === 'academy') {
+        const m = blockMinutes(it);
+        if (m == null) unknownSchool++;
+        else school += m;
+      } else if (it.kind === 'study') study += blockMinutes(it) ?? 0;
+    }
+    const awake = 1440 - sleep;
+    school = Math.min(school, awake);
+    study = Math.min(study, awake - school);
+    return { day, sleep, school, study, rest: awake - school - study };
+  });
+  const mean = (k: Part) => Math.round(days.reduce((n, d) => n + d[k], 0) / days.length);
+  return {
+    days,
+    avg: { sleep: mean('sleep'), school: mean('school'), study: mean('study'), rest: mean('rest') },
+    sleepSet: !!(child.bedtime && child.wakeTime),
+    unknownSchool,
+  };
+}

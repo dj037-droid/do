@@ -372,15 +372,14 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
             ))}
             <Muted>카카오맵에 학원으로 등록된 곳 중 가까운 순으로 안내해요. 지도에 없는 학원은 나오지 않을 수 있어요. 광고·제휴와 관계없어요.</Muted>
           </View>
-        ) : (
-          <View style={{ gap: 8 }}>
-            {nearby.status === 'done' ? <Muted>주변 지도에 등록된 학원을 찾지 못했어요. 지도에 없는 학원도 있으니, 지도 앱에서 넓게 찾아보거나 주변 추천을 참고해 주세요.</Muted> : null}
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button label="네이버 지도" icon="map" variant="outline" onPress={() => Linking.openURL(urls.naver)} style={{ flex: 1 }} />
-              <Button label="카카오맵" icon="navigate" variant="outline" onPress={() => Linking.openURL(urls.kakao)} style={{ flex: 1 }} />
-            </View>
-          </View>
-        )}
+        ) : nearby.status === 'done' ? (
+          <Muted>주변 지도에 등록된 학원을 찾지 못했어요. 지도에 없는 학원도 있으니, 지도 앱에서 넓게 찾아보거나 주변 추천을 참고해 주세요.</Muted>
+        ) : null}
+        {/* 추천마다 아래에 늘 지도 버튼: 목록이 있어도 지도 앱에서 더 넓게 볼 수 있게 */}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button label="네이버 지도" icon="map" variant="outline" onPress={() => Linking.openURL(urls.naver)} style={{ flex: 1 }} />
+          <Button label="카카오맵" icon="navigate" variant="outline" onPress={() => Linking.openURL(urls.kakao)} style={{ flex: 1 }} />
+        </View>
       </View>
     </Card>
   );
@@ -463,7 +462,7 @@ function OfficialList({ list }: { list: OfficialCheck[] }) {
 }
 
 /** 잠드는·일어나는 시간: 한 줄로 보여 주고 '바꾸기'를 누르면 고를 수 있어요 */
-function SleepRow({ bedtime, wakeTime, onChange }: { bedtime: string; wakeTime: string; onChange: (v: { bedtime?: string; wakeTime?: string }) => void }) {
+export function SleepRow({ bedtime, wakeTime, onChange }: { bedtime: string; wakeTime: string; onChange: (v: { bedtime?: string; wakeTime?: string }) => void }) {
   const [edit, setEdit] = useState(false);
   return (
     <Card style={{ marginTop: 10, gap: 8 }}>

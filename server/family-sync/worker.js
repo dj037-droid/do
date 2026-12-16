@@ -25,7 +25,7 @@
  * 비밀번호는 PBKDF2(SHA-256, 10만 번)로만 저장하고, 5번 틀리면 15분 동안 잠가요.
  *
  * 함께 만드는 평균 (보호자가 '비교에 참여하기'를 켠 경우에만, 이름·계정 없이)
- * POST /stats        { anonId, age, sessions, minutes, rate? }  → 우리 아이 숫자를 올리고 같은 나이대 요약을 받아요
+ * POST /stats        { anonId, age, sessions, minutes, rate?, sleep?, school?, rest? }  (sleep·school·rest: 하루 평균 분)  → 우리 아이 숫자를 올리고 같은 나이대 요약을 받아요
  * POST /stats/delete { anonId }                                  → 참여 끄기: 올린 숫자를 지워요
  * anonId 는 휴대폰이 만든 아무 의미 없는 번호예요(계정·가족 공간과 이어지지 않아요). 60일 동안 안 올리면 빠져요.
  */
@@ -462,18 +462,25 @@ export class Stats {
     this.sql = state.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS kids (
       anon TEXT PRIMARY KEY, band TEXT NOT NULL, sessions INTEGER NOT NULL, minutes INTEGER NOT NULL, rate INTEGER, updated INTEGER NOT NULL)`);
+    // 하루 시간(분): 나중에 더한 칸
+    const cols = this.sql.exec('PRAGMA table_info(kids)').toArray().map((c) => c.name);
+    for (const c of ['sleep', 'school', 'rest']) if (!cols.includes(c)) this.sql.exec(`ALTER TABLE kids ADD COLUMN ${c} INTEGER`);
   }
 
   summary(band) {
     const since = Date.now() - STALE_MS;
-    const rows = this.sql.exec('SELECT sessions, minutes, rate FROM kids WHERE band = ? AND updated > ?', band.id, since).toArray();
+    const rows = this.sql.exec('SELECT sessions, minutes, rate, sleep, school, rest FROM kids WHERE band = ? AND updated > ?', band.id, since).toArray();
+    const some = (k) => spread(rows.map((r) => r[k]).filter((v) => v !== null && v !== undefined));
     const total = this.sql.exec('SELECT COUNT(*) AS n FROM kids WHERE updated > ?', since).one().n;
     return {
       band: band.label,
       total,
       sessions: spread(rows.map((r) => r.sessions)),
       minutes: spread(rows.map((r) => r.minutes).filter((m) => m > 0)),
-      rate: spread(rows.map((r) => r.rate).filter((r) => r !== null)),
+      rate: some('rate'),
+      sleep: some('sleep'),
+      school: some('school'),
+      rest: some('rest'),
     };
   }
 
@@ -487,13 +494,18 @@ export class Stats {
     const age = clampInt(body.age, 0, 20);
     const sessions = clampInt(body.sessions, 0, 70);
     const minutes = clampInt(body.minutes, 0, 3000);
-    const rate = body.rate === null || body.rate === undefined ? null : clampInt(body.rate, 0, 100);
+    const opt = (v, lo, hi) => (v === null || v === undefined ? null : clampInt(v, lo, hi));
+    const rate = opt(body.rate, 0, 100);
+    const sleep = opt(body.sleep, 240, 900);
+    const school = opt(body.school, 0, 900);
+    const rest = opt(body.rest, 0, 1200);
     if (age === null || sessions === null || minutes === null) return fail(400, 'bad_numbers');
     const band = bandOf(age);
     this.sql.exec(
-      `INSERT INTO kids (anon, band, sessions, minutes, rate, updated) VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT(anon) DO UPDATE SET band = excluded.band, sessions = excluded.sessions, minutes = excluded.minutes, rate = excluded.rate, updated = excluded.updated`,
-      body.anonId, band.id, sessions, minutes, rate, Date.now(),
+      `INSERT INTO kids (anon, band, sessions, minutes, rate, sleep, school, rest, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(anon) DO UPDATE SET band = excluded.band, sessions = excluded.sessions, minutes = excluded.minutes, rate = excluded.rate,
+         sleep = excluded.sleep, school = excluded.school, rest = excluded.rest, updated = excluded.updated`,
+      body.anonId, band.id, sessions, minutes, rate, sleep, school, rest, Date.now(),
     );
     // 오래된 숫자는 지워요 (가끔 한 번)
     if (Math.random() < 0.05) this.sql.exec('DELETE FROM kids WHERE updated <= ?', Date.now() - STALE_MS);

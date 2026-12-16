@@ -2,7 +2,8 @@
  * 함께 만드는 평균: 보호자가 '비교에 참여하기'를 켠 경우에만, 아이의 일주일 공부 숫자를 이름 없이 서버에 올리고
  * 같은 나이대 아이들의 보통 범위(가운데 절반)를 받아요. 숫자를 지어내지 않고, 모인 아이가 적으면 보여 주지 않아요.
  *
- * 올리는 것: 아무 의미 없는 번호(휴대폰이 만듦), 나이, 일주일 공부 횟수·시간, 최근 4주 실천률. 이름·일정 내용·계정은 보내지 않아요.
+ * 올리는 것: 아무 의미 없는 번호(휴대폰이 만듦), 나이, 일주일 공부 횟수·시간, 최근 4주 실천률,
+ * 잠드는 시간을 정한 경우 하루 평균 수면·유치원·학원·쉬는 시간(분). 이름·일정 내용·계정은 보내지 않아요.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FAMILY_SERVER } from './sync';
@@ -24,6 +25,9 @@ export interface CompareResult {
   sessions: Spread;
   minutes: Spread;
   rate: Spread;
+  sleep?: Spread;
+  school?: Spread;
+  rest?: Spread;
 }
 interface Saved {
   on: boolean;
@@ -62,7 +66,7 @@ async function post(path: string, body: object): Promise<any> {
 }
 
 /** 우리 아이 숫자를 올리고(덮어쓰기) 같은 나이대 요약을 받아요 */
-export async function sendAndCompare(kidId: string, nums: { age: number; sessions: number; minutes: number; rate: number | null }): Promise<CompareResult> {
+export async function sendAndCompare(kidId: string, nums: { age: number; sessions: number; minutes: number; rate: number | null; sleep?: number; school?: number; rest?: number }): Promise<CompareResult> {
   const s = await load();
   const anonId = s.ids[kidId] ?? newAnon();
   if (!s.on || s.ids[kidId] !== anonId) await save({ on: true, ids: { ...s.ids, [kidId]: anonId } });

@@ -4,15 +4,18 @@ import { View } from 'react-native';
 import { compareOn, MIN_KIDS, placeOf, sendAndCompare, stopCompare, type CompareResult, type Spread } from '../compare';
 import { shareText } from '../share';
 import { useKids } from '../store';
-import { analyzeStudy, hoursLabel, STUDY_TOPICS, studyPrompt, SUBJECT_INFO, type StudyStats, type StudyTopic } from '../study';
+import { analyzeDay, analyzeStudy, hoursLabel, PART_INFO, PARTS, type DayTime, STUDY_TOPICS, studyPrompt, SUBJECT_INFO, type StudyStats, type StudyTopic } from '../study';
 import { WEEKDAY } from '../time';
 import { Button, Card, Chip, colors, IconButton, Muted, Row, Screen, SectionTitle, type, Text } from '../ui';
 import { KidSwitcher } from './parts';
+import { SleepRow } from './PortfolioScreen';
+import { DEFAULT_BEDTIME, DEFAULT_WAKE } from '../standards';
 
 /** 내 아이 학습 분석 통계: 앱에 적은 공부 일정과 완료 기록으로 그래프를 그려요 */
 export function StudyScreen() {
-  const { child, items, done, activeId, isSample } = useKids();
+  const { child, items, done, activeId, isSample, setSleep } = useKids();
   const s = useMemo(() => analyzeStudy(items, done), [items, done]);
+  const t = useMemo(() => analyzeDay(child, items, { bedtime: DEFAULT_BEDTIME, wakeTime: DEFAULT_WAKE }), [child, items]);
 
   return (
     <Screen>
@@ -34,8 +37,11 @@ export function StudyScreen() {
           <DayColumns s={s} />
           <SectionTitle>최근 4주 실천</SectionTitle>
           <WeekDoneBars s={s} />
+          <SectionTitle>하루 시간 나눠 보기</SectionTitle>
+          <DayTimeCard t={t} />
+          <SleepRow bedtime={child.bedtime ?? DEFAULT_BEDTIME} wakeTime={child.wakeTime ?? DEFAULT_WAKE} onChange={setSleep} />
           <SectionTitle>또래와 비교</SectionTitle>
-          <CompareCard key={activeId} s={s} kidId={activeId} age={child.ageYears} sample={isSample} />
+          <CompareCard key={activeId} s={s} t={t} kidId={activeId} age={child.ageYears} sample={isSample} />
           <SectionTitle>AI에게 공부 상담하기</SectionTitle>
           <AskStudy make={(t) => studyPrompt(child, s, t)} />
         </>
@@ -218,13 +224,14 @@ function RangeBar({ label, value, sp, unit }: { label: string; value: number; sp
 }
 
 /** 함께 만드는 평균: 켠 사람만 이름 없이 숫자를 보태고, 같은 나이대가 충분히 모이면 보통 범위를 보여 줘요 */
-function CompareCard({ s, kidId, age, sample }: { s: StudyStats; kidId: string; age: number; sample: boolean }) {
+function CompareCard({ s, t, kidId, age, sample }: { s: StudyStats; t: DayTime; kidId: string; age: number; sample: boolean }) {
   const [on, setOn] = useState<boolean | null>(null);
   const [res, setRes] = useState<CompareResult | null>(null);
   const [err, setErr] = useState(false);
   const [busy, setBusy] = useState(false);
   const rate = s.hasDoneRecords && s.planned28 ? Math.round((s.done28 / s.planned28) * 100) : null;
-  const nums = { age, sessions: s.sessionsPerWeek, minutes: s.minutesPerWeek, rate };
+  // 수면·쉬는 시간은 엄마가 잠드는·일어나는 시간을 직접 정했을 때만 보태요 (기본값이 섞이면 평균이 틀어져요)
+  const nums = { age, sessions: s.sessionsPerWeek, minutes: s.minutesPerWeek, rate, ...(t.sleepSet ? { sleep: t.avg.sleep, school: t.avg.school, rest: t.avg.rest } : null) };
 
   const run = async () => {
     setBusy(true);
@@ -255,7 +262,7 @@ function CompareCard({ s, kidId, age, sample }: { s: StudyStats; kidId: string; 
           <Text style={type.body}>우리 앱을 쓰는 같은 나이 아이들은 일주일에 얼마나 공부할까요? 참여한 가족의 숫자를 이름 없이 모아 '보통 범위'를 보여 드려요.</Text>
           <View style={{ backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 4 }}>
             <Text style={[type.caption, { fontWeight: '800', color: colors.text }]}>함께 보태는 숫자</Text>
-            <Text style={type.caption}>나이 · 일주일 공부 횟수와 시간 · 최근 4주 실천률</Text>
+            <Text style={type.caption}>나이 · 일주일 공부 횟수와 시간 · 최근 4주 실천률 · 하루 수면·유치원·학원·쉬는 시간(잠드는 시간을 정한 경우)</Text>
             <Text style={type.caption}>아이 이름, 일정 내용, 계정, 연락처는 보내지 않아요. 언제든 끌 수 있고, 끄면 보탠 숫자도 지워져요.</Text>
           </View>
           <Button
@@ -285,7 +292,11 @@ function CompareCard({ s, kidId, age, sample }: { s: StudyStats; kidId: string; 
           <RangeBar label="일주일 공부 횟수" value={nums.sessions} sp={res.sessions} unit={(v) => `${v}번`} />
           {nums.minutes && res.minutes.n >= MIN_KIDS ? <RangeBar label="일주일 공부 시간" value={nums.minutes} sp={res.minutes} unit={hoursLabel} /> : null}
           {rate !== null && res.rate.n >= MIN_KIDS ? <RangeBar label="최근 4주 실천률" value={rate} sp={res.rate} unit={(v) => `${v}%`} /> : null}
-          <Muted>전국 평균이 아니라 우리 앱을 쓰는 가족끼리의 숫자예요. 집에서 하는 공부만 세고 학원은 빠져요. 많이 할수록 좋은 건 아니에요. 아이가 즐겁게 꾸준히 하는지가 더 중요해요.</Muted>
+          {nums.sleep !== undefined && res.sleep && res.sleep.n >= MIN_KIDS ? <RangeBar label="하루 수면 시간" value={nums.sleep} sp={res.sleep} unit={hoursLabel} /> : null}
+          {nums.rest !== undefined && res.rest && res.rest.n >= MIN_KIDS ? <RangeBar label="하루 쉬는 시간" value={nums.rest} sp={res.rest} unit={hoursLabel} /> : null}
+          {nums.school !== undefined && res.school && res.school.n >= MIN_KIDS ? <RangeBar label="하루 유치원·학원 시간" value={nums.school} sp={res.school} unit={hoursLabel} /> : null}
+          {!t.sleepSet ? <Muted>위에서 잠드는·일어나는 시간을 정하면 수면·쉬는 시간도 비교할 수 있어요.</Muted> : null}
+          <Muted>전국 평균이 아니라 우리 앱을 쓰는 가족끼리의 숫자예요. 공부 횟수·시간은 집공부만 세요. 많이 할수록 좋은 건 아니에요. 아이가 즐겁게 꾸준히 하는지가 더 중요해요.</Muted>
         </>
       )}
       {on ? (
@@ -299,6 +310,53 @@ function CompareCard({ s, kidId, age, sample }: { s: StudyStats; kidId: string; 
           }}
         />
       ) : null}
+    </Card>
+  );
+}
+
+/** 하루 24시간 막대 하나 (수면 · 유치원·학원 · 집공부 · 쉬는 시간) */
+function DayBar({ p, h = 14 }: { p: Record<'sleep' | 'school' | 'study' | 'rest', number>; h?: number }) {
+  return (
+    <View style={{ flexDirection: 'row', height: h, borderRadius: h / 2, overflow: 'hidden', backgroundColor: colors.surface }}>
+      {PARTS.map((k) => (p[k] > 0 ? <View key={k} style={{ flex: p[k], backgroundColor: PART_INFO[k].color }} /> : null))}
+    </View>
+  );
+}
+
+/** 하루 시간 나눠 보기: 평균 하루 한 줄 + 요일마다 한 줄 */
+function DayTimeCard({ t }: { t: DayTime }) {
+  return (
+    <Card style={{ gap: 14 }}>
+      <Text style={type.caption}>일주일 평균 하루 (24시간)</Text>
+      <DayBar p={t.avg} h={22} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 }}>
+        {PARTS.map((k) => (
+          <View key={k} style={{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: 8 }} accessible accessibilityLabel={`${PART_INFO[k].label} 하루 평균 ${hoursLabel(t.avg[k])}`}>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: PART_INFO[k].color }} />
+            <View>
+              <Text style={type.caption}>
+                {PART_INFO[k].emoji} {PART_INFO[k].label}
+              </Text>
+              <Text style={[type.label, { fontVariant: ['tabular-nums'] }]}>{hoursLabel(t.avg[k])}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+      <View style={{ gap: 8, marginTop: 4 }}>
+        {t.days.map((d) => (
+          <View key={d.day} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessible accessibilityLabel={`${WEEKDAY[d.day]}요일: ${PARTS.map((k) => `${PART_INFO[k].label} ${hoursLabel(d[k])}`).join(', ')}`}>
+            <Text style={[type.caption, { width: 16, color: d.day === 0 ? colors.warn : colors.text, fontWeight: '700' }]}>{WEEKDAY[d.day]}</Text>
+            <View style={{ flex: 1 }}>
+              <DayBar p={d} />
+            </View>
+          </View>
+        ))}
+      </View>
+      <Muted>
+        쉬는 시간은 깨어 있는 시간에서 유치원·학원·집공부를 뺀 시간이에요(밥·씻기·이동 포함).
+        {t.sleepSet ? '' : ' 잠드는·일어나는 시간을 아직 정하지 않아 기본값(21:30~07:30)으로 계산했어요. 아래에서 바꿔 주세요.'}
+        {t.unknownSchool ? ` 끝나는 시간을 적지 않은 유치원·학원 ${t.unknownSchool}번은 빠졌어요.` : ''}
+      </Muted>
     </Card>
   );
 }
