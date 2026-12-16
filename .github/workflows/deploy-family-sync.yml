@@ -4,6 +4,9 @@
 # 필요한 비밀값 (GitHub → Settings → Secrets and variables → Actions):
 #   CLOUDFLARE_API_TOKEN  : Cloudflare 'Edit Cloudflare Workers' 템플릿으로 만든 토큰
 #   CLOUDFLARE_ACCOUNT_ID : Cloudflare 계정 ID
+# 비밀번호 찾기 메일 (없으면 '비밀번호 찾기'만 꺼져 있고 나머지는 그대로 돼요):
+#   RESEND_API_KEY        : Resend(https://resend.com) → API Keys 에서 만든 키 (re_ 로 시작)
+#   MAIL_FROM             : 보내는 주소. 예) 우리아이 하루 <no-reply@우리도메인>  (Resend에서 확인된 도메인이어야 해요)
 name: Deploy family server
 
 on:
@@ -39,8 +42,35 @@ jobs:
             exit 1
           fi
 
+      - name: Check mail secrets
+        id: mail
+        env:
+          KEY: ${{ secrets.RESEND_API_KEY }}
+          FROM: ${{ secrets.MAIL_FROM }}
+        run: |
+          if [ -n "$KEY" ] && [ -n "$FROM" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else
+            echo "::warning::RESEND_API_KEY·MAIL_FROM 비밀값이 없어서 '비밀번호 찾기' 메일은 꺼진 채로 올려요."
+            echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Deploy to Cloudflare (with mail)
+        id: deploy_mail
+        if: steps.mail.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v4
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: server/family-sync
+          command: deploy
+          secrets: |
+            RESEND_API_KEY
+            MAIL_FROM
+
       - name: Deploy to Cloudflare
         id: deploy
+        if: steps.mail.outputs.ready != 'true'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -50,7 +80,7 @@ jobs:
 
       - name: Show server address
         env:
-          URL: ${{ steps.deploy.outputs.deployment-url }}
+          URL: ${{ steps.deploy.outputs.deployment-url || steps.deploy_mail.outputs.deployment-url }}
         run: |
           {
             echo "## 가족 공유 서버가 올라갔어요"

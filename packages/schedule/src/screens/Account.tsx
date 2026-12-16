@@ -3,67 +3,75 @@ import { TextInput, View } from 'react-native';
 import { useKids } from '../store';
 import { Button, Card, colors, inputStyle, Muted, Row, type, Text } from '../ui';
 import { emojiOf, WhoAmI } from './FamilyShare';
-import { shareText } from '../share';
 
-/** 복구 코드를 한 번 보여 줘요. 비밀번호를 잊었을 때 이 코드로 되찾아요 */
-function RecoveryCodeBox({ code, onDone }: { code: string; onDone: () => void }) {
-  const [msg, setMsg] = useState('');
-  return (
-    <View style={{ gap: 10, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}>
-      <Text style={type.label}>복구 코드를 꼭 저장해 주세요</Text>
-      <Text selectable style={{ fontSize: 26, fontWeight: '800', letterSpacing: 2, color: colors.ink, textAlign: 'center', paddingVertical: 6 }} accessibilityLabel={`복구 코드 ${code.split('').join(' ')}`}>
-        {code}
-      </Text>
-      <Text style={type.body}>비밀번호를 잊었을 때 이 코드로 새 비밀번호를 정할 수 있어요. 화면을 캡처하거나 종이에 적어 두세요. 이 화면을 닫으면 다시 볼 수 없어요.</Text>
-      <Row>
-        <Button
-          label="나에게 보내기"
-          variant="outline"
-          icon="chatbubble"
-          onPress={async () => {
-            const r = await shareText(`[우리아이 하루] 계정 복구 코드: ${code}\n비밀번호를 잊었을 때 필요해요. 다른 사람에게 보여 주지 마세요.`);
-            setMsg(r === 'copied' ? '복사했어요. 카톡 \'나와의 채팅\'에 붙여 넣어 두세요.' : '');
-          }}
-          style={{ flex: 1 }}
-        />
-        <Button label="저장했어요" onPress={onDone} style={{ flex: 1 }} />
-      </Row>
-      {msg ? <Muted>{msg}</Muted> : null}
-    </View>
-  );
-}
+const SUPPORT_MAIL = 'woorizipofficial@gmail.com';
 
-/** 비밀번호를 잊었을 때: 이메일 + 복구 코드 + 새 비밀번호 */
-function RecoverForm({ onDone, onCancel }: { onDone?: () => void; onCancel: () => void }) {
-  const { recover } = useKids();
-  const [email, setEmail] = useState('');
+/** 비밀번호를 잊었을 때: ① 이메일로 인증번호 받기 → ② 인증번호 + 새 비밀번호 → 바로 로그인 */
+function ForgotForm({ startEmail, onDone, onCancel }: { startEmail: string; onDone?: () => void; onCancel: () => void }) {
+  const { sendResetCode, resetWithCode, lastEmail } = useKids();
+  const [email, setEmail] = useState(startEmail);
+  const [step, setStep] = useState<'email' | 'code'>('email');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [newCode, setNewCode] = useState<string | null>(null);
-  if (newCode) return <RecoveryCodeBox code={newCode} onDone={() => onDone?.()} />;
+  const [note, setNote] = useState<string | null>(null);
+  const [help, setHelp] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    setErr(null);
+    const e = await sendResetCode(email);
+    setBusy(false);
+    if (e) return setErr(e);
+    setStep('code');
+    setNote(`${email.trim()} 로 인증번호를 보냈어요. 메일이 안 보이면 스팸함도 확인해 주세요. (가입된 이메일일 때만 메일이 가요)`);
+  };
+  if (step === 'code') {
+    return (
+      <View style={{ gap: 10 }}>
+        <Text style={type.label}>메일로 받은 인증번호를 넣어 주세요</Text>
+        {note ? <Muted>{note}</Muted> : null}
+        <TextInput value={code} onChangeText={(v) => (setCode(v.replace(/\D/g, '').slice(0, 6)), setErr(null))} placeholder="인증번호 6자리" placeholderTextColor={colors.placeholder} keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="one-time-code" maxLength={6} accessibilityLabel="인증번호 6자리" style={[inputStyle, { fontSize: 22, letterSpacing: 6, textAlign: 'center' }]} />
+        <TextInput value={password} onChangeText={(v) => (setPassword(v), setErr(null))} placeholder="새 비밀번호 (8자 이상)" placeholderTextColor={colors.placeholder} secureTextEntry autoCapitalize="none" textContentType="newPassword" autoComplete="new-password" accessibilityLabel="새 비밀번호" style={inputStyle} />
+        {err ? <Text style={{ color: colors.warn, fontWeight: '600' }}>{err}</Text> : null}
+        <Button
+          label={busy ? '바꾸는 중…' : '새 비밀번호로 로그인'}
+          disabled={busy || code.length !== 6 || password.length < 8}
+          onPress={async () => {
+            setBusy(true);
+            const e = await resetWithCode(email, code, password);
+            setBusy(false);
+            if (e) setErr(e);
+            else onDone?.();
+          }}
+        />
+        <Row>
+          <Button label="인증번호 다시 받기" variant="outline" disabled={busy} onPress={send} style={{ flex: 1 }} />
+          <Button label="이메일 바꾸기" variant="outline" onPress={() => (setStep('email'), setCode(''), setErr(null))} style={{ flex: 1 }} />
+        </Row>
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 10 }}>
-      <Text style={type.label}>비밀번호 다시 정하기</Text>
-      <Muted>계정을 만들 때 받은 복구 코드(12자리)가 필요해요.</Muted>
-      <TextInput value={email} onChangeText={(v) => (setEmail(v), setErr(null))} placeholder="이메일" placeholderTextColor={colors.placeholder} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" accessibilityLabel="이메일" style={inputStyle} />
-      <TextInput value={code} onChangeText={(v) => (setCode(v.toUpperCase()), setErr(null))} placeholder="복구 코드 (예: ABCD-EFGH-JKLM)" placeholderTextColor={colors.placeholder} autoCapitalize="characters" autoCorrect={false} accessibilityLabel="복구 코드" style={inputStyle} />
-      <TextInput value={password} onChangeText={(v) => (setPassword(v), setErr(null))} placeholder="새 비밀번호 (8자 이상)" placeholderTextColor={colors.placeholder} secureTextEntry autoCapitalize="none" textContentType="newPassword" autoComplete="new-password" accessibilityLabel="새 비밀번호" style={inputStyle} />
+      <Text style={type.label}>비밀번호 찾기</Text>
+      <Muted>가입한 이메일을 넣으면 6자리 인증번호를 메일로 보내 드려요.</Muted>
+      <TextInput value={email} onChangeText={(v) => (setEmail(v), setErr(null))} placeholder="가입한 이메일" placeholderTextColor={colors.placeholder} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="username" autoComplete="email" accessibilityLabel="가입한 이메일" style={inputStyle} />
       {err ? <Text style={{ color: colors.warn, fontWeight: '600' }}>{err}</Text> : null}
-      <Button
-        label={busy ? '바꾸는 중…' : '새 비밀번호로 로그인'}
-        disabled={busy || !email.trim() || code.replace(/[^A-Z0-9]/g, '').length !== 12 || password.length < 8}
-        onPress={async () => {
-          setBusy(true);
-          const r = await recover(email, code, password);
-          setBusy(false);
-          if (r.error) setErr(r.error);
-          else if (r.code) setNewCode(r.code);
-          else onDone?.();
-        }}
-      />
-      <Muted style={{ fontSize: 13 }}>복구 코드는 한 번 쓰면 새 코드로 바뀌어요. 새 코드를 다시 저장해 주세요.</Muted>
+      <Button label={busy ? '보내는 중…' : '인증번호 받기'} disabled={busy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())} onPress={send} />
+      <Button label="가입한 이메일이 기억나지 않아요" variant="outline" onPress={() => setHelp(!help)} />
+      {help ? (
+        <View style={{ gap: 8, padding: 14, borderRadius: 14, backgroundColor: colors.surface }}>
+          {lastEmail ? (
+            <>
+              <Text style={type.caption}>이 휴대폰에서 마지막으로 쓴 계정</Text>
+              <Button label={lastEmail} variant="outline" icon="mail-outline" onPress={() => (setEmail(lastEmail), setHelp(false), setErr(null))} />
+            </>
+          ) : null}
+          <Muted>· 자주 쓰는 이메일을 하나씩 넣고 '인증번호 받기'를 눌러 보세요. 가입된 이메일이면 그 메일로 번호가 가요.</Muted>
+          <Muted>· 그래도 모르겠으면 {SUPPORT_MAIL} 로 아이 이름과 가입했던 때를 알려 주세요. 확인해서 도와드릴게요.</Muted>
+        </View>
+      ) : null}
       <Button label="로그인으로 돌아가기" variant="outline" onPress={onCancel} />
     </View>
   );
@@ -103,13 +111,13 @@ function Fields({ email, setEmail, password, setPassword, newPw }: { email: stri
 
 /** 새 휴대폰에서 계정으로 로그인 (처음 시작 화면·관리 화면) */
 export function LoginForm({ onDone }: { onDone?: () => void }) {
-  const { logIn } = useKids();
-  const [email, setEmail] = useState('');
+  const { logIn, lastEmail } = useKids();
+  const [email, setEmail] = useState(lastEmail ?? '');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [forgot, setForgot] = useState(false);
-  if (forgot) return <RecoverForm onDone={onDone} onCancel={() => setForgot(false)} />;
+  if (forgot) return <ForgotForm startEmail={email} onDone={onDone} onCancel={() => setForgot(false)} />;
   return (
     <View style={{ gap: 10 }}>
       <Fields email={email} setEmail={(v) => (setEmail(v), setErr(null))} password={password} setPassword={(v) => (setPassword(v), setErr(null))} />
@@ -125,7 +133,7 @@ export function LoginForm({ onDone }: { onDone?: () => void }) {
           else onDone?.();
         }}
       />
-      <Button label="비밀번호를 잊었어요" variant="outline" onPress={() => setForgot(true)} />
+      <Button label="비밀번호를 잊었어요 · 이메일을 모르겠어요" variant="outline" onPress={() => setForgot(true)} />
       <Muted style={{ fontSize: 13 }}>로그인하면 예전 휴대폰은 자동으로 연결이 끊겨요. 이 휴대폰의 일정은 계정에 저장된 일정으로 바뀌어요.</Muted>
     </View>
   );
@@ -133,9 +141,8 @@ export function LoginForm({ onDone }: { onDone?: () => void }) {
 
 /** 관리 화면의 '계정 · 백업' */
 export function AccountCard() {
-  const { account, link, familyReady, isSample, signUp, logOut, removeAccount, makeRecoveryCode } = useKids();
-  const [mode, setMode] = useState<'idle' | 'signup' | 'login' | 'delete' | 'code'>('idle');
-  const [shownCode, setShownCode] = useState<string | null>(null);
+  const { account, link, familyReady, isSample, signUp, logOut, removeAccount } = useKids();
+  const [mode, setMode] = useState<'idle' | 'signup' | 'login' | 'delete'>('idle');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -161,33 +168,7 @@ export function AccountCard() {
           <Text style={type.label}>{account.email}</Text>
         </View>
         <Muted>일정은 자동으로 서버에 저장돼요. 휴대폰을 바꾸거나 잃어버리면 새 휴대폰에서 이 이메일로 로그인하세요.</Muted>
-        {shownCode ? (
-          <RecoveryCodeBox code={shownCode} onDone={() => setShownCode(null)} />
-        ) : mode === 'code' ? (
-          <View style={{ gap: 10 }}>
-            <Text style={type.caption}>복구 코드를 새로 만들려면 비밀번호를 넣어 주세요. 예전 코드는 더 못 써요.</Text>
-            <TextInput value={password} onChangeText={setPassword} placeholder="비밀번호" placeholderTextColor={colors.placeholder} secureTextEntry accessibilityLabel="비밀번호" style={inputStyle} />
-            {err ? <Text style={{ color: colors.warn, fontWeight: '600' }}>{err}</Text> : null}
-            <Row>
-              <Button
-                label={busy ? '만드는 중…' : '새 복구 코드 만들기'}
-                disabled={busy || !password}
-                onPress={async () => {
-                  setBusy(true);
-                  const r = await makeRecoveryCode(password);
-                  setBusy(false);
-                  if (r.error) setErr(r.error);
-                  else {
-                    reset();
-                    setShownCode(r.code ?? null);
-                  }
-                }}
-                style={{ flex: 1 }}
-              />
-              <Button label="취소" variant="outline" onPress={reset} style={{ flex: 1 }} />
-            </Row>
-          </View>
-        ) : mode === 'delete' ? (
+        {mode === 'delete' ? (
           <View style={{ gap: 10 }}>
             <Text style={type.caption}>계정을 지우려면 비밀번호를 넣어 주세요. 서버에 백업된 일정도 함께 지워지고, 이 휴대폰의 일정은 그대로 남아요.</Text>
             <TextInput value={password} onChangeText={setPassword} placeholder="비밀번호" placeholderTextColor={colors.placeholder} secureTextEntry accessibilityLabel="비밀번호" style={inputStyle} />
@@ -219,7 +200,6 @@ export function AccountCard() {
             <Button label="계정 지우기" variant="outline" onPress={() => setMode('delete')} style={{ flex: 1 }} />
           </Row>
         )}
-        {!shownCode && mode === 'idle' ? <Button label="복구 코드 새로 만들기" variant="outline" icon="key-outline" onPress={() => setMode('code')} /> : null}
       </Card>
     );
   }
@@ -252,16 +232,13 @@ export function AccountCard() {
             disabled={busy || !email.trim() || password.length < 8 || (!link && !name.trim())}
             onPress={async () => {
               setBusy(true);
-              const r = await signUp(email, password, { name: name.trim(), emoji: emojiOf(name.trim()) });
+              const e = await signUp(email, password, { name: name.trim(), emoji: emojiOf(name.trim()) });
               setBusy(false);
-              if (r.error) setErr(r.error);
-              else {
-                reset();
-                setShownCode(r.code ?? null);
-              }
+              if (e) setErr(e);
+              else reset();
             }}
           />
-          <Muted style={{ fontSize: 13 }}>비밀번호는 암호화해서 저장해요. 가입하면 비밀번호를 잊었을 때 쓰는 복구 코드를 보여 드려요.</Muted>
+          <Muted style={{ fontSize: 13 }}>비밀번호는 암호화해서 저장해요. 비밀번호를 잊으면 이 이메일로 인증번호를 받아 다시 정할 수 있어요. 꼭 자주 보는 이메일로 만들어 주세요.</Muted>
         </View>
       )}
       {mode !== 'idle' ? <Button label="취소" variant="outline" onPress={reset} /> : null}

@@ -19,9 +19,12 @@
  * POST /account/login    { email, password }                   → 새 토큰 발급 (예전 휴대폰의 토큰은 더 못 써요)
  * POST /account/password { email, password, newPassword }      → 비밀번호 바꾸기
  * POST /account/delete   { email, password }                   → 계정 지우기 (가족 일정은 그대로)
- * POST /account/recovery-code { email, password }               → 복구 코드 새로 만들기 (예전 코드는 못 써요)
- * POST /account/recover  { email, code, newPassword }           → 비밀번호를 잊었을 때 복구 코드로 새 비밀번호 + 로그인
- * 가입할 때 복구 코드(12자리)를 한 번 보여 주고, 서버에는 해시로만 저장해요.
+ * POST /account/forgot   { email }                             → 비밀번호를 잊었을 때: 가입한 이메일로 6자리 인증번호를 보내요
+ *                                                                 (가입 안 된 이메일이어도 똑같이 {ok:true} → 누가 가입했는지 알 수 없게)
+ * POST /account/reset    { email, code, newPassword }          → 인증번호가 맞으면 새 비밀번호 + 바로 로그인
+ * 인증번호는 15분 동안만, 5번 틀리면 못 써요. 1분에 한 번, 1시간에 5번까지만 보내요. 서버에는 해시로만 저장해요.
+ * 메일은 Resend(https://resend.com)로 보내요: 비밀값 RESEND_API_KEY, 보내는 주소 MAIL_FROM (예: 우리아이 하루 <no-reply@우리도메인>)
+ * (예전 앱용) POST /account/recovery-code, /account/recover : 12자리 복구 코드. 새 앱은 쓰지 않아요.
  * 비밀번호는 PBKDF2(SHA-256, 10만 번)로만 저장하고, 5번 틀리면 15분 동안 잠가요.
  *
  * 함께 만드는 평균 (보호자가 '비교에 참여하기'를 켠 경우에만, 이름·계정 없이)
@@ -131,10 +134,15 @@ export default {
     }
 
     // 계정
-    if (req.method === 'POST' && parts.length === 2 && parts[0] === 'account' && ['signup', 'login', 'password', 'delete', 'recovery-code', 'recover'].includes(parts[1])) {
+    if (req.method === 'POST' && parts.length === 2 && parts[0] === 'account' && ['signup', 'login', 'password', 'delete', 'recovery-code', 'recover', 'forgot', 'reset'].includes(parts[1])) {
       const email = cleanEmail(body.email);
       if (!validEmail(email)) return fail(400, 'email_invalid');
-      if (parts[1] === 'recover') {
+      if (parts[1] === 'forgot') {
+        if (!env.RESEND_API_KEY || !env.MAIL_FROM) return fail(503, 'mail_not_ready');
+      } else if (parts[1] === 'reset') {
+        if (!/^\d{6}$/.test(String(body.code ?? '').replace(/\D/g, ''))) return fail(400, 'code_invalid');
+        if (typeof body.newPassword !== 'string' || body.newPassword.length < 8 || body.newPassword.length > 200) return fail(400, 'password_short');
+      } else if (parts[1] === 'recover') {
         if (cleanCode(body.code).length !== 12) return fail(400, 'code_invalid');
         if (typeof body.newPassword !== 'string' || body.newPassword.length < 8 || body.newPassword.length > 200) return fail(400, 'password_short');
       } else if (typeof body.password !== 'string' || body.password.length < 8 || body.password.length > 200) return fail(400, 'password_short');
@@ -302,6 +310,29 @@ export class Family {
   }
 }
 
+/** 비밀번호 찾기 인증번호 메일 (Resend) */
+async function sendResetMail(env, to, code) {
+  const pretty = `${code.slice(0, 3)} ${code.slice(3)}`;
+  const html = `<div style="font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:440px;margin:0 auto;padding:24px;color:#1a1b1f">
+  <p style="font-size:15px;margin:0 0 8px">우리아이 하루 비밀번호 찾기 인증번호예요.</p>
+  <p style="font-size:34px;font-weight:800;letter-spacing:6px;margin:16px 0;color:#1a1b1f">${pretty}</p>
+  <p style="font-size:14px;color:#555;margin:0 0 6px">앱의 '인증번호' 칸에 넣고 새 비밀번호를 정해 주세요. 15분 동안만 쓸 수 있어요.</p>
+  <p style="font-size:13px;color:#888;margin:16px 0 0">직접 요청하지 않았다면 이 메일은 지우셔도 돼요. 비밀번호는 바뀌지 않아요.<br>문의: woorizipofficial@gmail.com</p></div>`;
+  const text = `우리아이 하루 비밀번호 찾기 인증번호: ${pretty}\n앱에 넣고 새 비밀번호를 정해 주세요. 15분 동안만 쓸 수 있어요.\n직접 요청하지 않았다면 이 메일은 지우셔도 돼요.`;
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject: `[우리아이 하루] 인증번호 ${pretty}`, html, text }),
+    });
+    if (!r.ok) console.log('mail_failed', r.status, (await r.text()).slice(0, 300));
+    return r.ok;
+  } catch (e) {
+    console.log('mail_failed', String(e));
+    return false;
+  }
+}
+
 /** 복구 코드: 헷갈리는 글자를 뺀 12자리, 4자리씩 끊어 보여 줘요 */
 async function newRecovery() {
   const code = Array.from(rand(12), (b) => CODE_ABC[b % CODE_ABC.length]).join('');
@@ -374,6 +405,38 @@ export class Account {
         createdAt: Date.now(),
       });
       return json({ ok: true, email: body.email, recoveryCode: rec.shown });
+    }
+
+    // 비밀번호 찾기: 계정이 없어도 같은 대답을 해요 (누가 가입했는지 알 수 없게)
+    if (path === '/forgot') {
+      if (!acct) return json({ ok: true });
+      const now = Date.now();
+      const sent = (acct.resetSends ?? []).filter((t) => t > now - 3600_000);
+      if (sent.length && sent[sent.length - 1] > now - 60_000) return json({ ok: true }); // 1분 안에 또 누르면 그냥 넘어가요 (먼저 보낸 번호를 쓰면 돼요)
+      if (sent.length >= 5) return fail(429, 'too_many');
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+      const resetSalt = hex(rand(16));
+      const mailed = await sendResetMail(this.env, acct.email, code);
+      if (!mailed) return fail(502, 'mail_failed');
+      await this.storage.put('acct', { ...acct, resetSalt, resetHash: await sha256(resetSalt + code), resetUntil: now + 15 * 60_000, resetTries: 0, resetSends: [...sent, now] });
+      return json({ ok: true });
+    }
+    if (path === '/reset') {
+      const now = Date.now();
+      if (!acct || !acct.resetHash || !(acct.resetUntil > now)) return fail(400, 'code_expired');
+      const ok = sameText(await sha256(acct.resetSalt + String(body.code).replace(/\D/g, '')), acct.resetHash);
+      if (!ok) {
+        const tries = (acct.resetTries ?? 0) + 1;
+        // 5번 틀리면 이 인증번호는 못 써요. 새로 받아야 해요
+        await this.storage.put('acct', tries >= 5 ? { ...acct, resetHash: null, resetUntil: 0, resetTries: 0 } : { ...acct, resetTries: tries });
+        return fail(401, tries >= 5 ? 'code_expired' : 'wrong_code');
+      }
+      const salt = hex(rand(16));
+      const next = { ...acct, salt, iterations: PBKDF2_ITER, hash: await hashPassword(body.newPassword, salt), resetHash: null, resetUntil: 0, resetTries: 0, fails: 0, lockUntil: 0 };
+      await this.storage.put('acct', next);
+      const { view, res } = await this.reissue(next);
+      if (res) return res;
+      return json({ ...view, email: acct.email });
     }
 
     if (!acct) return fail(404, 'account_not_found');

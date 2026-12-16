@@ -97,20 +97,20 @@ export const newInviteCode = (f: FamilyLink) => call(`/family/${f.id}/code`, { m
 
 /* ── 계정: 휴대폰을 잃어버려도 새 휴대폰에서 다시 들어오기 ── */
 export const signupAccount = (f: FamilyLink, email: string, password: string) =>
-  call('/account/signup', { method: 'POST', body: JSON.stringify({ email, password, familyId: f.id, token: f.token }) }) as unknown as Promise<{ email: string; recoveryCode?: string }>;
+  call('/account/signup', { method: 'POST', body: JSON.stringify({ email, password, familyId: f.id, token: f.token }) }) as unknown as Promise<{ email: string }>;
 export async function loginAccount(email: string, password: string) {
   const v = await call('/account/login', { method: 'POST', body: JSON.stringify({ email, password }) });
   return linkOf(v, v.token!);
 }
 export const changePassword = (email: string, password: string, newPassword: string) =>
   call('/account/password', { method: 'POST', body: JSON.stringify({ email, password, newPassword }) });
-/** 비밀번호를 잊었을 때: 복구 코드로 새 비밀번호를 정하고 바로 로그인 (새 복구 코드를 돌려줘요) */
-export async function recoverAccount(email: string, code: string, newPassword: string) {
-  const v = await call('/account/recover', { method: 'POST', body: JSON.stringify({ email, code, newPassword }) });
-  return { link: linkOf(v, v.token!), recoveryCode: (v as unknown as { recoveryCode?: string }).recoveryCode };
+/** 비밀번호를 잊었을 때 ①: 가입한 이메일로 6자리 인증번호 보내기 (가입 안 된 메일이어도 같은 대답) */
+export const requestPasswordReset = (email: string) => call('/account/forgot', { method: 'POST', body: JSON.stringify({ email }) });
+/** 비밀번호를 잊었을 때 ②: 인증번호 + 새 비밀번호 → 바로 로그인 */
+export async function resetPassword(email: string, code: string, newPassword: string) {
+  const v = await call('/account/reset', { method: 'POST', body: JSON.stringify({ email, code, newPassword }) });
+  return linkOf(v, v.token!);
 }
-export const newRecoveryCode = (email: string, password: string) =>
-  call('/account/recovery-code', { method: 'POST', body: JSON.stringify({ email, password }) }) as unknown as Promise<{ recoveryCode: string }>;
 export const deleteAccount = (email: string, password: string) =>
   call('/account/delete', { method: 'POST', body: JSON.stringify({ email, password }) });
 
@@ -174,9 +174,12 @@ export function familyErrorText(e: unknown): string {
       email_taken: '이미 가입된 이메일이에요. 로그인하거나 다른 이메일을 써 주세요.',
       account_not_found: '가입된 계정을 찾을 수 없어요. 이메일을 다시 확인해 주세요.',
       wrong_password: '비밀번호가 맞지 않아요.',
-      wrong_code: '복구 코드가 맞지 않아요. 저장해 둔 12자리를 다시 확인해 주세요.',
-      code_invalid: '복구 코드는 12자리예요 (예: ABCD-EFGH-JKLM).',
-      no_recovery: '이 계정에는 복구 코드가 없어요. 예전 휴대폰에서 로그인해 복구 코드를 만들어 주세요.',
+      wrong_code: '인증번호가 맞지 않아요. 메일에 온 6자리를 다시 확인해 주세요.',
+      code_invalid: '인증번호는 숫자 6자리예요.',
+      code_expired: '인증번호가 없거나 시간이 지났어요. 인증번호를 다시 받아 주세요.',
+      too_many: '인증번호를 여러 번 받았어요. 1시간 뒤에 다시 해 주세요.',
+      mail_not_ready: '지금은 메일을 보낼 수 없어요. woorizipofficial@gmail.com 으로 알려 주시면 도와드릴게요.',
+      mail_failed: '메일을 보내지 못했어요. 이메일 주소를 확인하고 조금 뒤 다시 해 주세요.',
       locked: '여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.',
       family_gone: '계정에 연결된 가족 공간이 없어졌어요. 새로 시작한 뒤 계정을 다시 연결해 주세요.',
       family_required: '먼저 가족 공간을 만들어야 계정을 연결할 수 있어요.',

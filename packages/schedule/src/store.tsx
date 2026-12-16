@@ -13,8 +13,8 @@ import {
   joinFamily as apiJoin,
   leaveFamily as apiLeave,
   signupAccount,
-  recoverAccount,
-  newRecoveryCode,
+  requestPasswordReset,
+  resetPassword as apiResetPassword,
   loginAccount,
   deleteAccount,
   mergeDocs,
@@ -96,6 +96,8 @@ interface Persisted {
   link?: FamilyLink;
   /** 이 휴대폰에서 로그인한 계정 (비밀번호는 저장하지 않아요) */
   account?: { email: string };
+  /** 이 휴대폰에서 마지막으로 쓴 계정 이메일 (로그아웃해도 남겨 둬요. '가입한 이메일이 기억나지 않아요'에서 보여 줘요) */
+  lastEmail?: string;
 }
 
 export interface FamilyTypes {
@@ -156,13 +158,15 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
   leaveFamily: () => Promise<void>;
   /** 계정: 휴대폰을 잃어버려도 새 휴대폰에서 로그인하면 그대로 이어져요 */
   account?: { email: string };
-  /** 성공하면 { code: 복구 코드 }, 실패하면 { error } */
-  signUp: (email: string, password: string, me: { name: string; emoji?: string }) => Promise<{ error?: string; code?: string }>;
+  /** 이 휴대폰에서 마지막으로 쓴 계정 이메일 */
+  lastEmail?: string;
+  /** 실패하면 오류 문장, 성공하면 null */
+  signUp: (email: string, password: string, me: { name: string; emoji?: string }) => Promise<string | null>;
   logIn: (email: string, password: string) => Promise<string | null>;
-  /** 비밀번호를 잊었을 때 복구 코드로 새 비밀번호 + 로그인. 새 복구 코드를 돌려줘요 */
-  recover: (email: string, code: string, newPassword: string) => Promise<{ error?: string; code?: string }>;
-  /** 복구 코드 새로 만들기 (비밀번호 필요) */
-  makeRecoveryCode: (password: string) => Promise<{ error?: string; code?: string }>;
+  /** 비밀번호를 잊었을 때 ①: 가입한 이메일로 6자리 인증번호 보내기 */
+  sendResetCode: (email: string) => Promise<string | null>;
+  /** 비밀번호를 잊었을 때 ②: 인증번호 + 새 비밀번호 → 바로 로그인 */
+  resetWithCode: (email: string, code: string, newPassword: string) => Promise<string | null>;
   logOut: () => void;
   removeAccount: (password: string) => Promise<string | null>;
   resetInviteCode: () => Promise<string | null>;
@@ -405,37 +409,36 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
         setState((s) => ({ ...s, link: made, isSample: false, onboarded: true }));
       }
       const r = await signupAccount(link, email.trim(), password);
-      setState((s) => ({ ...s, account: { email: r.email } }));
+      setState((s) => ({ ...s, account: { email: r.email }, lastEmail: r.email }));
       setSync({ state: 'ok', at: Date.now() });
-      return { code: r.recoveryCode };
+      return null;
     } catch (e) {
-      return { error: familyErrorText(e) };
+      return familyErrorText(e);
     }
   }, []);
-  const recover = useCallback(async (email: string, code: string, newPassword: string) => {
+  const sendResetCode = useCallback(async (email: string) => {
     try {
-      const r = await recoverAccount(email.trim(), code, newPassword);
-      const link = r.link;
-      setState((s) => ({ ...applyShared(s, link.base ?? { kids: [], caregivers: [] }), link, account: { email: email.trim().toLowerCase() }, isSample: false, onboarded: true }));
-      setSync({ state: 'ok', at: Date.now() });
-      return { code: r.recoveryCode };
+      await requestPasswordReset(email.trim());
+      return null;
     } catch (e) {
-      return { error: familyErrorText(e) };
+      return e instanceof FamilyError && e.code === 'offline' ? '인터넷에 연결되지 않았어요. 연결을 확인하고 다시 해 주세요.' : familyErrorText(e);
     }
   }, []);
-  const makeRecoveryCode = useCallback(async (password: string) => {
-    const acct = stateRef.current.account;
-    if (!acct) return { error: '먼저 로그인해 주세요.' };
+  const resetWithCode = useCallback(async (email: string, code: string, newPassword: string) => {
     try {
-      return { code: (await newRecoveryCode(acct.email, password)).recoveryCode };
+      const link = await apiResetPassword(email.trim(), code.replace(/\D/g, ''), newPassword);
+      const em = email.trim().toLowerCase();
+      setState((s) => ({ ...applyShared(s, link.base ?? { kids: [], caregivers: [] }), link, account: { email: em }, lastEmail: em, isSample: false, onboarded: true }));
+      setSync({ state: 'ok', at: Date.now() });
+      return null;
     } catch (e) {
-      return { error: familyErrorText(e) };
+      return e instanceof FamilyError && e.code === 'offline' ? '인터넷에 연결되지 않았어요. 연결을 확인하고 다시 해 주세요.' : familyErrorText(e);
     }
   }, []);
   const logIn = useCallback(async (email: string, password: string) => {
     try {
       const link = await loginAccount(email.trim(), password);
-      setState((s) => ({ ...applyShared(s, link.base ?? { kids: [], caregivers: [] }), link, account: { email: email.trim().toLowerCase() }, isSample: false, onboarded: true }));
+      setState((s) => ({ ...applyShared(s, link.base ?? { kids: [], caregivers: [] }), link, account: { email: email.trim().toLowerCase() }, lastEmail: email.trim().toLowerCase(), isSample: false, onboarded: true }));
       setSync({ state: 'ok', at: Date.now() });
       return null;
     } catch (e) {
@@ -633,8 +636,9 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       account: state.account,
       signUp,
       logIn,
-      recover,
-      makeRecoveryCode,
+      lastEmail: state.lastEmail,
+      sendResetCode,
+      resetWithCode,
       logOut,
       removeAccount,
       resetInviteCode,
@@ -668,7 +672,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       addKid,
       removeKid,
     }),
-    [state, active, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, recover, makeRecoveryCode, logOut, removeAccount],
+    [state, active, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, sendResetCode, resetWithCode, logOut, removeAccount],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
