@@ -38,7 +38,7 @@ function page(kid: SheetKid, dateKey: string): string {
     .map((e) => {
       const r = rowText(e);
       return `<tr>
-        <td class="time">${esc(e.time)}</td>
+        <td class="time">${e.time ? esc(e.time) : '<span class="free-time"></span>'}</td>
         <td class="icon">${r.icon}</td>
         <td class="what"><b>${esc(r.title)}</b>${r.sub ? `<div class="sub">${esc(r.sub)}</div>` : ''}</td>
         <td class="box"><i></i></td>
@@ -106,6 +106,8 @@ export function checklistHtml(kids: SheetKid[], dateKeys: string[], keepEmpty = 
   .blank td { height: 44px; }
   .blank .time span, .blank .what span { display: block; height: 24px; border-bottom: 1.5px dashed #b8bcc4; }
   .blank .time span { width: 52px; }
+  /* 시간을 안 넣은 공부: 아이가 할 시간을 직접 적는 줄 */
+  .free-time { display: block; width: 52px; height: 24px; border-bottom: 1.5px dashed #b8bcc4; }
   .blank .icon { font-size: 18px; opacity: 0.55; }
   .rest { font-size: 22px; text-align: center; padding: 36px 0 20px; line-height: 1.6; }
   /* 다 했어요·기분 칸은 위쪽에: 아래로 밀려 다음 장으로 넘어가는 일이 없게 해요 */
@@ -160,7 +162,7 @@ function monthPage(kid: SheetKid, year: number, month: number): string {
     const more = entries.length - shown.length;
     const wk = d.getDay();
     cells.push(`<td><div class="dh"><b class="${wk === 0 ? 'sun' : wk === 6 ? 'sat' : ''}">${day}</b>${entries.length ? '<i class="ok"></i>' : ''}</div>${shown
-      .map((e) => `<div class="it"><i></i><span><em>${esc(e.time.replace(/^0/, ''))}</em> ${esc(e.item.title)}</span></div>`)
+      .map((e) => `<div class="it"><i></i><span>${e.time ? `<em>${esc(e.time.replace(/^0/, ''))}</em> ` : ''}${esc(e.item.title)}</span></div>`)
       .join('')}${more > 0 ? `<div class="more">+${more}개 더</div>` : ''}</td>`);
   }
   const rows = Array.from({ length: weeks }, (_, w) => `<tr>${cells.slice(w * 7, w * 7 + 7).join('')}</tr>`).join('');

@@ -207,7 +207,7 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
   const { items, saveItem, removeItem, kids, child } = useKids();
   const existing = items.find((i) => i.id === id);
   const [it, setIt] = useState<Item>(
-    existing ?? { id: '', kind: 'academy', title: '', days: [], date: toDateKey(new Date()), start: '15:00', remindMins: 10, alarm: true, ...draft },
+    existing ?? { id: '', kind: 'academy', title: '', days: [], date: toDateKey(new Date()), start: '', remindMins: 10, alarm: true, ...draft },
   );
   const [tried, setTried] = useState(false);
   const [bringText, setBringText] = useState((existing?.bring ?? []).join(', '));
@@ -221,7 +221,7 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
   const badTime = (v?: string) => !!v?.trim() && !readTime(v);
   const errors = [
     !it.title.trim() && '이름을 적어 주세요',
-    !readTime(it.start) && '시작 시간을 알아볼 수 없어요. 3시, 15:30처럼 적어 주세요',
+    badTime(it.start) && '시작 시간을 알아볼 수 없어요. 3시, 15:30처럼 적어 주세요',
     badTime(it.end) && '끝 시간을 알아볼 수 없어요. 4시, 16:30처럼 적어 주세요',
     badTime(s.pickupTime) && '승차 시간을 알아볼 수 없어요. 2시 40분처럼 적어 주세요',
     badTime(s.dropTime) && '하차 시간을 알아볼 수 없어요. 4시 10분처럼 적어 주세요',
@@ -236,7 +236,7 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
     const norm = (v?: string) => (v?.trim() ? readTime(v) ?? undefined : undefined);
     const clean = Object.fromEntries(Object.entries({ ...s, pickupTime: norm(s.pickupTime), dropTime: norm(s.dropTime) }).filter(([, v]) => v)) as Shuttle;
     const bring = bringText.split(/[,，、\n]/).map((x) => x.trim()).filter(Boolean);
-    saveItem({ ...it, bring: bring.length && it.kind !== 'study' ? bring : undefined, id: it.id || uid(), title: it.title.trim(), days: repeat === 'week' ? it.days : [], monthDays: repeat === 'month' ? it.monthDays : undefined, date: repeat === 'once' ? it.date : undefined, shuttle: Object.keys(clean).length ? clean : undefined, start: readTime(it.start)!, end: norm(it.end), fee: it.kind === 'other' ? undefined : it.fee });
+    saveItem({ ...it, bring: bring.length && it.kind !== 'study' ? bring : undefined, id: it.id || uid(), title: it.title.trim(), days: repeat === 'week' ? it.days : [], monthDays: repeat === 'month' ? it.monthDays : undefined, date: repeat === 'once' ? it.date : undefined, shuttle: Object.keys(clean).length ? clean : undefined, start: norm(it.start) ?? '', end: norm(it.start) ? norm(it.end) : undefined, fee: it.kind === 'other' ? undefined : it.fee });
     router.back();
   };
 
@@ -282,8 +282,8 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
           </View>
         )}
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-          <TimeField label="시작" value={it.start} onChange={(start) => set({ start })} error={tried && !readTime(it.start)} />
-          <TimeField label="끝 (없어도 돼요)" value={it.end} onChange={(end) => set({ end })} error={tried && badTime(it.end)} optional fallback={shift(readTime(it.start), 60)} />
+          <TimeField label="시작 (없어도 돼요)" value={it.start} onChange={(start) => set({ start })} error={tried && badTime(it.start)} optional />
+          {it.start ? <TimeField label="끝 (없어도 돼요)" value={it.end} onChange={(end) => set({ end })} error={tried && badTime(it.end)} optional fallback={shift(readTime(it.start), 60)} /> : null}
         </View>
         <Field label="장소 · 학원 이름" value={it.place} onChange={(place) => set({ place })} />
         <Field label="연락처" value={it.phone} onChange={(phone) => set({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />

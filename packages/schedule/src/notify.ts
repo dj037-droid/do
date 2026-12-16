@@ -61,7 +61,8 @@ export function alarmsFor(item: Item, childName: string): { at: string; dayShift
       `🚌 ${item.title} 셔틀 ${soon}`,
       `${childName} ${item.shuttle.pickupTime} ${item.shuttle.pickupPlace ?? ''}에서 승차${item.shuttle.bus ? ` · ${item.shuttle.bus}` : ''}`.trim(),
     );
-  } else {
+  } else if (item.start) {
+    // 시간을 안 넣은 일정은 알람을 맞추지 않아요
     const what = item.kind === 'study' ? '공부 시간' : '시작';
     mk(item.start, 'main', `${item.kind === 'study' ? '📚' : '⏰'} ${item.title} ${soon} ${what}`, `${childName} ${item.start}${item.place ? ` · ${item.place}` : ''}${item.memo ? ` · ${item.memo}` : ''}`);
   }

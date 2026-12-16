@@ -8,10 +8,14 @@ export const ageLabel = (y: number) => `만 ${y}세`;
 export const KIND_LABEL: Record<Kind, string> = { kinder: '어린이집·유치원', academy: '학원', study: '학습', other: '일정' };
 
 export const pad = (n: number) => String(n).padStart(2, '0');
+/** 'HH:MM' → 분. 시간을 안 넣은 일정('')은 하루 끝(23:59)으로 쳐서 맨 뒤에 놓여요 */
 export const toMin = (hhmm: string) => {
+  if (!hhmm) return 1439;
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + m;
 };
+/** 시간을 안 넣은 일정에 보여 줄 말 */
+export const NO_TIME = '시간 자유';
 export const fromMin = (min: number) => {
   const m = ((min % 1440) + 1440) % 1440;
   return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
@@ -32,6 +36,7 @@ export function addDays(d: Date, n: number): Date {
 
 /** '15:30' → '오후 3:30' */
 export function timeLabel(hhmm: string): string {
+  if (!hhmm) return NO_TIME;
   const [h, m] = hhmm.split(':').map(Number);
   const ap = h < 12 ? '오전' : '오후';
   const h12 = h % 12 === 0 ? 12 : h % 12;

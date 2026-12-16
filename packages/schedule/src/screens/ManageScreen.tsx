@@ -48,7 +48,7 @@ function ItemRow({ item }: { item: Item }) {
         <Icon name="chevron-forward" size={16} color={colors.muted} />
       </View>
       <Text style={[type.body, { color: colors.muted, fontSize: 14 }]}>
-        {item.days.length ? daysLabel(item.days) : whenLabel(item)} · {item.start}
+        {item.days.length ? daysLabel(item.days) : whenLabel(item)} · {item.start || '시간 자유'}
         {item.end ? `~${item.end}` : ""}
         {item.place ? ` · ${item.place}` : ""}
       </Text>
