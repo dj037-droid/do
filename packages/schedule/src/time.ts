@@ -136,7 +136,8 @@ export function readTime(text?: string): string | null {
   if (h === 24) h = 0;
   if (pm && h < 12) h += 12;
   else if (am && h === 12) h = 0;
-  else if (!pm && !am && h >= 1 && h <= 6) h += 12;
+  // 오전·오후를 안 적었으면 1~6시는 오후로 봐요. 단 '03:00'처럼 앞에 0을 붙인 24시간 모양은 그대로(오전) 둬요.
+  else if (!pm && !am && h >= 1 && h <= 6 && !/^0\d/.test(t)) h += 12;
   return `${pad(h)}:${pad(m)}`;
 }
 
