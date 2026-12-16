@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import React, { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { Button, Card, Chip, colors, Muted, Row, Screen, SectionTitle, Title, type, Text } from '../ui';
 import { uid, useKids } from '../store';
 import { dateLabel, KIND_LABEL, monthDaysLabel, readTime, timeWords, toDateKey, WEEKDAY } from '../time';
@@ -77,31 +77,105 @@ const FEE_TEXT: Record<'kinder' | 'academy' | 'study', { title: string; label: s
   },
 };
 
-/**
- * 시간 칸: "3시", "3시 반", "330", "오후 3시"처럼 편하게 적어도 돼요.
- * 칸을 벗어나면 15:30 모양으로 맞추고, 아래에 '오후 3:30'처럼 보여 줘요. 오전·오후가 바뀌었으면 바로 누르면 돼요.
- */
-function TimeField({ label, value, onChange, placeholder, error, optional }: { label: string; value?: string; onChange: (v: string) => void; placeholder: string; error?: boolean; optional?: boolean }) {
-  const t = readTime(value);
-  const flip = (hhmm: string) => {
-    const [h, m] = hhmm.split(':').map(Number);
-    return `${String((h + 12) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  };
+/** 버튼 칸 하나 (시·분 고르기) */
+function Cell({ label, on, onPress, cols }: { label: string; on: boolean; onPress: () => void; cols: number }) {
   return (
-    <View style={{ flex: 1, minWidth: 140, gap: 4 }}>
-      <Field label={label} value={value} onChange={onChange} onBlur={() => t && t !== value && onChange(t)} placeholder={placeholder} error={error} keyboard="numbers-and-punctuation" />
-      {t ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={[type.caption, { color: colors.text, fontWeight: '700' }]}>{timeWords(t)}</Text>
-          <Text onPress={() => onChange(flip(t))} accessibilityRole="button" style={[type.caption, { color: colors.primaryInk, fontWeight: '800' }]}>
-            {t < '12:00' ? '오후로 바꾸기' : '오전으로 바꾸기'}
-          </Text>
-        </View>
-      ) : value?.trim() ? (
-        <Text style={[type.caption, { color: colors.warn }]}>3시, 3시 반, 15:30처럼 적어 주세요</Text>
-      ) : optional ? null : (
-        <Text style={type.caption}>예: 3시, 3시 반, 오후 4시 10분</Text>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} style={{ width: `${100 / cols}%`, padding: 3 }}>
+      <View style={{ height: 42, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.ink : colors.surface }}>
+        <Text style={[type.body, { color: on ? '#fff' : colors.text, fontWeight: on ? '700' : '500', fontVariant: ['tabular-nums'] }]}>{label}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** 'HH:MM'에서 몇 분 앞뒤 (5분 단위로 맞춰요) */
+const shift = (t: string | null | undefined, d: number): string | undefined => {
+  if (!t) return undefined;
+  const [h, m] = t.split(':').map(Number);
+  const x = (((h * 60 + m + d) % 1440) + 1440) % 1440;
+  const r = Math.round(x / 5) * 5;
+  return `${String(Math.floor(r / 60) % 24).padStart(2, '0')}:${String(r % 60).padStart(2, '0')}`;
+};
+
+const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+const hhmm = (h: number, m: number) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+
+/**
+ * 시간 칸: 키보드 없이 눌러서 골라요 (오전·오후 → 시 → 분). 가장 흔한 휴대폰 알람 방식이에요.
+ * 그래도 적고 싶으면 '직접 적기'에서 "3시", "3시 반", "15:30"처럼 적어도 돼요.
+ */
+function TimeField({ label, value, onChange, error, optional, fallback }: { label: string; value?: string; onChange: (v: string) => void; placeholder?: string; error?: boolean; optional?: boolean; fallback?: string }) {
+  const [open, setOpen] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const t = readTime(value);
+  const cur = t ?? fallback ?? '15:00';
+  const [h, m] = cur.split(':').map(Number);
+  const pm = h >= 12;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const pick = (nh: number, nm: number) => onChange(hhmm(nh, nm));
+  const to24 = (hour12: number, isPm: boolean) => (hour12 % 12) + (isPm ? 12 : 0);
+
+  return (
+    <View style={{ flexGrow: 1, flexBasis: open ? '100%' : 140, gap: 6 }}>
+      <Text style={type.caption}>{label}</Text>
+      {typing ? (
+        <Field label={`${label} 직접 적기`} value={value} onChange={onChange} onBlur={() => t && t !== value && onChange(t)} placeholder="예: 3시, 3시 반" error={error} keyboard="default" />
+      ) : (
+        <Pressable
+          onPress={() => {
+            if (!t) onChange(cur);
+            setOpen(!open);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`${label} ${t ? timeWords(t) : '고르기'}`}
+          style={{ minHeight: 46, borderWidth: open ? 1.5 : 1, borderColor: error ? colors.warn : open ? colors.ink : colors.line, borderRadius: 8, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: colors.card }}
+        >
+          <Text style={[type.body, { fontSize: 17, fontWeight: t ? '700' : '400', color: t ? colors.ink : colors.placeholder }]}>{t ? timeWords(t) : '눌러서 고르기'}</Text>
+        </Pressable>
       )}
+      {open && !typing ? (
+        <View style={{ gap: 8, paddingVertical: 4 }}>
+          <View style={{ flexDirection: 'row', marginHorizontal: -3 }}>
+            <Cell label="오전" on={!pm} cols={2} onPress={() => pick(to24(h12, false), m)} />
+            <Cell label="오후" on={pm} cols={2} onPress={() => pick(to24(h12, true), m)} />
+          </View>
+          <Text style={type.caption}>시</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -3 }}>
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((x) => (
+              <Cell key={x} label={`${x}`} on={x === h12} cols={6} onPress={() => pick(to24(x, pm), m)} />
+            ))}
+          </View>
+          <Text style={type.caption}>분</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -3 }}>
+            {MINUTES.map((x) => (
+              <Cell key={x} label={String(x).padStart(2, '0')} on={x === m} cols={6} onPress={() => pick(h, x)} />
+            ))}
+          </View>
+          <Button label="확인" onPress={() => setOpen(false)} />
+          {optional ? (
+            <Text
+              onPress={() => {
+                onChange('');
+                setOpen(false);
+              }}
+              accessibilityRole="button"
+              style={[type.caption, { color: colors.muted, fontWeight: '700', textAlign: 'center' }]}
+            >
+              시간 지우기
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      <Text
+        onPress={() => {
+          setTyping(!typing);
+          setOpen(false);
+        }}
+        accessibilityRole="button"
+        style={[type.caption, { color: colors.primaryInk, fontWeight: '700' }]}
+      >
+        {typing ? '눌러서 고르기로' : '직접 적기'}
+      </Text>
     </View>
   );
 }
@@ -185,8 +259,8 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
           </View>
         )}
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-          <TimeField label="시작" value={it.start} onChange={(start) => set({ start })} placeholder="3시" error={tried && !readTime(it.start)} />
-          <TimeField label="끝 (없어도 돼요)" value={it.end} onChange={(end) => set({ end })} placeholder="4시" error={tried && badTime(it.end)} optional />
+          <TimeField label="시작" value={it.start} onChange={(start) => set({ start })} error={tried && !readTime(it.start)} />
+          <TimeField label="끝 (없어도 돼요)" value={it.end} onChange={(end) => set({ end })} error={tried && badTime(it.end)} optional fallback={shift(readTime(it.start), 60)} />
         </View>
         <Field label="장소 · 학원 이름" value={it.place} onChange={(place) => set({ place })} />
         <Field label="연락처" value={it.phone} onChange={(phone) => set({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />
@@ -234,11 +308,11 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
       <SectionTitle>셔틀</SectionTitle>
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-          <TimeField label="승차 시간" value={s.pickupTime} onChange={(pickupTime) => setS({ pickupTime })} placeholder="2시 40분" error={tried && badTime(s.pickupTime)} optional />
+          <TimeField label="승차 시간" value={s.pickupTime} onChange={(pickupTime) => setS({ pickupTime })} error={tried && badTime(s.pickupTime)} optional fallback={shift(readTime(it.start), -20)} />
           <Field label="승차 장소" value={s.pickupPlace} onChange={(pickupPlace) => setS({ pickupPlace })} placeholder="아파트 정문" />
         </View>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-          <TimeField label="하차 시간" value={s.dropTime} onChange={(dropTime) => setS({ dropTime })} placeholder="4시 10분" error={tried && badTime(s.dropTime)} optional />
+          <TimeField label="하차 시간" value={s.dropTime} onChange={(dropTime) => setS({ dropTime })} error={tried && badTime(s.dropTime)} optional fallback={shift(readTime(it.end) ?? shift(readTime(it.start), 60), 10)} />
           <Field label="하차 장소" value={s.dropPlace} onChange={(dropPlace) => setS({ dropPlace })} placeholder="놀이터 앞" />
         </View>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
