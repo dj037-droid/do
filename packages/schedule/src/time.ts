@@ -55,7 +55,23 @@ export function daysLabel(days: number[]): string {
 
 export function occursOn(item: Item, dateKey: string): boolean {
   if (item.days.length) return item.days.includes(fromDateKey(dateKey).getDay());
+  if (item.monthDays?.length) {
+    const d = fromDateKey(dateKey);
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    // 31일처럼 그달에 없는 날은 그달 마지막 날에
+    return item.monthDays.some((m) => Math.min(m, last) === d.getDate());
+  }
   return item.date === dateKey;
+}
+
+/** [1,15] → '매달 1·15일' */
+export const monthDaysLabel = (md: number[]) => `매달 ${[...md].sort((a, b) => a - b).join('·')}일`;
+
+/** 일정이 언제 있는지 한 줄로: '매주 월·수' / '매달 1·15일' / '12월 20일 (일)' */
+export function whenLabel(item: Pick<Item, 'days' | 'monthDays' | 'date'>): string {
+  if (item.days.length) return `매주 ${daysLabel(item.days)}`;
+  if (item.monthDays?.length) return monthDaysLabel(item.monthDays);
+  return item.date ? dateLabel(item.date) : '';
 }
 
 /** 그날의 타임라인: 셔틀 승차 → 수업 → 셔틀 하차를 각각 한 줄로, 시간순 */

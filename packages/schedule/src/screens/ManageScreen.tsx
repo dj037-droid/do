@@ -24,7 +24,7 @@ import { AccountCard } from "./Account";
 import { RuleLadder } from "./StickerScreen";
 import { FEATURES } from "../features";
 import { useKids } from "../store";
-import { AGES, ageLabel, daysLabel, KIND_LABEL, toMin } from "../time";
+import { AGES, ageLabel, daysLabel, KIND_LABEL, toMin, whenLabel } from "../time";
 import type { Item, PayRule } from "../types";
 
 const AVATARS = ["🐰", "🐯", "🦊", "🐼", "🦄", "🐶", "🐱", "🦖"];
@@ -48,7 +48,7 @@ function ItemRow({ item }: { item: Item }) {
         <Icon name="chevron-forward" size={16} color={colors.muted} />
       </View>
       <Text style={[type.body, { color: colors.muted, fontSize: 14 }]}>
-        {item.days.length ? daysLabel(item.days) : item.date} · {item.start}
+        {item.days.length ? daysLabel(item.days) : whenLabel(item)} · {item.start}
         {item.end ? `~${item.end}` : ""}
         {item.place ? ` · ${item.place}` : ""}
       </Text>

@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { fromMin, toMin } from './time';
+import { fromMin, occursOn, toMin } from './time';
 import type { Item } from './types';
 
 /**
@@ -154,6 +154,20 @@ async function doSync(groups: { items: Item[]; name: string }[]): Promise<void> 
           });
           pending++;
         }
+      } else if (item.monthDays?.length) {
+        // 매달: 앞으로 40일 안의 날만 예약해요 (앱을 열 때마다 다시 채워요)
+        for (let i = 0; i <= 40; i++) {
+          const b = new Date(now);
+          const classDay = new Date(b.getFullYear(), b.getMonth(), b.getDate() + i);
+          if (!occursOn(item, dayKey(classDay))) continue;
+          const when = new Date(classDay.getFullYear(), classDay.getMonth(), classDay.getDate() + a.dayShift, hour, minute);
+          if (when.getTime() <= now) continue;
+          await Notifications.scheduleNotificationAsync({
+            content,
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: CHANNEL },
+          });
+          pending++;
+        }
       } else if (item.date) {
         const [y, mo, d] = item.date.split('-').map(Number);
         const when = new Date(y, mo - 1, d + a.dayShift, hour, minute);
@@ -171,7 +185,7 @@ async function doSync(groups: { items: Item[]; name: string }[]): Promise<void> 
         const when = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i, hour, minute);
         if (when.getTime() <= now) continue;
         const classDay = new Date(when.getFullYear(), when.getMonth(), when.getDate() - a.dayShift);
-        const on = item.days.length ? item.days.includes(classDay.getDay()) : item.date === dayKey(classDay);
+        const on = occursOn(item, dayKey(classDay));
         if (!on) continue;
         repeats.push({ when, occ: `${item.id}|${a.payload.role}|${dayKey(when)}`, payload: a.payload });
       }

@@ -22,6 +22,8 @@ export interface Item {
   title: string;
   days: number[];
   date?: string; // 'YYYY-MM-DD' (한 번만 있는 일정)
+  /** 매달 반복하는 날 (1~31). 그달에 없는 날(예: 31일)은 그달 마지막 날에 해요 */
+  monthDays?: number[];
   start: string; // 'HH:MM'
   end?: string; // 'HH:MM'
   place?: string;

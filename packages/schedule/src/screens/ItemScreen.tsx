@@ -3,7 +3,8 @@ import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Button, Card, Chip, colors, Muted, Row, Screen, SectionTitle, Title, type, Text } from '../ui';
 import { uid, useKids } from '../store';
-import { KIND_LABEL, toDateKey, WEEKDAY } from '../time';
+import { dateLabel, KIND_LABEL, monthDaysLabel, toDateKey, WEEKDAY } from '../time';
+import { DatePicker, MonthDayPicker } from './DatePicker';
 import type { Item, Kind, Shuttle } from '../types';
 import { REACTION_LABEL } from '../standards';
 
@@ -83,6 +84,8 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
   const [tried, setTried] = useState(false);
   const [bringText, setBringText] = useState((existing?.bring ?? []).join(', '));
   const set = (p: Partial<Item>) => setIt((x) => ({ ...x, ...p }));
+  // 반복: 매주(요일) · 매달(날짜) · 하루만(달력)
+  const [repeat, setRepeat] = useState<'week' | 'month' | 'once'>(it.days.length ? 'week' : it.monthDays?.length ? 'month' : draft?.days?.length ? 'week' : 'once');
   const setS = (p: Partial<Shuttle>) => setIt((x) => ({ ...x, shuttle: { ...x.shuttle, ...p } }));
   const s = it.shuttle ?? {};
   const fee = it.kind === 'other' ? null : FEE_TEXT[it.kind];
@@ -94,7 +97,9 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
     badTime(it.end) && '끝 시간은 16:30처럼 적어 주세요',
     badTime(s.pickupTime) && '승차 시간은 14:40처럼 적어 주세요',
     badTime(s.dropTime) && '하차 시간은 16:10처럼 적어 주세요',
-    !it.days.length && !it.date && '요일이나 날짜를 골라 주세요',
+    repeat === 'week' && !it.days.length && '반복할 요일을 골라 주세요',
+    repeat === 'month' && !it.monthDays?.length && '매달 반복할 날을 골라 주세요',
+    repeat === 'once' && !it.date && '날짜를 골라 주세요',
   ].filter(Boolean) as string[];
 
   const save = () => {
@@ -102,7 +107,7 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
     if (errors.length) return;
     const clean = Object.fromEntries(Object.entries(s).filter(([, v]) => v)) as Shuttle;
     const bring = bringText.split(/[,，、\n]/).map((x) => x.trim()).filter(Boolean);
-    saveItem({ ...it, bring: bring.length && it.kind !== 'study' ? bring : undefined, id: it.id || uid(), title: it.title.trim(), date: it.days.length ? undefined : it.date, shuttle: Object.keys(clean).length ? clean : undefined, end: it.end || undefined, fee: it.kind === 'other' ? undefined : it.fee });
+    saveItem({ ...it, bring: bring.length && it.kind !== 'study' ? bring : undefined, id: it.id || uid(), title: it.title.trim(), days: repeat === 'week' ? it.days : [], monthDays: repeat === 'month' ? it.monthDays : undefined, date: repeat === 'once' ? it.date : undefined, shuttle: Object.keys(clean).length ? clean : undefined, end: it.end || undefined, fee: it.kind === 'other' ? undefined : it.fee });
     router.back();
   };
 
@@ -118,18 +123,35 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
           ))}
         </Row>
         <Field label="이름" value={it.title} onChange={(title) => set({ title })} placeholder="예: 태권도, 한글 쓰기" error={tried && !it.title.trim()} />
-        <Text style={type.caption}>매주 반복 (안 고르면 하루만)</Text>
+        <Text style={type.caption}>언제 하나요?</Text>
         <Row>
-          {DAY_ORDER.map((d) => (
-            <Chip
-              key={d}
-              label={WEEKDAY[d]}
-              selected={it.days.includes(d)}
-              onPress={() => set({ days: it.days.includes(d) ? it.days.filter((x) => x !== d) : [...it.days, d] })}
-            />
-          ))}
+          <Chip label="매주" selected={repeat === 'week'} onPress={() => setRepeat('week')} />
+          <Chip label="매달" selected={repeat === 'month'} onPress={() => setRepeat('month')} />
+          <Chip label="하루만" selected={repeat === 'once'} onPress={() => setRepeat('once')} />
         </Row>
-        {!it.days.length ? <Field label="날짜 (YYYY-MM-DD)" value={it.date} onChange={(date) => set({ date })} keyboard="numbers-and-punctuation" /> : null}
+        {repeat === 'week' ? (
+          <Row>
+            {DAY_ORDER.map((d) => (
+              <Chip
+                key={d}
+                label={WEEKDAY[d]}
+                selected={it.days.includes(d)}
+                onPress={() => set({ days: it.days.includes(d) ? it.days.filter((x) => x !== d) : [...it.days, d] })}
+              />
+            ))}
+          </Row>
+        ) : repeat === 'month' ? (
+          <View style={{ gap: 6 }}>
+            <Text style={[type.label, { color: it.monthDays?.length ? colors.text : colors.muted }]}>{it.monthDays?.length ? monthDaysLabel(it.monthDays) : '매달 할 날을 골라 주세요 (여러 개 가능)'}</Text>
+            <MonthDayPicker value={it.monthDays ?? []} onChange={(monthDays) => set({ monthDays })} />
+            {it.monthDays?.some((d) => d > 28) ? <Muted>29·30·31일이 없는 달에는 그달 마지막 날에 해요.</Muted> : null}
+          </View>
+        ) : (
+          <View style={{ gap: 6 }}>
+            <Text style={[type.label, { color: it.date ? colors.text : colors.muted }]}>{it.date ? dateLabel(it.date) : '날짜를 골라 주세요'}</Text>
+            <DatePicker value={it.date} onPick={(date) => set({ date })} />
+          </View>
+        )}
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           <Field label="시작" value={it.start} onChange={(start) => set({ start })} placeholder="15:00" error={tried && !HHMM.test(it.start)} keyboard="numbers-and-punctuation" />
           <Field label="끝" value={it.end} onChange={(end) => set({ end })} placeholder="16:00" error={tried && badTime(it.end)} keyboard="numbers-and-punctuation" />

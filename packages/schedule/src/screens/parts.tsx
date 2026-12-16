@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Badge, Button, Chip, colors, Icon, inputStyle, Muted, Row, type, Text } from '../ui';
 import { parseSchedule } from '../parse';
 import { useKids } from '../store';
-import { daysLabel, dateLabel, KIND_LABEL, timeLabel } from '../time';
+import { KIND_LABEL, timeLabel, whenLabel } from '../time';
 import type { Entry, Item } from '../types';
 import { shareText } from '../share';
 
@@ -212,7 +212,7 @@ export function QuickAddPanel({ onSaved }: { onSaved?: (item: Item) => void }) {
             style={[type.display, { paddingVertical: 2 }]}
           />
           <Text style={type.label}>
-            {d.days.length ? `매주 ${daysLabel(d.days)}` : d.date ? dateLabel(d.date) : ''} · {timeLabel(d.start)}
+            {whenLabel(d)} · {timeLabel(d.start)}
             {d.end ? ` ~ ${timeLabel(d.end)}` : ''}
           </Text>
           {d.place ? <Text style={type.body}>장소 · {d.place}</Text> : null}

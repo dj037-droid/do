@@ -44,7 +44,7 @@ const idx = (k: string) => {
 export const spendLabel = (it: Item) => (it.kind === 'academy' ? it.title : `${it.title} (${KIND_LABEL[it.kind]})`);
 
 export function spendOf(items: Item[], now = new Date()): Spend {
-  const paid = items.filter((i) => i.fee && i.fee > 0 && i.kind !== 'other' && (i.days.length || i.date));
+  const paid = items.filter((i) => i.fee && i.fee > 0 && i.kind !== 'other' && (i.days.length || i.monthDays?.length || i.date));
   const nowIdx = now.getFullYear() * 12 + now.getMonth();
   const yearStart = now.getFullYear() * 12;
   const rows = paid
