@@ -183,7 +183,6 @@ function monthPage(kid: SheetKid, year: number, month: number): string {
       <div class="memo"><b class="label">나의 한마디</b><span></span><span></span><span></span></div>
       <div class="memo"><b class="label">엄마·아빠 한마디</b><span></span><span></span><span></span></div>
     </div>
-    <div class="free">🌟 이달의 칭찬 스티커 <small>한 달 동안 잘한 날마다 붙여요</small></div>
   </section>`;
 }
 
@@ -195,8 +194,8 @@ const MONTH_CSS = `
   .cal tr { border: 0; }
   .cal th { font-size: 12px; font-weight: 700; padding: 5px 0; border: 1px solid #c9ccd2; background: #f1f2f4; }
   .cal td { border: 1px solid #c9ccd2; vertical-align: top; padding: 3px 4px; overflow: hidden; }
-  .cal.w4 td, .cal.w5 td { height: 36mm; }
-  .cal.w6 td { height: 30mm; }
+  .cal.w4 td, .cal.w5 td { height: 33mm; }
+  .cal.w6 td { height: 28mm; }
   .cal td.off { background: #f6f7f8; }
   .sun { color: #d0312d; }
   .sat { color: #2457c5; }
