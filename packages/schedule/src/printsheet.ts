@@ -75,8 +75,9 @@ function page(kid: SheetKid, dateKey: string): string {
 }
 
 /** 날짜마다·아이마다 한 장씩, A4 세로로 인쇄할 HTML. 일정이 없는 날은 건너뛰어요(종이 아끼기) */
-export function checklistHtml(kids: SheetKid[], dateKeys: string[]): string {
-  const pages = dateKeys.flatMap((d) => kids.filter((k) => dateKeys.length === 1 || studyOn(k.items, d).length).map((k) => page(k, d)));
+/** keepEmpty: 엄마가 직접 고른 요일은 공부가 없는 날도 뽑아요 (손으로 적는 줄에 할 일을 쓸 수 있게) */
+export function checklistHtml(kids: SheetKid[], dateKeys: string[], keepEmpty = false): string {
+  const pages = dateKeys.flatMap((d) => kids.filter((k) => keepEmpty || dateKeys.length === 1 || studyOn(k.items, d).length).map((k) => page(k, d)));
   return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
 <title>오늘 공부 체크리스트</title>
 <style>
@@ -126,14 +127,14 @@ export function checklistHtml(kids: SheetKid[], dateKeys: string[]): string {
 }
 
 /** 장 수 (미리 알려 드려요) */
-export function sheetCount(kids: SheetKid[], dateKeys: string[]): number {
-  if (dateKeys.length === 1) return kids.length;
+export function sheetCount(kids: SheetKid[], dateKeys: string[], keepEmpty = false): number {
+  if (keepEmpty || dateKeys.length === 1) return kids.length * dateKeys.length;
   return dateKeys.reduce((n, d) => n + kids.filter((k) => studyOn(k.items, d).length).length, 0);
 }
 
 /** 휴대폰: PDF를 만들어 카톡 등으로 보내요. 웹(PC): 바로 인쇄 창을 열어요 */
-export function printChecklist(kids: SheetKid[], dateKeys: string[]): Promise<boolean> {
-  return outputHtml(checklistHtml(kids, dateKeys), '체크리스트 보내기');
+export function printChecklist(kids: SheetKid[], dateKeys: string[], keepEmpty = false): Promise<boolean> {
+  return outputHtml(checklistHtml(kids, dateKeys, keepEmpty), '체크리스트 보내기');
 }
 
 /**
