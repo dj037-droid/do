@@ -270,16 +270,6 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
   const plan = useMemo(() => (cls === r.cls ? r : { ...r, ...planClass(items, child.ageYears, p, r.domain, cls) }), [cls, r, items, child.ageYears, p]);
   const info = DOMAIN_INFO[r.domain];
   const gain = plan.scoreAfter - plan.scoreBefore;
-  const addToSchedule = () => {
-    const first = plan.slots[0];
-    const q = new URLSearchParams({
-      title: cls,
-      days: [...new Set(plan.slots.map((x) => x.day))].join(','),
-      ...(first ? { start: first.start, end: first.end } : {}),
-      memo: `${info.label} 보완 · 추천 학원`,
-    });
-    router.push(`/item/new?${q.toString()}` as never);
-  };
   const query = cls.includes('학원') ? cls : `${cls} 학원`;
   const urls = mapSearchUrls(area ?? '', query);
   const nearby = useNearbyAcademies(area, cls);
@@ -337,7 +327,6 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
           </Row>
         </View>
       ) : null}
-      <Button label="이 시간에 일정으로 넣어 보기" icon="add" onPress={addToSchedule} />
       <Muted>학원 대신 집에서: {plan.atHome}</Muted>
       <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, gap: 8 }}>
         <Text style={type.label}>
