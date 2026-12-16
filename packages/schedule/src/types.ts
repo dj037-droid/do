@@ -36,6 +36,8 @@ export interface Item {
   alarm: boolean;
   /** 한 달 비용 (원): 유치원 원비, 학원비, 화상 수업·학습지 회비 */
   fee?: number;
+  /** 다니기 시작한 달 'YYYY-MM' (학원별 지출 누적 계산용) */
+  since?: string;
   /** 학원: 요즘 아이 반응 */
   reaction?: Reaction;
   /** 셔틀이 없을 때 편도 이동 시간 (분) */

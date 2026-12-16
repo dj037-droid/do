@@ -26,6 +26,7 @@ import {
   type Suggestion,
 } from '../portfolio';
 import { KidSwitcher } from './parts';
+import { SpendCard } from './SpendCard';
 import {
   DEFAULT_BEDTIME,
   DEFAULT_WAKE,
@@ -713,6 +714,9 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
             {ex.feeMissing ? `학원 ${ex.feeMissing}곳의 학원비가 비어 있어요. ` : ''}유치원·학원·화상 수업 일정을 눌러 한 달 비용과 아이 반응을 넣으면 더 정확해져요.
           </Muted>
         </Card>
+
+        <SectionTitle>학원별 지출 포트폴리오</SectionTitle>
+        <SpendCard />
 
         <SectionTitle>이대로 계속하면?</SectionTitle>
         <FeeFutureCard monthly={ex.fee} ageYears={child.ageYears} />
