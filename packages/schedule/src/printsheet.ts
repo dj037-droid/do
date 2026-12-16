@@ -71,6 +71,7 @@ function page(kid: SheetKid, dateKey: string): string {
       <div class="memo"><b class="label">나의 한마디</b><span></span><span></span></div>
       <div class="memo"><b class="label">엄마·아빠 한마디</b><span></span><span></span></div>
     </div>
+    ${entries.length < 7 ? '<div class="free">🎨 자유 공간 <small>그림 · 스티커 · 하고 싶은 말</small></div>' : ''}
   </section>`;
 }
 
@@ -115,14 +116,17 @@ export function checklistHtml(kids: SheetKid[], dateKeys: string[], keepEmpty = 
   .mood span { font-size: 22px; margin-left: 8px; }
   .mood small { color: #777; margin-left: 8px; }
   .label { display: block; font-size: 14px; font-weight: 700; color: #1a1b1f; margin-bottom: 6px; }
-  .reading { margin-top: 22px; }
+  .reading { margin-top: 16px; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   .colhead { font-size: 12px; color: #666; font-weight: 600; letter-spacing: 0.3px; margin-bottom: 2px; }
   .bookline { display: flex; align-items: flex-end; gap: 8px; height: 34px; border-bottom: 1px solid #c9ccd2; }
   .bookline em { font-style: normal; font-size: 13px; color: #888; width: 12px; padding-bottom: 4px; }
-  .notes { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .notes { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .memo { border: 1.5px solid #d4d7dc; border-radius: 14px; padding: 12px 14px 8px; }
   .memo span { display: block; border-bottom: 1px solid #c9ccd2; height: 32px; }
+  /* 아래 남는 공간: 일부러 비워 둔 칸이라는 걸 알 수 있게 작은 제목 + 점선 (높이를 정하지 않아요. 일정 7개인 날은 남는 공간이 없어서 빼요) */
+  .free { margin-top: 12px; padding-top: 6px; border-top: 1.5px dashed #b8bcc4; font-size: 13px; font-weight: 700; color: #1a1b1f; }
+  .free small { font-size: 12px; font-weight: 500; color: #888; margin-left: 6px; }
 </style></head><body>${pages.join('') || page(kids[0], dateKeys[0])}</body></html>`;
 }
 
@@ -177,6 +181,7 @@ function monthPage(kid: SheetKid, year: number, month: number): string {
       <div class="memo"><b class="label">나의 한마디</b><span></span><span></span><span></span></div>
       <div class="memo"><b class="label">엄마·아빠 한마디</b><span></span><span></span><span></span></div>
     </div>
+    <div class="free">🌟 이달의 칭찬 스티커 <small>한 달 동안 잘한 날마다 붙여요</small></div>
   </section>`;
 }
 
@@ -188,8 +193,8 @@ const MONTH_CSS = `
   .cal tr { border: 0; }
   .cal th { font-size: 12px; font-weight: 700; padding: 5px 0; border: 1px solid #c9ccd2; background: #f1f2f4; }
   .cal td { border: 1px solid #c9ccd2; vertical-align: top; padding: 3px 4px; overflow: hidden; }
-  .cal.w4 td, .cal.w5 td { height: 38mm; }
-  .cal.w6 td { height: 32mm; }
+  .cal.w4 td, .cal.w5 td { height: 36mm; }
+  .cal.w6 td { height: 30mm; }
   .cal td.off { background: #f6f7f8; }
   .sun { color: #d0312d; }
   .sat { color: #2457c5; }
