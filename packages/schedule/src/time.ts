@@ -103,3 +103,42 @@ export function leftLabel(min: number): string {
   if (min < 1440) return `${Math.floor(min / 60)}시간 ${min % 60 ? `${min % 60}분 ` : ''}남음`;
   return `${Math.floor(min / 1440)}일 뒤`;
 }
+
+/**
+ * 사람이 적은 시간을 'HH:MM'으로: "3시", "3시 반", "오후 3시 30분", "3:30", "330", "1530", "15", "저녁 7시".
+ * 오전·오후를 안 적으면 1~6시는 오후, 7~11시는 오전으로 짐작해요(화면에 '오후 3:00'처럼 보여 줘서 바로 고칠 수 있어요).
+ */
+export function readTime(text?: string): string | null {
+  if (!text) return null;
+  const s = text.replace(/\s+/g, '').toLowerCase();
+  if (!s) return null;
+  const pm = /오후|저녁|밤|pm|p\.m/.test(s);
+  const am = /오전|아침|새벽|am|a\.m/.test(s);
+  const t = s.replace(/오후|오전|저녁|아침|새벽|낮|밤|점심|a\.?m\.?|p\.?m\.?|에|부터|까지/g, '');
+  let h: number;
+  let m = 0;
+  let mt: RegExpMatchArray | null;
+  if ((mt = t.match(/^(\d{1,2})(?:시|:|\.|;)(반|(\d{1,2})분?)?$/))) {
+    h = Number(mt[1]);
+    m = mt[2] === '반' ? 30 : mt[3] ? Number(mt[3]) : 0;
+  } else if ((mt = t.match(/^(\d{1,2})(\d{2})$/))) {
+    h = Number(mt[1]);
+    m = Number(mt[2]);
+  } else if ((mt = t.match(/^(\d{1,2})$/))) {
+    h = Number(mt[1]);
+  } else return null;
+  if (h > 24 || m > 59) return null;
+  if (h === 24) h = 0;
+  if (pm && h < 12) h += 12;
+  else if (am && h === 12) h = 0;
+  else if (!pm && !am && h >= 1 && h <= 6) h += 12;
+  return `${pad(h)}:${pad(m)}`;
+}
+
+/** '15:30' → '오후 3:30' */
+export function timeWords(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  const ap = h < 12 ? '오전' : '오후';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${ap} ${h12}:${pad(m)}`;
+}

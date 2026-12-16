@@ -3,12 +3,11 @@ import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Button, Card, Chip, colors, Muted, Row, Screen, SectionTitle, Title, type, Text } from '../ui';
 import { uid, useKids } from '../store';
-import { dateLabel, KIND_LABEL, monthDaysLabel, toDateKey, WEEKDAY } from '../time';
+import { dateLabel, KIND_LABEL, monthDaysLabel, readTime, timeWords, toDateKey, WEEKDAY } from '../time';
 import { DatePicker, MonthDayPicker } from './DatePicker';
 import type { Item, Kind, Shuttle } from '../types';
 import { REACTION_LABEL } from '../standards';
 
-const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const KINDS: Kind[] = ['kinder', 'academy', 'study', 'other'];
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -19,10 +18,12 @@ function Field({
   placeholder,
   error,
   keyboard,
+  onBlur,
 }: {
   label: string;
   value?: string;
   onChange: (v: string) => void;
+  onBlur?: () => void;
   placeholder?: string;
   error?: boolean;
   keyboard?: 'default' | 'phone-pad' | 'numbers-and-punctuation' | 'number-pad';
@@ -33,6 +34,7 @@ function Field({
       <TextInput
         value={value ?? ''}
         onChangeText={onChange}
+        onBlur={onBlur}
         placeholder={placeholder}
         placeholderTextColor={colors.placeholder}
         keyboardType={keyboard ?? 'default'}
@@ -75,6 +77,35 @@ const FEE_TEXT: Record<'kinder' | 'academy' | 'study', { title: string; label: s
   },
 };
 
+/**
+ * 시간 칸: "3시", "3시 반", "330", "오후 3시"처럼 편하게 적어도 돼요.
+ * 칸을 벗어나면 15:30 모양으로 맞추고, 아래에 '오후 3:30'처럼 보여 줘요. 오전·오후가 바뀌었으면 바로 누르면 돼요.
+ */
+function TimeField({ label, value, onChange, placeholder, error, optional }: { label: string; value?: string; onChange: (v: string) => void; placeholder: string; error?: boolean; optional?: boolean }) {
+  const t = readTime(value);
+  const flip = (hhmm: string) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return `${String((h + 12) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  };
+  return (
+    <View style={{ flex: 1, minWidth: 140, gap: 4 }}>
+      <Field label={label} value={value} onChange={onChange} onBlur={() => t && t !== value && onChange(t)} placeholder={placeholder} error={error} keyboard="numbers-and-punctuation" />
+      {t ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={[type.caption, { color: colors.text, fontWeight: '700' }]}>{timeWords(t)}</Text>
+          <Text onPress={() => onChange(flip(t))} accessibilityRole="button" style={[type.caption, { color: colors.primaryInk, fontWeight: '800' }]}>
+            {t < '12:00' ? '오후로 바꾸기' : '오전으로 바꾸기'}
+          </Text>
+        </View>
+      ) : value?.trim() ? (
+        <Text style={[type.caption, { color: colors.warn }]}>3시, 3시 반, 15:30처럼 적어 주세요</Text>
+      ) : optional ? null : (
+        <Text style={type.caption}>예: 3시, 3시 반, 오후 4시 10분</Text>
+      )}
+    </View>
+  );
+}
+
 export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> }) {
   const { items, saveItem, removeItem, kids, child } = useKids();
   const existing = items.find((i) => i.id === id);
@@ -90,13 +121,13 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
   const s = it.shuttle ?? {};
   const fee = it.kind === 'other' ? null : FEE_TEXT[it.kind];
 
-  const badTime = (v?: string) => !!v && !HHMM.test(v);
+  const badTime = (v?: string) => !!v?.trim() && !readTime(v);
   const errors = [
     !it.title.trim() && '이름을 적어 주세요',
-    !HHMM.test(it.start) && '시작 시간은 15:30처럼 적어 주세요',
-    badTime(it.end) && '끝 시간은 16:30처럼 적어 주세요',
-    badTime(s.pickupTime) && '승차 시간은 14:40처럼 적어 주세요',
-    badTime(s.dropTime) && '하차 시간은 16:10처럼 적어 주세요',
+    !readTime(it.start) && '시작 시간을 알아볼 수 없어요. 3시, 15:30처럼 적어 주세요',
+    badTime(it.end) && '끝 시간을 알아볼 수 없어요. 4시, 16:30처럼 적어 주세요',
+    badTime(s.pickupTime) && '승차 시간을 알아볼 수 없어요. 2시 40분처럼 적어 주세요',
+    badTime(s.dropTime) && '하차 시간을 알아볼 수 없어요. 4시 10분처럼 적어 주세요',
     repeat === 'week' && !it.days.length && '반복할 요일을 골라 주세요',
     repeat === 'month' && !it.monthDays?.length && '매달 반복할 날을 골라 주세요',
     repeat === 'once' && !it.date && '날짜를 골라 주세요',
@@ -105,9 +136,10 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
   const save = () => {
     setTried(true);
     if (errors.length) return;
-    const clean = Object.fromEntries(Object.entries(s).filter(([, v]) => v)) as Shuttle;
+    const norm = (v?: string) => (v?.trim() ? readTime(v) ?? undefined : undefined);
+    const clean = Object.fromEntries(Object.entries({ ...s, pickupTime: norm(s.pickupTime), dropTime: norm(s.dropTime) }).filter(([, v]) => v)) as Shuttle;
     const bring = bringText.split(/[,，、\n]/).map((x) => x.trim()).filter(Boolean);
-    saveItem({ ...it, bring: bring.length && it.kind !== 'study' ? bring : undefined, id: it.id || uid(), title: it.title.trim(), days: repeat === 'week' ? it.days : [], monthDays: repeat === 'month' ? it.monthDays : undefined, date: repeat === 'once' ? it.date : undefined, shuttle: Object.keys(clean).length ? clean : undefined, end: it.end || undefined, fee: it.kind === 'other' ? undefined : it.fee });
+    saveItem({ ...it, bring: bring.length && it.kind !== 'study' ? bring : undefined, id: it.id || uid(), title: it.title.trim(), days: repeat === 'week' ? it.days : [], monthDays: repeat === 'month' ? it.monthDays : undefined, date: repeat === 'once' ? it.date : undefined, shuttle: Object.keys(clean).length ? clean : undefined, start: readTime(it.start)!, end: norm(it.end), fee: it.kind === 'other' ? undefined : it.fee });
     router.back();
   };
 
@@ -153,8 +185,8 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
           </View>
         )}
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-          <Field label="시작" value={it.start} onChange={(start) => set({ start })} placeholder="15:00" error={tried && !HHMM.test(it.start)} keyboard="numbers-and-punctuation" />
-          <Field label="끝" value={it.end} onChange={(end) => set({ end })} placeholder="16:00" error={tried && badTime(it.end)} keyboard="numbers-and-punctuation" />
+          <TimeField label="시작" value={it.start} onChange={(start) => set({ start })} placeholder="3시" error={tried && !readTime(it.start)} />
+          <TimeField label="끝 (없어도 돼요)" value={it.end} onChange={(end) => set({ end })} placeholder="4시" error={tried && badTime(it.end)} optional />
         </View>
         <Field label="장소 · 학원 이름" value={it.place} onChange={(place) => set({ place })} />
         <Field label="연락처" value={it.phone} onChange={(phone) => set({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />
@@ -202,11 +234,11 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
       <SectionTitle>셔틀</SectionTitle>
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-          <Field label="승차 시간" value={s.pickupTime} onChange={(pickupTime) => setS({ pickupTime })} placeholder="14:40" error={tried && badTime(s.pickupTime)} keyboard="numbers-and-punctuation" />
+          <TimeField label="승차 시간" value={s.pickupTime} onChange={(pickupTime) => setS({ pickupTime })} placeholder="2시 40분" error={tried && badTime(s.pickupTime)} optional />
           <Field label="승차 장소" value={s.pickupPlace} onChange={(pickupPlace) => setS({ pickupPlace })} placeholder="아파트 정문" />
         </View>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-          <Field label="하차 시간" value={s.dropTime} onChange={(dropTime) => setS({ dropTime })} placeholder="16:10" error={tried && badTime(s.dropTime)} keyboard="numbers-and-punctuation" />
+          <TimeField label="하차 시간" value={s.dropTime} onChange={(dropTime) => setS({ dropTime })} placeholder="4시 10분" error={tried && badTime(s.dropTime)} optional />
           <Field label="하차 장소" value={s.dropPlace} onChange={(dropPlace) => setS({ dropPlace })} placeholder="놀이터 앞" />
         </View>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
