@@ -27,6 +27,9 @@ function rowText(e: Entry): { icon: string; title: string; sub: string } {
   return { icon: ICON[it.kind], title: `${it.title}${until}`, sub: [it.memo, it.place].filter(Boolean).join(' · ') };
 }
 
+/** 아이가 직접 할 일을 적는 빈 줄 2개 (시간·할 일을 손으로 쓰고 네모에 ✔) */
+const BLANK_ROWS = [1, 2].map(() => '<tr class="blank"><td class="time"><span></span></td><td class="icon">✏️</td><td class="what"><span></span></td><td class="box"><i></i></td></tr>').join('');
+
 function page(kid: SheetKid, dateKey: string): string {
   const d = fromDateKey(dateKey);
   const date = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAY[d.getDay()]}요일`;
@@ -56,11 +59,8 @@ function page(kid: SheetKid, dateKey: string): string {
       <div class="mood">오늘 기분 <span>😀</span><span>🙂</span><span>😐</span><span>😢</span> <small>동그라미 해요</small></div>
     </div>
     <p class="how">하나 끝낼 때마다 오른쪽 네모에 ✔ 표시해요</p>
-    ${
-      entries.length
-        ? `<table>${rows}</table>`
-        : '<div class="rest">오늘은 공부 쉬는 날이에요 🌈<br/>신나게 놀아요!</div>'
-    }
+    ${entries.length ? '' : '<div class="rest">오늘은 공부 쉬는 날이에요 🌈<br/>신나게 놀아요!</div>'}
+    <table>${rows}${BLANK_ROWS}</table>
     <div class="reading">
       <b class="label">오늘 읽은 책</b>
       <div class="cols">
@@ -101,7 +101,11 @@ export function checklistHtml(kids: SheetKid[], dateKeys: string[]): string {
   .sub { font-size: 13px; color: #666; margin-top: 2px; }
   .box { width: 56px; text-align: right; }
   .box i { width: 30px; height: 30px; border: 2.5px solid #1a1b1f; border-radius: 10px; display: inline-block; }
-  .rest { font-size: 22px; text-align: center; padding: 60px 0; line-height: 1.6; }
+  .blank td { height: 44px; }
+  .blank .time span, .blank .what span { display: block; height: 24px; border-bottom: 1.5px dashed #b8bcc4; }
+  .blank .time span { width: 52px; }
+  .blank .icon { font-size: 18px; opacity: 0.55; }
+  .rest { font-size: 22px; text-align: center; padding: 36px 0 20px; line-height: 1.6; }
   /* 다 했어요·기분 칸은 위쪽에: 아래로 밀려 다음 장으로 넘어가는 일이 없게 해요 */
   .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: 15px; }
   .all { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1.5px solid #1a1b1f; border-radius: 14px; font-size: 16px; font-weight: 700; }
