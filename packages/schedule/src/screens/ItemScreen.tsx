@@ -19,8 +19,10 @@ function Field({
   error,
   keyboard,
   onBlur,
+  hideLabel,
 }: {
   label: string;
+  hideLabel?: boolean;
   value?: string;
   onChange: (v: string) => void;
   onBlur?: () => void;
@@ -30,7 +32,7 @@ function Field({
 }) {
   return (
     <View style={{ gap: 4, flex: 1, minWidth: 140 }}>
-      <Text style={type.caption}>{label}</Text>
+      {hideLabel ? null : <Text style={type.caption}>{label}</Text>}
       <TextInput
         value={value ?? ''}
         onChangeText={onChange}
@@ -102,7 +104,7 @@ const hhmm = (h: number, m: number) => `${String(h).padStart(2, '0')}:${String(m
 
 /**
  * 시간 칸: 키보드 없이 눌러서 골라요 (오전·오후 → 시 → 분). 가장 흔한 휴대폰 알람 방식이에요.
- * 그래도 적고 싶으면 '직접 적기'에서 "3시", "3시 반", "15:30"처럼 적어도 돼요.
+ * 1분 단위는 '− 1분 / + 1분' 또는 '숫자로 직접 적기'("4:37", "437", "4시 37분")로 넣어요.
  */
 function TimeField({ label, value, onChange, error, optional, fallback }: { label: string; value?: string; onChange: (v: string) => void; placeholder?: string; error?: boolean; optional?: boolean; fallback?: string }) {
   const [open, setOpen] = useState(false);
@@ -119,7 +121,19 @@ function TimeField({ label, value, onChange, error, optional, fallback }: { labe
     <View style={{ flexGrow: 1, flexBasis: open ? '100%' : 140, gap: 6 }}>
       <Text style={type.caption}>{label}</Text>
       {typing ? (
-        <Field label={`${label} 직접 적기`} value={value} onChange={onChange} onBlur={() => t && t !== value && onChange(t)} placeholder="예: 3시, 3시 반" error={error} keyboard="default" />
+        <View style={{ gap: 4 }}>
+          <Field hideLabel label={`${label} 직접 적기`} value={value} onChange={onChange} onBlur={() => t && t !== value && onChange(t)} placeholder="예: 4:37, 437, 4시 37분" error={error} keyboard="numbers-and-punctuation" />
+          {t ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={[type.caption, { color: colors.text, fontWeight: '700' }]}>{timeWords(t)}</Text>
+              <Text onPress={() => onChange(hhmm((h + 12) % 24, m))} accessibilityRole="button" style={[type.caption, { color: colors.primaryInk, fontWeight: '800' }]}>
+                {pm ? '오전으로 바꾸기' : '오후로 바꾸기'}
+              </Text>
+            </View>
+          ) : value?.trim() ? (
+            <Text style={[type.caption, { color: colors.warn }]}>4:37, 4시 37분처럼 적어 주세요</Text>
+          ) : null}
+        </View>
       ) : (
         <Pressable
           onPress={() => {
@@ -151,6 +165,15 @@ function TimeField({ label, value, onChange, error, optional, fallback }: { labe
               <Cell key={x} label={String(x).padStart(2, '0')} on={x === m} cols={6} onPress={() => pick(h, x)} />
             ))}
           </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pressable onPress={() => pick(Math.floor((((h * 60 + m - 1) % 1440) + 1440) % 1440 / 60), (((m - 1) % 60) + 60) % 60)} accessibilityRole="button" accessibilityLabel="1분 빼기" style={{ flex: 1, height: 42, borderRadius: 10, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={type.label}>− 1분</Text>
+            </Pressable>
+            <Text style={[type.label, { flex: 1.2, textAlign: 'center', fontVariant: ['tabular-nums'] }]}>{timeWords(cur)}</Text>
+            <Pressable onPress={() => pick(Math.floor(((h * 60 + m + 1) % 1440) / 60), (m + 1) % 60)} accessibilityRole="button" accessibilityLabel="1분 더하기" style={{ flex: 1, height: 42, borderRadius: 10, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={type.label}>+ 1분</Text>
+            </Pressable>
+          </View>
           <Button label="확인" onPress={() => setOpen(false)} />
           {optional ? (
             <Text
@@ -174,7 +197,7 @@ function TimeField({ label, value, onChange, error, optional, fallback }: { labe
         accessibilityRole="button"
         style={[type.caption, { color: colors.primaryInk, fontWeight: '700' }]}
       >
-        {typing ? '눌러서 고르기로' : '직접 적기'}
+        {typing ? '눌러서 고르기로' : '⌨️ 숫자로 직접 적기'}
       </Text>
     </View>
   );
