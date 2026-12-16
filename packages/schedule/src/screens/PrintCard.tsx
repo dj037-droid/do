@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { Platform, View } from 'react-native';
-import { printChecklist, sheetCount } from '../printsheet';
+import { printChecklist, printMonth, sheetCount } from '../printsheet';
 import { useKids } from '../store';
 import { addDays, toDateKey, WEEKDAY } from '../time';
 import { Button, Card, Chip, colors, Icon, Muted, Row, type, Text } from '../ui';
 
-type Range = 'today' | 'tomorrow' | 'week' | 'days';
+type Range = 'today' | 'tomorrow' | 'week' | 'days' | 'month';
 const RANGES: { id: Range; label: string }[] = [
   { id: 'today', label: '오늘' },
   { id: 'tomorrow', label: '내일' },
   { id: 'week', label: '일주일' },
   { id: 'days', label: '요일 고르기' },
+  { id: 'month', label: '한 달 달력' },
 ];
 /** 요일 버튼 순서: 월~일 (0=일) */
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -29,13 +30,17 @@ export function PrintCard() {
   const { kids, activeId } = useKids();
   const [range, setRange] = useState<Range>('week');
   const [days, setDays] = useState<number[]>([]);
+  const [nextMonth, setNextMonth] = useState(false);
   const toggleDay = (d: number) => setDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d]));
   const [who, setWho] = useState<'all' | string>('all');
   const [failed, setFailed] = useState(false);
   const chosen = (who === 'all' ? kids : kids.filter((k) => k.id === who)).map((k) => ({ child: k.child, items: k.items }));
-  const dates = datesOf(range, days);
+  const monthly = range === 'month';
+  const now = new Date();
+  const ym = new Date(now.getFullYear(), now.getMonth() + (nextMonth ? 1 : 0), 1);
+  const dates = monthly ? [] : datesOf(range, days);
   const picked = range === 'days';
-  const count = sheetCount(chosen, dates, picked);
+  const count = monthly ? Math.max(1, chosen.length) : sheetCount(chosen, dates, picked);
   const empty = picked && !dates.length;
   const web = Platform.OS === 'web';
 
@@ -62,6 +67,12 @@ export function PrintCard() {
           ))}
         </Row>
       ) : null}
+      {monthly ? (
+        <Row>
+          <Chip label={`이번 달 (${now.getMonth() + 1}월)`} selected={!nextMonth} onPress={() => setNextMonth(false)} />
+          <Chip label={`다음 달 (${((now.getMonth() + 1) % 12) + 1}월)`} selected={nextMonth} onPress={() => setNextMonth(true)} />
+        </Row>
+      ) : null}
       {kids.length > 1 ? (
         <Row>
           <Chip label="모든 아이" selected={who === 'all'} onPress={() => setWho('all')} />
@@ -74,10 +85,14 @@ export function PrintCard() {
         label={empty ? '요일을 골라 주세요' : web ? `인쇄하기 · A4 ${Math.max(1, count)}장` : `카톡으로 보내기 · A4 ${Math.max(1, count)}장`}
         icon={web ? 'print-outline' : 'chatbubble-outline'}
         disabled={empty}
-        onPress={async () => setFailed(!(await printChecklist(chosen.length ? chosen : kids.filter((k) => k.id === activeId), dates, picked)))}
+        onPress={async () => {
+          const who2 = chosen.length ? chosen : kids.filter((k) => k.id === activeId);
+          setFailed(!(await (monthly ? printMonth(who2, ym.getFullYear(), ym.getMonth()) : printChecklist(who2, dates, picked))));
+        }}
       />
       <Muted>
         {range === 'week' ? '오늘부터 7일 치를 한 번에 만들어요. 학습이 없는 날은 건너뛰어요. ' : ''}
+        {monthly ? `${ym.getMonth() + 1}월 한 달을 달력 한 장에 담아요. 날마다 공부와 체크 네모가 들어가요. 냉장고에 붙여 두세요. ` : ''}
         {picked ? '고른 요일을 오늘부터 7일 안에서 날짜 순서대로 한 장씩 만들어요. 공부가 없는 요일도 손으로 적는 줄과 함께 뽑아요. ' : ''}
         {web
           ? "프린터가 없으면 인쇄 창에서 'PDF로 저장'을 골라 편의점·회사에서 뽑아도 돼요."

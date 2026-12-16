@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { entriesOn, fromDateKey, WEEKDAY } from './time';
+import { entriesOn, fromDateKey, toDateKey, WEEKDAY } from './time';
 import type { Child, Entry, Item } from './types';
 
 /**
@@ -130,6 +130,91 @@ export function checklistHtml(kids: SheetKid[], dateKeys: string[], keepEmpty = 
 export function sheetCount(kids: SheetKid[], dateKeys: string[], keepEmpty = false): number {
   if (keepEmpty || dateKeys.length === 1) return kids.length * dateKeys.length;
   return dateKeys.reduce((n, d) => n + kids.filter((k) => studyOn(k.items, d).length).length, 0);
+}
+
+/**
+ * 한 달 달력 한 장 (아이마다 A4 세로 한 장). 냉장고에 붙여 두고 한 달 동안 체크해요.
+ * 날짜 칸마다: 날짜 · '다 했어요' 동그라미 · 그날 공부(시간 + 이름 + 네모). 칸이 모자라면 '+N개'.
+ * 아래에는 이번 달 목표 · 나의 한마디 · 엄마·아빠 한마디.
+ */
+function monthPage(kid: SheetKid, year: number, month: number): string {
+  const first = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  const lead = (first.getDay() + 6) % 7; // 월요일부터 시작
+  const weeks = Math.ceil((lead + lastDay) / 7);
+  const maxLines = weeks === 6 ? 4 : 5;
+  const cells: string[] = [];
+  for (let i = 0; i < weeks * 7; i++) {
+    const day = i - lead + 1;
+    if (day < 1 || day > lastDay) {
+      cells.push('<td class="off"></td>');
+      continue;
+    }
+    const d = new Date(year, month, day);
+    const entries = studyOn(kid.items, toDateKey(d));
+    const shown = entries.slice(0, entries.length > maxLines ? maxLines - 1 : maxLines);
+    const more = entries.length - shown.length;
+    const wk = d.getDay();
+    cells.push(`<td><div class="dh"><b class="${wk === 0 ? 'sun' : wk === 6 ? 'sat' : ''}">${day}</b>${entries.length ? '<i class="ok"></i>' : ''}</div>${shown
+      .map((e) => `<div class="it"><i></i><span><em>${esc(e.time.replace(/^0/, ''))}</em> ${esc(e.item.title)}</span></div>`)
+      .join('')}${more > 0 ? `<div class="more">+${more}개 더</div>` : ''}</td>`);
+  }
+  const rows = Array.from({ length: weeks }, (_, w) => `<tr>${cells.slice(w * 7, w * 7 + 7).join('')}</tr>`).join('');
+  return `<section class="page mp">
+    <header>
+      <div class="avatar">${esc(kid.child.avatar ?? '🙂')}</div>
+      <div>
+        <h1>${esc(kid.child.name)}의 ${month + 1}월 공부</h1>
+        <div class="date">${year}년 ${month + 1}월 · 공부를 끝내면 네모에 ✔, 하루를 다 하면 동그라미 ○ 를 칠해요</div>
+      </div>
+    </header>
+    <table class="cal w${weeks}">
+      <thead><tr>${['월', '화', '수', '목', '금', '토', '일'].map((w) => `<th class="${w === '일' ? 'sun' : w === '토' ? 'sat' : ''}">${w}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="mnotes">
+      <div class="memo"><b class="label">이번 달 목표</b><span></span><span></span><span></span></div>
+      <div class="memo"><b class="label">나의 한마디</b><span></span><span></span><span></span></div>
+      <div class="memo"><b class="label">엄마·아빠 한마디</b><span></span><span></span><span></span></div>
+    </div>
+  </section>`;
+}
+
+const MONTH_CSS = `
+  .mp header { padding-bottom: 10px; }
+  .mp h1 { font-size: 24px; }
+  .mp .date { font-size: 12.5px; }
+  .cal { table-layout: fixed; margin-top: 10px; border: 1.5px solid #1a1b1f; }
+  .cal tr { border: 0; }
+  .cal th { font-size: 12px; font-weight: 700; padding: 5px 0; border: 1px solid #c9ccd2; background: #f1f2f4; }
+  .cal td { border: 1px solid #c9ccd2; vertical-align: top; padding: 3px 4px; overflow: hidden; }
+  .cal.w4 td, .cal.w5 td { height: 38mm; }
+  .cal.w6 td { height: 32mm; }
+  .cal td.off { background: #f6f7f8; }
+  .sun { color: #d0312d; }
+  .sat { color: #2457c5; }
+  .dh { display: flex; align-items: center; justify-content: space-between; height: 18px; margin-bottom: 1px; }
+  .dh b { font-size: 13px; font-weight: 700; }
+  .dh .ok { width: 14px; height: 14px; border: 1.5px solid #1a1b1f; border-radius: 50%; display: inline-block; }
+  .it { display: flex; align-items: center; gap: 3px; height: 17px; }
+  .it i { flex: none; width: 9px; height: 9px; border: 1.3px solid #1a1b1f; border-radius: 2px; display: inline-block; }
+  .it span { font-size: 10.5px; letter-spacing: -0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .it em { font-style: normal; color: #666; font-variant-numeric: tabular-nums; }
+  .more { font-size: 9.5px; color: #777; padding-left: 12px; }
+  .mnotes { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .mnotes .memo { padding: 10px 12px 6px; }
+  .mnotes .memo span { height: 30px; }
+`;
+
+/** 한 달 달력 HTML. month 는 0~11 */
+export function monthHtml(kids: SheetKid[], year: number, month: number): string {
+  const base = checklistHtml(kids.slice(0, 1), [toDateKey(new Date(year, month, 1))], true);
+  const head = base.slice(0, base.indexOf('<body>')).replace('<title>오늘 공부 체크리스트</title>', `<title>${month + 1}월 공부 달력</title>`).replace('</style>', `${MONTH_CSS}</style>`);
+  return `${head}<body>${kids.map((k) => monthPage(k, year, month)).join('')}</body></html>`;
+}
+
+export function printMonth(kids: SheetKid[], year: number, month: number): Promise<boolean> {
+  return outputHtml(monthHtml(kids, year, month), '한 달 달력 보내기');
 }
 
 /** 휴대폰: PDF를 만들어 카톡 등으로 보내요. 웹(PC): 바로 인쇄 창을 열어요 */
