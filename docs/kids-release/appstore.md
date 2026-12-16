@@ -32,7 +32,7 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 
 **프로모션 텍스트 (170자)**
 ```
-학원·셔틀·유치원 일정을 한 화면에. 오늘 할 공부는 종이로 뽑아 아이가 직접 체크해요.
+오늘 할 공부를 A4 한 장으로 뽑아 아이가 연필로 체크하고, 엄마·아빠는 한마디를 남겨요. 학원·셔틀 알람과 한 달 달력까지 한 앱에.
 ```
 
 **설명**
@@ -43,26 +43,32 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 어린이집·유치원, 학원, 셔틀, 집에서 하는 공부를 시간 순서대로 보여 줘요. 셔틀 타기 전에 알림으로 알려 드려요.
 
 ■ 아이에게는 종이 체크리스트
-오늘 할 공부를 A4 한 장으로 뽑아 주세요. 아이가 직접 체크하며 스스로 해내는 습관을 길러요. 카톡으로 PDF를 보내 다른 곳에서 인쇄할 수도 있어요.
+오늘 할 공부를 A4 한 장으로 뽑아 주세요. 아이가 연필로 '다 했어요'와 '오늘 기분'을 체크하고, 엄마·아빠는 아래 칸에 한마디를 적어 줘요. 요일을 골라 여러 날을 한 번에 뽑을 수도 있어요.
 
-■ 일주일 한눈에
-요일을 누르면 그날 일정이 바로 보여요.
+■ 한 달 공부도 A4 한 장에
+한 달 달력 한 장에 날짜마다 공부를 적어 드려요. 다 한 날은 동그라미, 아래에는 이번 달 목표와 한마디 칸이 있어요.
 
-■ 학원 일정 균형 살펴보기
-아이 나이에 맞춰 영역별 활동 시간을 보여 주고, 신체 활동·잠 시간을 공개된 권고 기준과 비교해 살펴봐요.
+■ 끌 때까지 다시 울리는 알람
+셔틀·학원 시간을 놓치지 않게, 확인을 누를 때까지 1분마다 다시 알려 드려요(최대 10분).
 
-■ 교육비 정리
-유치원 원비, 학원비, 화상 수업비를 넣으면 한 달 교육비와 앞으로 쌓일 금액을 보여 줘요.
+■ 한 달 달력으로 한눈에
+날짜마다 유치원·학원·공부 일정이 색으로 보이고, 날짜를 누르면 그날 일정을 바로 고치거나 새로 넣을 수 있어요.
+
+■ 우리 아이 공부 분석
+일주일 공부 횟수와 시간, 과목별·요일별 그래프, 최근 4주 실천률을 보여 줘요. 원하면 이름 없이 참여하는 '또래와 비교'로 같은 나이대 앱 사용자들의 보통 범위도 볼 수 있어요.
+
+■ 학원 균형과 교육비
+아이 나이에 맞춰 영역별 활동 시간을 살펴보고, 학원비를 넣으면 학원별 한 해 지출을 그래프로 정리해 줘요. 동네 학원 찾기도 함께 있어요.
 
 ■ 가족에게는 카톡으로
-오늘·이번 주 셔틀 시간을 버튼 한 번으로 카카오톡에 보내 가족과 나눠요.
+오늘·이번 주 일정을 버튼 한 번으로 카카오톡에 보내 가족과 나눠요.
 
 회원가입 없이 바로 시작할 수 있고, 휴대폰을 바꿀 때를 대비해 원할 때 계정을 만들 수 있어요.
 ```
 
 **키워드 (100자, 쉼표로 구분, 띄어쓰기 없이)**
 ```
-아이일정,학원,셔틀,유치원,어린이집,초등,체크리스트,공부습관,육아,학원비,일정표,시간표,등하원,알림
+아이일정,학원,셔틀,유치원,초등,체크리스트,공부습관,자기주도학습,육아,학원비,달력,시간표,등하원,알람,출력
 ```
 
 | 칸 | 넣을 값 |
@@ -70,7 +76,7 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 | 지원 URL | https://woorizip-family-sync.woorizipofficial.workers.dev/support |
 | 마케팅 URL | (비워 두기) |
 | 저작권 | 2026 우리집 스튜디오 |
-| 스크린샷 (6.9형 디스플레이) | docs/kids-release/iphone-screens 폴더의 그림 5장 (0-welcome → 4-fee 순서) |
+| 스크린샷 (6.9형 디스플레이) | docs/kids-release/iphone-screens 폴더의 그림 6장 (1-print → 6-academy 순서, 1320×2868) |
 
 ## 4. 연령 등급
 
@@ -107,7 +113,9 @@ No login is required. On the first screen, tap "샘플 먼저 둘러보기" (Bro
 Account creation is optional (Settings tab "설정" → "계정 · 백업"). Users can delete their account inside the app at Settings → 계정 · 백업 → 계정 지우기.
 
 Printing uses the system print sheet (AirPrint) or shares a PDF.
-Notifications are scheduled locally for shuttle pickup reminders.
+Notifications are scheduled locally for shuttle and academy reminders. A reminder repeats every minute (up to 10 minutes) until the parent taps it or taps "확인" in the app.
+"또래와 비교" (peer comparison) in the study analysis screen is opt-in. Only when the parent turns it on, the child's age group and weekly study counts/time are sent without any name or account, and are deleted when turned off.
+The local academy search uses the Kakao Local search API through our server; no personal data is sent.
 The app contains no ads, no tracking and no in-app purchases.
 ```
 
