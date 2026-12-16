@@ -7,7 +7,7 @@ import { dateLabel, entriesOn, fromDateKey, toDateKey, toMin, WEEKDAY } from '..
 import type { Entry, Kind } from '../types';
 import { EntryRow, KidSwitcher } from './parts';
 
-const ORDER = [1, 2, 3, 4, 5, 6, 0]; // 월요일부터
+const ORDER = [0, 1, 2, 3, 4, 5, 6]; // 보통 달력처럼 일요일부터
 
 /** 일정 종류마다 달력 칸 색 (배경, 글자) */
 export const KIND_TINT: Record<Kind, [string, string]> = {
@@ -31,7 +31,7 @@ export function WeekScreen() {
   });
   const y = month.getFullYear();
   const m = month.getMonth();
-  const lead = (month.getDay() + 6) % 7;
+  const lead = month.getDay(); // 1일 앞 빈칸 (일요일 시작)
   const last = new Date(y, m + 1, 0).getDate();
   const cells = [...Array.from({ length: lead }, () => 0), ...Array.from({ length: last }, (_, i) => i + 1)];
   while (cells.length % 7) cells.push(0);

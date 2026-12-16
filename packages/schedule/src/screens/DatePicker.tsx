@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { fromDateKey, toDateKey, WEEKDAY } from '../time';
 import { colors, IconButton, type, Text } from '../ui';
 
-const ORDER = [1, 2, 3, 4, 5, 6, 0]; // 월요일부터
+const ORDER = [0, 1, 2, 3, 4, 5, 6]; // 보통 달력처럼 일요일부터
 
 /** 달력에서 날짜 하나 고르기 (‹ › 로 달을 넘겨요) */
 export function DatePicker({ value, onPick }: { value?: string; onPick: (dateKey: string) => void }) {
@@ -12,7 +12,7 @@ export function DatePicker({ value, onPick }: { value?: string; onPick: (dateKey
   const today = toDateKey(new Date());
   const y = month.getFullYear();
   const m = month.getMonth();
-  const lead = (month.getDay() + 6) % 7;
+  const lead = month.getDay(); // 1일 앞 빈칸 (일요일 시작)
   const last = new Date(y, m + 1, 0).getDate();
   const cells = [...Array.from({ length: lead }, () => 0), ...Array.from({ length: last }, (_, i) => i + 1)];
   while (cells.length % 7) cells.push(0);
@@ -28,7 +28,7 @@ export function DatePicker({ value, onPick }: { value?: string; onPick: (dateKey
       </View>
       <View style={{ flexDirection: 'row' }}>
         {ORDER.map((d) => (
-          <Text key={d} style={[type.caption, { flex: 1, textAlign: 'center', color: d === 0 ? colors.warn : colors.muted }]}>
+          <Text key={d} style={[type.caption, { flex: 1, textAlign: 'center', color: d === 0 ? colors.warn : d === 6 ? colors.primary : colors.muted }]}>
             {WEEKDAY[d]}
           </Text>
         ))}

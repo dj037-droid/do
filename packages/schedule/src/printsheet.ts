@@ -146,7 +146,7 @@ export function sheetCount(kids: SheetKid[], dateKeys: string[], keepEmpty = fal
 function monthPage(kid: SheetKid, year: number, month: number): string {
   const first = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0).getDate();
-  const lead = (first.getDay() + 6) % 7; // 월요일부터 시작
+  const lead = first.getDay(); // 보통 달력처럼 일요일부터 시작
   const weeks = Math.ceil((lead + lastDay) / 7);
   const maxLines = weeks === 6 ? 4 : 5;
   const cells: string[] = [];
@@ -175,7 +175,7 @@ function monthPage(kid: SheetKid, year: number, month: number): string {
       </div>
     </header>
     <table class="cal w${weeks}">
-      <thead><tr>${['월', '화', '수', '목', '금', '토', '일'].map((w) => `<th class="${w === '일' ? 'sun' : w === '토' ? 'sat' : ''}">${w}</th>`).join('')}</tr></thead>
+      <thead><tr>${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<th class="${w === '일' ? 'sun' : w === '토' ? 'sat' : ''}">${w}</th>`).join('')}</tr></thead>
       <tbody>${rows}</tbody>
     </table>
     <div class="mnotes">
