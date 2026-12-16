@@ -136,6 +136,20 @@ export function TodayScreen() {
       <SectionTitle>종이 체크리스트</SectionTitle>
       <PrintCard />
 
+      <SectionTitle>공부 분석</SectionTitle>
+      <PressableScale onPress={() => router.push('/study' as never)} accessibilityRole="button" accessibilityLabel="공부 분석 보기">
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="bar-chart-outline" size={20} color={colors.text} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={type.label}>우리 아이 공부 통계</Text>
+            <Text style={type.caption}>과목별·요일별 그래프, 실천률, AI 상담 질문</Text>
+          </View>
+          <Icon name="chevron-forward" size={18} color={colors.muted} />
+        </Card>
+      </PressableScale>
+
       <SectionTitle>빠르게 등록하기</SectionTitle>
       <QuickAddPanel onSaved={setSaved} />
       <SharePreview text={shareMsg} title="셔틀 시간 보내기" onClose={() => setShareMsg(null)} />
