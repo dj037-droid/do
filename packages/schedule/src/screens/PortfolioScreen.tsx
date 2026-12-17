@@ -396,7 +396,7 @@ function DistrictCard({ peek, onPeek }: { peek: string | null; onPeek: (q: strin
           <Icon name="school" size={19} color={colors.primaryInk} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={type.label}>학군지 학원 구경하기</Text>
+          <Text style={type.label}>학군지 학원가 구경하기</Text>
           <Text style={[type.caption, { marginTop: 1 }]}>눌러도 우리 동네는 바뀌지 않아요</Text>
         </View>
       </View>
@@ -410,7 +410,26 @@ function DistrictCard({ peek, onPeek }: { peek: string | null; onPeek: (q: strin
           </View>
         </View>
       ))}
-      <Muted style={{ fontSize: 12 }}>다른 동네는 위 ‘우리 동네’ 칸에 직접 적어 보세요. 전국 어디나 찾을 수 있어요.</Muted>
+      <View style={{ backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 6 }}>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <Icon name="information-circle-outline" size={16} color={colors.muted} />
+          <Text style={[type.caption, { flex: 1, color: colors.text, lineHeight: 19 }]}>
+            공식 지정이나 순위가 아니에요. 신문·방송에서 ‘학군지’로 자주 소개되는 학원가를 지역마다 골고루 몇 곳 모았어요. 여기 없는 동네에도 좋은 학원가가 많아요.
+          </Text>
+        </View>
+        <Text style={[type.caption, { color: colors.text, lineHeight: 19, paddingLeft: 22 }]}>다른 동네는 위 ‘우리 동네’ 칸에 적으면 전국 어디나 찾을 수 있어요.</Text>
+        <Text
+          onPress={() =>
+            Linking.openURL(
+              `mailto:woorizipofficial@gmail.com?subject=${encodeURIComponent('[우리아이 하루] 우리 동네 학원가도 넣어 주세요')}&body=${encodeURIComponent('동네 이름:\n(예: 수원 영통동, 인천 송도동)\n')}`,
+            ).catch(() => {})
+          }
+          accessibilityRole="link"
+          style={[type.caption, { color: colors.primaryInk, fontWeight: '800', paddingLeft: 22, paddingVertical: 4 }]}
+        >
+          ✉️ 우리 동네 학원가도 넣어 주세요
+        </Text>
+      </View>
     </Card>
   );
 }
