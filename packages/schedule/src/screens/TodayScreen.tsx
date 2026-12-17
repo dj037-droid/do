@@ -132,9 +132,22 @@ export function TodayScreen() {
         <Button label="이번 주 셔틀" icon="calendar-outline" variant="outline" onPress={() => setShareMsg(shuttleWeekText(kids, now))} style={{ flex: 1 }} />
       </View>
 
-      {/* 아이에게 줄 종이 체크리스트 (아이는 휴대폰이 없어요) */}
+      {/* 아이에게 줄 종이 체크리스트 */}
       <SectionTitle>종이 체크리스트</SectionTitle>
       <PrintCard />
+      {/* 프린터가 없거나 초등 고학년이면 앱으로 직접 체크해요 */}
+      <PressableScale onPress={() => router.push('/kid' as never)} accessibilityRole="button" accessibilityLabel="아이 화면 열기" style={{ marginTop: 10 }}>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#FFF8E7', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 20 }}>📱</Text>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={type.label}>앱으로 직접 체크하기</Text>
+            <Text style={type.caption}>프린터가 없을 때·초등 고학년이라면 휴대폰으로 체크·기분·한마디</Text>
+          </View>
+          <Icon name="chevron-forward" size={18} color={colors.muted} />
+        </Card>
+      </PressableScale>
 
       <SectionTitle>공부 분석</SectionTitle>
       <PressableScale onPress={() => router.push('/study' as never)} accessibilityRole="button" accessibilityLabel="공부 분석 보기">

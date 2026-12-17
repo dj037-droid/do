@@ -1,0 +1,169 @@
+import { router } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
+import { Avatar, Card, colors, Icon, Muted, Screen, SectionTitle, type, Text } from '../ui';
+import { useKids } from '../store';
+import { entriesOn, timeWords, toDateKey, WEEKDAY } from '../time';
+
+/** 종이와 같은 기분 4개 */
+export const MOODS = [
+  { emoji: '😀', label: '아주 좋아요' },
+  { emoji: '🙂', label: '좋아요' },
+  { emoji: '😐', label: '그냥 그래요' },
+  { emoji: '😢', label: '속상해요' },
+];
+
+/** 글을 쓰는 동안은 화면 값만 바꾸고, 칸을 벗어나면 저장해요 */
+function NoteInput({ value, onSave, placeholder, label }: { value?: string; onSave: (v: string) => void; placeholder: string; label: string }) {
+  const [text, setText] = useState(value ?? '');
+  useEffect(() => setText(value ?? ''), [value]);
+  return (
+    <TextInput
+      value={text}
+      onChangeText={setText}
+      onBlur={() => text !== (value ?? '') && onSave(text.trim())}
+      placeholder={placeholder}
+      placeholderTextColor={colors.placeholder}
+      accessibilityLabel={label}
+      multiline
+      maxLength={200}
+      style={{ minHeight: 72, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, fontSize: 16, lineHeight: 23, color: colors.ink, backgroundColor: colors.card, textAlignVertical: 'top' }}
+    />
+  );
+}
+
+/**
+ * 아이 화면: 프린터가 없거나 초등 고학년이면 휴대폰·태블릿으로 직접 체크해요.
+ * 종이 체크리스트와 같은 내용(오늘 할 일 · 기분 · 나의 한마디 · 엄마·아빠 한마디)을 큰 글씨로 보여 줘요.
+ * 체크는 앱의 완료 기록과 같아서 공부 분석의 실천률에도 들어가요. 기분·한마디는 이 휴대폰에만 저장해요.
+ */
+export function KidScreen() {
+  const { child, items, done, toggleDone, diary, setDayNote } = useKids();
+  const now = new Date();
+  const today = toDateKey(now);
+  const list = entriesOn(items, today).filter((e) => e.role === 'main');
+  const checked = done[today] ?? [];
+  const doneCount = list.filter((e) => checked.includes(e.item.id)).length;
+  const all = list.length > 0 && doneCount === list.length;
+  const note = diary[today] ?? {};
+  const [parentEdit, setParentEdit] = useState(false);
+
+  return (
+    <Screen noTabs>
+      <Pressable
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as never))}
+        accessibilityRole="button"
+        accessibilityLabel="엄마·아빠 화면으로 돌아가기"
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 44, marginTop: 4 }}
+      >
+        <Icon name="chevron-back" size={20} color={colors.text} />
+        <Text style={[type.caption, { color: colors.text, fontWeight: '700' }]}>엄마·아빠 화면</Text>
+      </Pressable>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
+        <Avatar emoji={child.avatar ?? '🐰'} size={56} />
+        <View style={{ flex: 1 }}>
+          <Text style={[type.caption, type.num]}>
+            {now.getMonth() + 1}월 {now.getDate()}일 {WEEKDAY[now.getDay()]}요일
+          </Text>
+          <Text style={[type.display, { marginTop: 2 }]} accessibilityRole="header">
+            {child.name}의 오늘 할 일
+          </Text>
+        </View>
+      </View>
+
+      {/* 엄마·아빠 한마디: 아이가 가장 먼저 보도록 맨 위에 */}
+      <Card style={{ marginTop: 16, gap: 8, backgroundColor: '#FFF8E7', borderWidth: 1, borderColor: '#F5E3B5' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={[type.label, { color: '#8A5A00' }]}>💌 엄마·아빠 한마디</Text>
+          <Text onPress={() => setParentEdit(!parentEdit)} accessibilityRole="button" style={[type.caption, { color: '#8A5A00', fontWeight: '800', paddingVertical: 6, paddingLeft: 8 }]}>
+            {parentEdit ? '다 적었어요' : note.parent ? '고치기' : '엄마·아빠가 적기'}
+          </Text>
+        </View>
+        {parentEdit ? (
+          <NoteInput value={note.parent} onSave={(parent) => setDayNote(today, { parent })} placeholder="예: 오늘도 힘내! 저녁에 같이 책 읽자 ♡ 엄마" label="엄마·아빠 한마디" />
+        ) : note.parent ? (
+          <Text style={{ fontSize: 18, lineHeight: 27, color: colors.ink, fontWeight: '600' }}>{note.parent}</Text>
+        ) : (
+          <Muted>아직 없어요. 엄마·아빠가 아침에 한 줄 남겨 주세요.</Muted>
+        )}
+      </Card>
+
+      <SectionTitle right={list.length ? <Text style={[type.caption, { fontWeight: '800', color: all ? '#1F7A47' : colors.text }]}>{list.length}개 중 {doneCount}개 했어요</Text> : null}>오늘 할 일</SectionTitle>
+      {list.length ? (
+        <View style={{ gap: 8 }}>
+          {/* 얼마나 했는지 막대 */}
+          <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.surface, overflow: 'hidden', marginBottom: 4 }}>
+            <View style={{ width: `${(doneCount / list.length) * 100}%`, height: 8, borderRadius: 4, backgroundColor: all ? '#2E9E5B' : colors.primary }} />
+          </View>
+          {list.map((e) => {
+            const on = checked.includes(e.item.id);
+            return (
+              <Pressable
+                key={e.key}
+                onPress={() => toggleDone(today, e.item.id)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={`${e.item.title}${e.time ? `, ${e.time}` : ''}`}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 14,
+                  minHeight: 64,
+                  paddingHorizontal: 16,
+                  borderRadius: 16,
+                  backgroundColor: on ? '#E6F6EC' : colors.card,
+                  borderWidth: 1,
+                  borderColor: on ? '#BFE6CD' : colors.line,
+                  opacity: pressed ? 0.8 : 1,
+                })}
+              >
+                <View style={{ width: 30, height: 30, borderRadius: 9, borderWidth: on ? 0 : 2, borderColor: colors.line, backgroundColor: on ? '#2E9E5B' : colors.card, alignItems: 'center', justifyContent: 'center' }}>
+                  {on ? <Icon name="checkmark" size={20} color="#fff" /> : null}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 18, lineHeight: 25, fontWeight: '700', color: on ? '#1F7A47' : colors.ink, textDecorationLine: on ? 'line-through' : 'none' }}>{e.item.title}</Text>
+                  <Text style={[type.caption, type.num]}>{e.time ? timeWords(e.time) : '시간 자유'}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+          {all ? (
+            <View style={{ alignItems: 'center', paddingVertical: 14, borderRadius: 16, backgroundColor: '#E6F6EC', marginTop: 4 }}>
+              <Text style={{ fontSize: 30 }}>🎉</Text>
+              <Text style={[type.label, { color: '#1F7A47', marginTop: 4 }]}>오늘 할 일을 다 했어요!</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : (
+        <Card>
+          <Muted>오늘은 정해진 할 일이 없어요. 신나게 놀아요!</Muted>
+        </Card>
+      )}
+
+      <SectionTitle>오늘 기분</SectionTitle>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {MOODS.map((m, i) => {
+          const on = note.mood === i;
+          return (
+            <Pressable
+              key={m.emoji}
+              onPress={() => setDayNote(today, { mood: on ? undefined : i })}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={m.label}
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? colors.ink : colors.line, backgroundColor: on ? colors.primarySoft : colors.card }}
+            >
+              <Text style={{ fontSize: 32, lineHeight: 40 }}>{m.emoji}</Text>
+              <Text style={[type.caption, { fontSize: 11, color: on ? colors.ink : colors.muted, fontWeight: on ? '800' : '500' }]}>{m.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <SectionTitle>✏️ 나의 한마디</SectionTitle>
+      <NoteInput value={note.kid} onSave={(kid) => setDayNote(today, { kid })} placeholder="오늘 있었던 일, 엄마·아빠에게 하고 싶은 말" label="나의 한마디" />
+      <Muted style={{ marginTop: 8, fontSize: 12 }}>체크한 것은 공부 분석에 들어가요. 기분과 한마디는 이 휴대폰에만 저장돼요.</Muted>
+    </Screen>
+  );
+}

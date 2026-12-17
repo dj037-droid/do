@@ -79,6 +79,15 @@ export interface KidData {
   bank?: Bank;
   /** 달마다 남겨 두는 학원 분석 기록 ('YYYY-MM' → 기록). 이 휴대폰에만 저장 */
   checks?: Record<string, MonthCheck>;
+  /** 아이 화면에서 남긴 하루 기록 ('YYYY-MM-DD' → 기분·한마디). 이 휴대폰에만 저장 */
+  diary?: Record<string, DayNote>;
+}
+
+/** 하루 기록: 기분(0 😀 · 1 🙂 · 2 😐 · 3 😢), 아이 한마디, 엄마·아빠 한마디 */
+export interface DayNote {
+  mood?: number;
+  kid?: string;
+  parent?: string;
 }
 
 /** 저장되는 전체 정보. 돌보는 사람·설정·엄마 아빠 성향은 아이들이 함께 씁니다 */
@@ -147,6 +156,9 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
   /** 이번 달 학원 분석 기록 */
   checks: Record<string, MonthCheck>;
   saveMonthCheck: (month: string, c: MonthCheck) => void;
+  /** 아이 화면: 하루 기분·한마디 */
+  diary: Record<string, DayNote>;
+  setDayNote: (dateKey: string, patch: DayNote) => void;
   /** 잠드는·일어나는 시간 (수면 점검) */
   setSleep: (p: { bedtime?: string; wakeTime?: string }) => void;
   /** 가족 공유 */
@@ -527,6 +539,11 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
   const setGoal = useCallback((goal: EduGoal) => updateKid((k) => ({ ...k, child: { ...k.child, goal } })), [updateKid]);
   const setChild = useCallback((child: Child) => updateKid((k) => ({ ...k, child }), true), [updateKid]);
   const setSleep = useCallback((p: { bedtime?: string; wakeTime?: string }) => updateKid((k) => ({ ...k, child: { ...k.child, ...p } })), [updateKid]);
+  const setDayNote = useCallback(
+    (dateKey: string, patch: DayNote) =>
+      updateKid((k) => ({ ...k, diary: { ...k.diary, [dateKey]: { ...k.diary?.[dateKey], ...patch } } })),
+    [updateKid],
+  );
   const saveMonthCheck = useCallback(
     (month: string, c: MonthCheck) =>
       setState((s) => {
@@ -626,6 +643,8 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       setGoal,
       checks: active.checks ?? {},
       saveMonthCheck,
+      diary: active.diary ?? {},
+      setDayNote,
       setSleep,
       link: state.link,
       sync,
@@ -672,7 +691,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       addKid,
       removeKid,
     }),
-    [state, active, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, sendResetCode, resetWithCode, logOut, removeAccount],
+    [state, active, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setDayNote, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, sendResetCode, resetWithCode, logOut, removeAccount],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
