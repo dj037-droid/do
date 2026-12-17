@@ -45,6 +45,9 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 ■ 아이에게는 종이 체크리스트
 오늘 할 공부를 A4 한 장으로 뽑아 주세요. 아이가 연필로 '다 했어요'와 '오늘 기분'을 체크하고, 엄마·아빠는 아래 칸에 한마디를 적어 줘요. 요일을 골라 여러 날을 한 번에 뽑을 수도 있어요.
 
+■ 프린터가 없거나 초등 고학년이라면 앱으로 직접
+'아이 화면'을 열어 주면 아이가 휴대폰이나 패드로 오늘 할 일을 체크하고, 기분과 한마디를 남겨요. 맨 위에는 엄마·아빠 한마디가 보여요.
+
 ■ 한 달 공부도 A4 한 장에
 한 달 달력 한 장에 날짜마다 공부를 적어 드려요. 다 한 날은 동그라미, 아래에는 이번 달 목표와 한마디 칸이 있어요.
 
@@ -58,7 +61,7 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 일주일 공부 횟수와 시간, 과목별·요일별 그래프, 최근 4주 실천률을 보여 줘요. 원하면 이름 없이 참여하는 '또래와 비교'로 같은 나이대 앱 사용자들의 보통 범위도 볼 수 있어요.
 
 ■ 학원 균형과 교육비
-아이 나이에 맞춰 영역별 활동 시간을 살펴보고, 학원비를 넣으면 학원별 한 해 지출을 그래프로 정리해 줘요. 동네 학원 찾기도 함께 있어요.
+아이 나이에 맞춰 영역별 활동 시간을 살펴보고, 학원비를 넣으면 학원별 한 해 지출을 그래프로 정리해 줘요. 동네 학원 찾기와 학군지 학원가 구경하기도 함께 있어요.
 
 ■ 가족에게는 카톡으로
 오늘·이번 주 일정을 버튼 한 번으로 카카오톡에 보내 가족과 나눠요.
@@ -106,7 +109,7 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 
 **심사 메모 (Notes) — 심사원이 읽기 쉽게 영어로**
 ```
-This app is for parents and caregivers only; children do not use the app. Children receive a printed paper checklist instead.
+This app is for parents and caregivers. Children mainly receive a printed paper checklist. Optionally, a parent can open the "아이 화면" (child view: Today tab → "앱으로 직접 체크하기") on the parent's own device so an older child can tick off today's tasks, pick a mood and write a short note. This child view has no links, no purchases, no account, and its mood/notes are stored only on the device (never sent to a server).
 
 No login is required. On the first screen, tap "샘플 먼저 둘러보기" (Browse the sample first) to explore every feature with sample data.
 
