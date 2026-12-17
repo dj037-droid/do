@@ -192,6 +192,21 @@ export const GOAL_PATH: Record<EduGoal, Partial<Record<AgeBand, string>>> = {
   },
 };
 
+/** 학군지 학원 구경하기: 지역별로 묶어 보여 줘요. q는 지도 검색에 쓰는 동네 이름이에요. 순위·숫자는 넣지 않아요. */
+export const SCHOOL_DISTRICTS: { region: string; places: { label: string; q: string }[] }[] = [
+  { region: '서울', places: [{ label: '대치동', q: '강남구 대치동' }, { label: '목동', q: '양천구 목동' }, { label: '중계동', q: '노원구 중계동' }] },
+  { region: '경기', places: [{ label: '분당', q: '분당 수내동' }, { label: '평촌', q: '안양 평촌동' }] },
+  {
+    region: '광역시',
+    places: [
+      { label: '대구 수성구', q: '대구 수성구 범어동' },
+      { label: '부산 해운대', q: '부산 해운대 좌동' },
+      { label: '대전 둔산동', q: '대전 둔산동' },
+      { label: '광주 봉선동', q: '광주 봉선동' },
+    ],
+  },
+];
+
 /** 학원 대신 집에서 해 볼 수 있는 방법 */
 const AT_HOME: Record<Domain, string> = {
   body: '놀이터·공원에서 하루 1시간 뛰어놀기, 주말 자전거·등산',

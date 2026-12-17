@@ -23,6 +23,7 @@ import {
   type Recommendation,
   type Level,
   type Suggestion,
+  SCHOOL_DISTRICTS,
 } from '../portfolio';
 import { KidSwitcher } from './parts';
 import { SpendCard } from './SpendCard';
@@ -383,6 +384,37 @@ const SEARCH_TIPS = [
   '상담 때 확인할 것: 게시된 수강료 외에 교재비·차량비 같은 추가 비용, 셔틀이라면 어린이 통학버스 신고 여부와 보호자(동승자) 탑승 여부를 꼭 물어보세요.',
   '체험 수업 먼저: 등록 전에는 체험 수업으로 아이 반응을 먼저 보고, 다녀온 뒤 학원 일정의 ‘아이 반응’에 기록해 두면 다음 분석에 반영돼요.',
 ];
+/**
+ * 학군지 학원 구경하기: 서울·경기·광역시로 나눠 한눈에 보여 줘요.
+ * 눌러도 '우리 동네'는 그대로이고, 추천 학원 검색만 그 동네로 잠깐 바뀌어요.
+ */
+function DistrictCard({ peek, onPeek }: { peek: string | null; onPeek: (q: string | null) => void }) {
+  return (
+    <Card style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="school" size={19} color={colors.primaryInk} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={type.label}>학군지 학원 구경하기</Text>
+          <Text style={[type.caption, { marginTop: 1 }]}>눌러도 우리 동네는 바뀌지 않아요</Text>
+        </View>
+      </View>
+      {SCHOOL_DISTRICTS.map((g, gi) => (
+        <View key={g.region} style={{ flexDirection: 'row', gap: 10, paddingTop: gi ? 10 : 0, borderTopWidth: gi ? 1 : 0, borderTopColor: colors.line }}>
+          <Text style={[type.caption, { width: 44, paddingTop: 9, fontWeight: '800', color: colors.text }]}>{g.region}</Text>
+          <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {g.places.map((x) => (
+              <Chip key={x.q} label={x.label} selected={peek === x.q} onPress={() => onPeek(peek === x.q ? null : x.q)} />
+            ))}
+          </View>
+        </View>
+      ))}
+      <Muted style={{ fontSize: 12 }}>다른 동네는 위 ‘우리 동네’ 칸에 직접 적어 보세요. 전국 어디나 찾을 수 있어요.</Muted>
+    </Card>
+  );
+}
+
 function SearchGuide() {
   return (
     <View style={{ marginTop: 6, borderRadius: 14, backgroundColor: colors.surface, padding: 14, gap: 6 }}>
@@ -505,6 +537,9 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
   const { child, items, settings, setSettings, family, setGoal, checks: monthChecks, saveMonthCheck, setSleep, isSample } = useKids();
   const goal = child.goal ?? 'balance';
   const [area, setArea] = useState(settings.area ?? '');
+  const [peek, setPeek] = useState<string | null>(null);
+  const peekLabel = peek ? SCHOOL_DISTRICTS.flatMap((g) => g.places).find((x) => x.q === peek)?.label : null;
+  const searchArea = peek ?? settings.area;
   const saveArea = () => area.trim() !== (settings.area ?? '') && setSettings({ ...settings, area: area.trim() || undefined });
   const p = useMemo(() => analyzePortfolio(items, child.ageYears, goal), [items, child.ageYears, goal]);
   const recs = useMemo(() => recommendAcademies(items, child.ageYears, goal), [items, child.ageYears, goal]);
@@ -762,14 +797,26 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
                 returnKeyType="search"
                 style={{ minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: colors.ink, backgroundColor: colors.card }}
               />
-              <Muted>한 번 넣어 두면 추천 학원마다 우리 동네 지도에 등록된 학원을 자동으로 찾아 드려요. 대치동·평촌동·수성구처럼 다른 동네도 적어서 찾아볼 수 있어요.</Muted>
+              <Muted>한 번 넣어 두면 추천 학원마다 우리 동네 지도에 등록된 학원을 자동으로 찾아 드려요.</Muted>
               <SearchGuide />
             </Card>
+            <View style={{ height: 12 }} />
+            <DistrictCard peek={peek} onPeek={setPeek} />
+            <View style={{ height: 12 }} />
+            {peek ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.primarySoft, borderRadius: 14, paddingVertical: 10, paddingLeft: 14, paddingRight: 8, marginBottom: 12 }}>
+                <Icon name="eye-outline" size={18} color={colors.primaryInk} />
+                <Text style={[type.body, { flex: 1, color: colors.primaryInk, fontWeight: '700' }]}>지금 {peekLabel} 학원을 보고 있어요</Text>
+                <Pressable onPress={() => setPeek(null)} accessibilityRole="button" accessibilityLabel="우리 동네로 돌아가기" style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.card, justifyContent: 'center' }}>
+                  <Text style={[type.caption, { color: colors.ink, fontWeight: '800' }]}>우리 동네로</Text>
+                </Pressable>
+              </View>
+            ) : null}
             <View style={{ gap: 12 }}>
               {recs.map((r) => (
-                <RecommendCard key={`${r.id}-${r.cls}`} r={r} p={p} area={settings.area} />
+                <RecommendCard key={`${r.id}-${r.cls}`} r={r} p={p} area={searchArea} />
               ))}
-              {FEATURES.ads ? <SponsoredCard domains={recs.map((r) => r.domain)} area={settings.area} /> : null}
+              {FEATURES.ads ? <SponsoredCard domains={recs.map((r) => r.domain)} area={searchArea} /> : null}
             </View>
           </>
         ) : (
