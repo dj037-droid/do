@@ -154,3 +154,15 @@ export function sampleDone(items: Item[], today = new Date()): Record<string, st
   }
   return out;
 }
+
+/** 샘플 교환일기: 며칠 전부터 엄마·아빠와 아이가 주고받은 한마디. 우리 아이로 시작하면 지워집니다 */
+export function sampleDiary(today = new Date()): Record<string, { mood?: number; kid?: string; parent?: string }> {
+  const at = (n: number) => toDateKey(addDays(today, -n));
+  return {
+    [at(1)]: { mood: 0, parent: '받아쓰기 혼자 시작한 거 정말 멋졌어! ♡ 엄마', kid: '내일은 수학도 다 할 거야!' },
+    [at(2)]: { mood: 1, parent: '오늘 태권도 품새 최고였어 👍 아빠', kid: '아빠랑 줄넘기 또 하고 싶어' },
+    [at(3)]: { mood: 3, kid: '친구랑 싸워서 속상했어', parent: '속상했겠다. 저녁에 꼭 안아 줄게 ♡ 엄마' },
+    [at(5)]: { mood: 1, parent: '피아노 연습 스스로 한 거 봤어! 대단해', kid: '엄마 사랑해 ♡' },
+    [at(8)]: { mood: 0, parent: '동그라미 벌써 10개! 축하해 🎉', kid: '다음 주에는 더 많이 할래' },
+  };
+}

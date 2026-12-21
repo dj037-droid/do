@@ -25,7 +25,7 @@ import {
   type FamilyLink,
   type SharedDoc,
 } from './sync';
-import { SAMPLE_CHILD, SAMPLE_ITEMS, SAMPLE_WISHES, sampleDone } from './sample';
+import { SAMPLE_CHILD, SAMPLE_ITEMS, SAMPLE_WISHES, sampleDiary, sampleDone } from './sample';
 import type { Caregiver, Child, DutyMap, Item, Payday, PayRule } from './types';
 import type { DoneMap, Goals } from './rewards';
 import type { MonthCheck } from './standards';
@@ -202,6 +202,7 @@ const SAMPLE_KID: KidData = {
   duty: {},
   paydays: [],
   bank: { spent: SAMPLE_SPENT, bonus: 0, goal: { title: '레고 공룡 세트', price: 30 }, log: [] },
+  diary: sampleDiary(),
 };
 
 const newKid = (child: Child, wishes = SAMPLE_WISHES): KidData => ({
