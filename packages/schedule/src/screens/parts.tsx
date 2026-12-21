@@ -136,13 +136,26 @@ export function QuickAddPanel({ onSaved }: { onSaved?: (item: Item) => void }) {
     }
   };
 
+  const build = (): Item | null =>
+    result ? { ...result.draft, title: title.trim() || result.draft.title, remindMins: remind, id: `${Date.now().toString(36)}` } : null;
+
   const save = () => {
-    if (!result) return;
-    const item: Item = { ...result.draft, title: title.trim() || result.draft.title, remindMins: remind, id: `${Date.now().toString(36)}` };
+    const item = build();
+    if (!item) return;
     saveItem(item);
     onSaved?.(item);
     setResult(null);
     setText('');
+  };
+
+  /** 요일·시간이 틀렸을 때: 저장하고 바로 자세히 고치는 화면으로 */
+  const editDetail = () => {
+    const item = build();
+    if (!item) return;
+    saveItem(item);
+    setResult(null);
+    setText('');
+    router.push(`/item/${item.id}`);
   };
 
   const d = result?.draft;
@@ -185,10 +198,19 @@ export function QuickAddPanel({ onSaved }: { onSaved?: (item: Item) => void }) {
             accessibilityLabel="일정 이름"
             style={[type.display, { paddingVertical: 2 }]}
           />
-          <Text style={type.label}>
-            {whenLabel(d)} · {timeLabel(d.start)}
-            {d.end ? ` ~ ${timeLabel(d.end)}` : ''}
-          </Text>
+          <Pressable
+            onPress={editDetail}
+            accessibilityRole="button"
+            accessibilityLabel="요일·시간 직접 고치기"
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: pressed ? colors.line : colors.surface, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 })}
+          >
+            <Text style={[type.label, { flex: 1 }]}>
+              {whenLabel(d)} · {timeLabel(d.start)}
+              {d.end ? ` ~ ${timeLabel(d.end)}` : ''}
+            </Text>
+            <Text style={[type.caption, { color: colors.primary, fontWeight: '700' }]}>직접 고치기</Text>
+            <Icon name="chevron-forward" size={16} color={colors.primary} />
+          </Pressable>
           {d.place ? <Text style={type.body}>장소 · {d.place}</Text> : null}
           {d.shuttle && (d.shuttle.pickupTime || d.shuttle.dropTime || d.shuttle.bus) ? (
             <View style={{ gap: 2 }}>
@@ -212,7 +234,7 @@ export function QuickAddPanel({ onSaved }: { onSaved?: (item: Item) => void }) {
             <Button label="저장" icon="checkmark" onPress={save} style={{ flex: 1 }} />
             <Button label="다시" variant="outline" onPress={() => setResult(null)} style={{ flex: 1 }} />
           </View>
-          <Muted>저장한 뒤에도 일정을 눌러 자세히 고칠 수 있어요.</Muted>
+          <Muted>요일·시간이 다르면 위 칸을 눌러 직접 고쳐요. 저장한 뒤에도 일정을 누르면 고칠 수 있어요.</Muted>
         </View>
       ) : null}
     </View>
