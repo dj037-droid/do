@@ -36,6 +36,8 @@ export function PrintCard() {
   const toggleDay = (d: number) => setDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d]));
   const [who, setWho] = useState<'all' | string>('all');
   const [failed, setFailed] = useState(false);
+  /** PDF를 만드는 1~3초 동안 버튼에 '만드는 중'을 보여요 (반응이 없어 보이지 않게) */
+  const [busy, setBusy] = useState(false);
   const chosen = (who === 'all' ? kids : kids.filter((k) => k.id === who)).map((k) => ({ child: k.child, items: k.items }));
   const monthly = range === 'month';
   const now = new Date();
@@ -86,12 +88,19 @@ export function PrintCard() {
         </Row>
       ) : null}
       <Button
-        label={empty ? '요일을 골라 주세요' : web ? `인쇄하기 · A4 ${Math.max(1, count)}장` : `카톡으로 보내기 · A4 ${Math.max(1, count)}장`}
-        icon={web ? 'print-outline' : 'chatbubble-outline'}
-        disabled={empty}
+        label={empty ? '요일을 골라 주세요' : busy ? (web ? '인쇄 창을 여는 중…' : 'PDF 만드는 중… 잠시만요') : web ? `인쇄하기 · A4 ${Math.max(1, count)}장` : `카톡으로 보내기 · A4 ${Math.max(1, count)}장`}
+        icon={busy ? 'hourglass-outline' : web ? 'print-outline' : 'chatbubble-outline'}
+        disabled={empty || busy}
         onPress={async () => {
+          if (busy) return;
+          setBusy(true);
+          setFailed(false);
           const who2 = chosen.length ? chosen : kids.filter((k) => k.id === activeId);
-          setFailed(!(await (monthly ? printMonth(who2, ym.getFullYear(), ym.getMonth()) : printChecklist(who2, dates, picked))));
+          try {
+            setFailed(!(await (monthly ? printMonth(who2, ym.getFullYear(), ym.getMonth()) : printChecklist(who2, dates, picked))));
+          } finally {
+            setBusy(false);
+          }
         }}
       />
       {!more ? (
