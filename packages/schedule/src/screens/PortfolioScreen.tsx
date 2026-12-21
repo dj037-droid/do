@@ -113,7 +113,7 @@ function AskAiCard({ make, ageYears }: { make: (t: AskTopic) => string; ageYears
           <Card style={[{ flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.8 }]}>
             <Icon name="sparkles" size={20} color={colors.primary} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={type.label}>AI에게 물어볼 질문 만들기</Text>
+              <Text style={type.label}>내 아이 맞춤 상담 질문 만들기</Text>
               <Muted>기록을 정리해 ChatGPT·Claude에 붙여 넣을 글을 만들어요</Muted>
             </View>
             <Icon name="chevron-forward" size={18} color={colors.muted} />
@@ -573,6 +573,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
   useEffect(() => saveMonthCheck(month, cur), [month, cur, saveMonthCheck]);
   const [reportErr, setReportErr] = useState(false);
   const [seg, setSeg] = useState<Seg>('analysis');
+  const [detail, setDetail] = useState(false);
   const sendReport = async () =>
     setReportErr(!(await outputHtml(reportHtml({ child, month, p, summary, official, ex, prev, cur }), '학원 리포트 보내기')));
   const maxDay = Math.max(60, ...p.days.map((d) => d.minutes));
@@ -602,6 +603,43 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
       <SegmentBar value={seg} onChange={setSeg} />
 
       {seg === 'analysis' ? (
+        <>
+        {/* 후킹 카드: 교육비 레벨 · AI 학습 컨설팅 프롬프트 · 동네 학원 */}
+        <SectionTitle>🚘 재미로 보는 우리 집 교육비 레벨</SectionTitle>
+        <FeeFutureCard monthly={ex.fee} ageYears={child.ageYears} />
+
+        <SectionTitle>🤖 AI 학습 컨설팅 프롬프트</SectionTitle>
+        <AskAiCard ageYears={child.ageYears} make={(topic) => aiPrompt({ child, p, official, ex, items, topic })} />
+
+        <Pressable
+          onPress={() => setSeg('near')}
+          accessibilityRole="button"
+          accessibilityLabel="동네 학원 찾기"
+          style={({ pressed }) => [
+            { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
+            pressed && { opacity: 0.85 },
+          ]}
+        >
+          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="location-outline" size={20} color={colors.text} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={type.label}>📍 동네 학원 찾기</Text>
+            <Text style={type.caption}>우리 동네 추천 학원 · 학군지 학원가 구경하기</Text>
+          </View>
+          <Icon name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+
+        <Pressable
+          onPress={() => setDetail((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: detail }}
+          style={({ pressed }) => [{ marginTop: 22, paddingVertical: 12, alignItems: 'center' }, pressed && { opacity: 0.6 }]}
+        >
+          <Text style={[type.label, { color: colors.muted }]}>{detail ? '자세한 분석 접기 ▴' : '균형 점수 · 공식 기준 · 요일별 자세히 보기 ▾'}</Text>
+        </Pressable>
+
+        {detail ? (
         <>
         {/* 요약 */}
         <Glow style={{ marginTop: 18, gap: 14 }}>
@@ -696,9 +734,6 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
           </Muted>
         ) : null}
 
-        <SectionTitle>AI에게 물어보기</SectionTitle>
-        <AskAiCard ageYears={child.ageYears} make={(topic) => aiPrompt({ child, p, official, ex, items, topic })} />
-
         <SectionTitle>한 달 점검</SectionTitle>
         <Card style={{ gap: 8 }}>
           {prev ? (
@@ -721,6 +756,8 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         <Muted style={{ marginTop: 16 }}>
           영역별 참고 기준은 앱이 정한 대략적인 값이고, ‘공식 기준으로 점검’은 각 기관의 공개 권고를 쉽게 옮긴 거예요. 아이의 흥미와 컨디션, 가정 상황이 가장 중요해요. 아이가 힘들어하면 줄이는 것도 좋은 선택이에요.
         </Muted>
+        </>
+        ) : null}
         </>
       ) : null}
 
@@ -760,8 +797,6 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         <SectionTitle>학원별 지출 포트폴리오</SectionTitle>
         <SpendCard />
 
-        <SectionTitle>이대로 계속하면?</SectionTitle>
-        <FeeFutureCard monthly={ex.fee} ageYears={child.ageYears} />
 
         </>
       ) : null}
