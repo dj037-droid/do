@@ -173,8 +173,9 @@ export function TodayScreen() {
         </>
       ) : null}
 
-      {/* 일정 더 넣기: 오늘 일정 바로 아래 */}
-      <View style={{ marginTop: 14 }}>
+      {/* 일정 추가하기: 오늘 일정 바로 아래 */}
+      <View style={{ marginTop: 18, gap: 8 }}>
+        <Text style={[type.caption, { fontWeight: '800', color: colors.text }]}>＋ 일정 추가하기</Text>
         <QuickAddPanel onSaved={setSaved} />
       </View>
 
