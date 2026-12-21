@@ -81,6 +81,20 @@ export function TodayScreen() {
         </Pressable>
       ) : null}
 
+      {/* 아이가 앱으로 바로 체크하도록 맨 위에 둬요 (스크롤 없이) */}
+      <PressableScale onPress={() => router.push('/kid' as never)} accessibilityRole="button" accessibilityLabel="아이 화면 열기" style={{ marginTop: 14 }}>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#FFF8E7', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 20 }}>📱</Text>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={type.label}>앱으로 직접 체크하기</Text>
+            <Text style={type.caption}>프린터가 없을 때·초등 고학년이라면 휴대폰으로 체크·기분·한마디</Text>
+          </View>
+          <Icon name="chevron-forward" size={18} color={colors.muted} />
+        </Card>
+      </PressableScale>
+
       {/* 다음 셔틀: 가장 놓치기 쉬운 것 */}
       {next ? (
         <Glow style={{ marginTop: 18, gap: 4 }}>
@@ -135,19 +149,6 @@ export function TodayScreen() {
       {/* 아이에게 줄 종이 체크리스트 */}
       <SectionTitle>종이 체크리스트</SectionTitle>
       <PrintCard />
-      {/* 프린터가 없거나 초등 고학년이면 앱으로 직접 체크해요 */}
-      <PressableScale onPress={() => router.push('/kid' as never)} accessibilityRole="button" accessibilityLabel="아이 화면 열기" style={{ marginTop: 10 }}>
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#FFF8E7', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 20 }}>📱</Text>
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={type.label}>앱으로 직접 체크하기</Text>
-            <Text style={type.caption}>프린터가 없을 때·초등 고학년이라면 휴대폰으로 체크·기분·한마디</Text>
-          </View>
-          <Icon name="chevron-forward" size={18} color={colors.muted} />
-        </Card>
-      </PressableScale>
 
       <SectionTitle>공부 분석</SectionTitle>
       <PressableScale onPress={() => router.push('/study' as never)} accessibilityRole="button" accessibilityLabel="공부 분석 보기">

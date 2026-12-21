@@ -1,3 +1,4 @@
+import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
@@ -38,6 +39,8 @@ function NoteInput({ value, onSave, placeholder, label }: { value?: string; onSa
  * 체크는 앱의 완료 기록과 같아서 공부 분석의 실천률에도 들어가요. 기분·한마디는 이 휴대폰에만 저장해요.
  */
 export function KidScreen() {
+  // 아이 화면이 열려 있는 동안은 화면이 꺼지지 않게 해요 (패드·폰을 체크리스트처럼 세워 둘 때)
+  useKeepAwake();
   const { child, items, done, toggleDone, diary, setDayNote } = useKids();
   const now = new Date();
   const today = toDateKey(now);
