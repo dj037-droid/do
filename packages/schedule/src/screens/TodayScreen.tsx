@@ -173,6 +173,11 @@ export function TodayScreen() {
         </>
       ) : null}
 
+      {/* 일정 더 넣기: 오늘 일정 바로 아래 */}
+      <View style={{ marginTop: 14 }}>
+        <QuickAddPanel onSaved={setSaved} />
+      </View>
+
       {/* 등하원 셔틀 시간만 가족과 나눠요 (셔틀이 있을 때만) */}
       {hasShuttle ? (
         <>
@@ -206,8 +211,6 @@ export function TodayScreen() {
         </>
       ) : null}
 
-      <SectionTitle>일정 더 넣기</SectionTitle>
-      <QuickAddPanel onSaved={setSaved} />
         </>
       )}
       <SharePreview text={shareMsg} title="셔틀 시간 보내기" onClose={() => setShareMsg(null)} />
