@@ -42,7 +42,7 @@ export function StudyScreen() {
           <SleepRow bedtime={child.bedtime ?? DEFAULT_BEDTIME} wakeTime={child.wakeTime ?? DEFAULT_WAKE} onChange={setSleep} />
           <SectionTitle>또래와 비교</SectionTitle>
           <CompareCard key={activeId} s={s} t={t} kidId={activeId} age={child.ageYears} sample={isSample} />
-          <SectionTitle>AI에게 공부 상담하기</SectionTitle>
+          <SectionTitle>🤖 AI 상담 질문 만들기</SectionTitle>
           <AskStudy make={(t) => studyPrompt(child, s, t)} />
         </>
       ) : (

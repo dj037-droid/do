@@ -51,6 +51,7 @@ import { aiPrompt, ASK_TOPICS, feeFuture, feeLevel, feeShareText, THINGS_NOTE, w
 /** 이대로 계속하면? 한 달 교육비가 이어질 때 모이는 금액 (재미용) */
 function FeeFutureCard({ monthly, ageYears }: { monthly: number; ageYears: number }) {
   const [msg, setMsg] = useState('');
+  const [open, setOpen] = useState(false);
   const lv = feeLevel(monthly);
   const list = feeFuture(monthly, ageYears);
   if (!lv) {
@@ -78,7 +79,7 @@ function FeeFutureCard({ monthly, ageYears }: { monthly: number; ageYears: numbe
       </View>
       <Text style={type.caption}>한 달 {wonBig(monthly)}이 이대로 계속되면</Text>
       <View style={{ gap: 8 }}>
-        {list.map((m) => (
+        {(open ? list : list.slice(-1)).map((m) => (
           <View key={m.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 14, padding: 12 }}>
             <View style={{ width: 92 }}>
               <Text style={type.caption}>{m.label}</Text>
@@ -88,7 +89,12 @@ function FeeFutureCard({ monthly, ageYears }: { monthly: number; ageYears: numbe
           </View>
         ))}
       </View>
-      <Muted>지금 비용이 그대로 이어진다고 가정한 재미용 계산이에요. {THINGS_NOTE}</Muted>
+      {list.length > 1 ? (
+        <Text onPress={() => setOpen(!open)} accessibilityRole="button" style={[type.caption, { fontWeight: '800', color: colors.text, alignSelf: 'center', paddingVertical: 4 }]}>
+          {open ? '접기 ▴' : '1년 뒤부터 차례로 보기 ▾'}
+        </Text>
+      ) : null}
+      <Muted>{open ? `지금 비용이 그대로 이어진다고 가정한 재미용 계산이에요. ${THINGS_NOTE}` : '지금 비용이 그대로 이어진다고 가정한 재미용 계산이에요.'}</Muted>
       <Button label="카톡으로 자랑하기" icon="chatbubble" onPress={share} />
       {msg ? <Muted>{msg}</Muted> : null}
     </Card>
@@ -108,12 +114,12 @@ function AskAiCard({ make, ageYears }: { make: (t: AskTopic) => string; ageYears
   };
   if (!open) {
     return (
-      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="AI에게 물어볼 질문 만들기 열기">
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="AI 상담 질문 만들기 열기">
         {({ pressed }) => (
           <Card style={[{ flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.8 }]}>
             <Icon name="sparkles" size={20} color={colors.primary} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={type.label}>내 아이 맞춤 상담 질문 만들기</Text>
+              <Text style={type.label}>우리 아이 학원 기록으로 만들기</Text>
               <Muted>기록을 정리해 ChatGPT·Claude에 붙여 넣을 글을 만들어요</Muted>
             </View>
             <Icon name="chevron-forward" size={18} color={colors.muted} />
@@ -594,7 +600,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
         </View>
       )}
       <Text style={[type.display, asTab && { marginTop: 8 }]} accessibilityRole="header">
-        학원 분석
+        우리 아이 학원
       </Text>
       <Text style={[type.body, { color: colors.muted, marginTop: 6 }]}>
         {child.name} · 만 {child.ageYears}세 · {AGE_BAND_LABEL[p.band]} 기준으로 일주일을 살펴봤어요
@@ -604,11 +610,11 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
 
       {seg === 'analysis' ? (
         <>
-        {/* 후킹 카드: 교육비 레벨 · AI 학습 컨설팅 프롬프트 · 동네 학원 */}
+        {/* 후킹 카드: 교육비 레벨 · AI 상담 질문 만들기 · 동네 학원 */}
         <SectionTitle>🚘 재미로 보는 우리 집 교육비 레벨</SectionTitle>
         <FeeFutureCard monthly={ex.fee} ageYears={child.ageYears} />
 
-        <SectionTitle>🤖 AI 학습 컨설팅 프롬프트</SectionTitle>
+        <SectionTitle>🤖 AI 상담 질문 만들기</SectionTitle>
         <AskAiCard ageYears={child.ageYears} make={(topic) => aiPrompt({ child, p, official, ex, items, topic })} />
 
         <Pressable

@@ -147,7 +147,7 @@ export function TodayScreen() {
           </View>
         ))}
       </Card>
-      <SectionTitle>1️⃣ 첫 일정 넣기</SectionTitle>
+      <View style={{ height: 20 }} />
       <QuickAddPanel onSaved={setSaved} />
         </>
       ) : (
