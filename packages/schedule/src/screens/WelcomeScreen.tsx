@@ -182,7 +182,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
             ))}
           </Row>
           <Muted style={{ marginTop: 14 }}>
-            {addMode ? '아이마다 일정·학원 분석이 따로 있어요. 가족 공유는 함께 써요.' : '나이에 맞춰 학원 포트폴리오를 분석해 드려요. 아이가 더 있으면 시작한 뒤 ‘관리 → 아이 추가’에서 넣을 수 있어요.'}
+            {addMode ? '아이마다 일정·학원 분석이 따로 있어요. 가족 공유는 함께 써요.' : '나이에 맞춰 학원을 추천하고 관리해 드려요. 아이가 더 있으면 시작한 뒤 ‘관리 → 아이 추가’에서 넣을 수 있어요.'}
           </Muted>
         </>
       ) : null}
