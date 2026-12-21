@@ -241,6 +241,25 @@ export const PRINT_PROFILE: Record<'ios' | 'android', { css: string; margins?: {
   android: { css: `@page { size: A4; margin: 14mm; } ${KEEP}` },
 };
 
+/**
+ * PDF를 알아보기 쉬운 이름으로 복사해요 (예: haru-checklist.pdf).
+ * 임시 이름(긴 영문·숫자)의 파일을 카톡에 넘기면 카톡 공유 화면이 멈추며 앱까지 터치가 안 되던 일이 있어요.
+ * 복사가 안 되면 원래 파일을 그대로 써요.
+ */
+async function namedCopy(uri: string, dialogTitle: string): Promise<string> {
+  try {
+    const FS = await import('expo-file-system/legacy');
+    if (!FS.cacheDirectory) return uri;
+    const name = dialogTitle.includes('달력') ? 'haru-month' : dialogTitle.includes('리포트') ? 'haru-report' : 'haru-checklist';
+    const to = `${FS.cacheDirectory}${name}.pdf`;
+    await FS.deleteAsync(to, { idempotent: true });
+    await FS.copyAsync({ from: uri, to });
+    return to;
+  } catch {
+    return uri;
+  }
+}
+
 /** 지금 PDF를 만들거나 공유 창이 열려 있는 중이면 true (두 번 눌러 공유 창이 겹치면 앱이 터치를 못 받아요) */
 let sharing = false;
 
@@ -277,7 +296,8 @@ export async function outputHtml(html: string, dialogTitle: string): Promise<boo
       await Print.printAsync({ uri });
       return true;
     }
-    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle });
+    const file = await namedCopy(uri, dialogTitle);
+    await Sharing.shareAsync(file, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle });
     return true;
   } catch {
     return false;
