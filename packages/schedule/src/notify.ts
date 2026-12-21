@@ -9,11 +9,9 @@ import type { Item } from './types';
  * - 웹 미리보기: 기기 알림을 예약할 수 없어서, 앱이 열려 있는 동안만 화면 알람(AlarmOverlay)으로 알려 줍니다.
  */
 const isWeb = Platform.OS === 'web';
-// 안드로이드 채널 소리는 한 번 만들면 바꿀 수 없어서, 우리 알람 소리용 새 채널을 써요 (예전 채널은 지움)
-const CHANNEL = 'kids-alarm';
-const OLD_CHANNEL = 'kids-schedule';
-/** 우리 앱 알람 소리 (맑은 차임 3번, 약 7초). app.json expo-notifications sounds 에 등록 */
-const SOUND = 'alarm.wav';
+const CHANNEL = 'kids-schedule';
+/** 휴대폰 기본 알림음 (엄마들이 익숙한 소리) */
+const SOUND = 'default';
 
 export interface AlarmPayload {
   itemId: string;
@@ -36,7 +34,6 @@ function configure() {
       sound: SOUND,
       vibrationPattern: [0, 400, 200, 400],
     }).catch(() => {});
-    Notifications.deleteNotificationChannelAsync(OLD_CHANNEL).catch(() => {});
   }
 }
 
@@ -223,7 +220,7 @@ export async function testAlarm(): Promise<boolean> {
   if (isWeb) return false;
   if ((await notificationPermission(true)) !== 'granted') return false;
   await Notifications.scheduleNotificationAsync({
-    content: { title: '🔔 알람 소리 미리 듣기', body: '셔틀·학원 시간에 이 소리로 알려 드려요', sound: SOUND },
+    content: { title: '알람 소리 미리 듣기', body: '셔틀·학원 시간에 이렇게 알려 드려요', sound: SOUND },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3, channelId: CHANNEL },
   });
   return true;
