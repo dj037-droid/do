@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Platform, Share } from 'react-native';
 import { entriesOn, fromDateKey, toDateKey, WEEKDAY } from './time';
 import type { Child, Entry, Item } from './types';
 
@@ -241,8 +241,13 @@ export const PRINT_PROFILE: Record<'ios' | 'android', { css: string; margins?: {
   android: { css: `@page { size: A4; margin: 14mm; } ${KEEP}` },
 };
 
+/** 지금 PDF를 만들거나 공유 창이 열려 있는 중이면 true (두 번 눌러 공유 창이 겹치면 앱이 터치를 못 받아요) */
+let sharing = false;
+
 /** A4 문서 내보내기: 웹은 인쇄 창, 휴대폰은 PDF를 만들어 공유 창(카톡 등) */
 export async function outputHtml(html: string, dialogTitle: string): Promise<boolean> {
+  if (sharing) return true;
+  sharing = true;
   try {
     if (Platform.OS === 'web') {
       const frame = document.createElement('iframe');
@@ -268,6 +273,11 @@ export async function outputHtml(html: string, dialogTitle: string): Promise<boo
       height: 842,
       ...(prof.margins ? { margins: prof.margins } : null),
     });
+    if (Platform.OS === 'ios') {
+      // 아이폰: 기본 공유 창(React Native Share)으로 열어요. 카톡으로 넘길 때 앱이 멈추던 문제를 피해요
+      await Share.share({ url: uri, title: dialogTitle });
+      return true;
+    }
     if (!(await Sharing.isAvailableAsync())) {
       await Print.printAsync({ uri });
       return true;
@@ -276,5 +286,7 @@ export async function outputHtml(html: string, dialogTitle: string): Promise<boo
     return true;
   } catch {
     return false;
+  } finally {
+    sharing = false;
   }
 }
