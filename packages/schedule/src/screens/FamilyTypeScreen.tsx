@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { Button, Card, Chip, colors, DISPLAY, Glow, Icon, IconButton, Muted, Pill, Row, Screen, SectionTitle, type, Text } from '../ui';
 import { KidSwitcher } from './parts';
 import { useKids } from '../store';
-import { shareText } from '../share';
+import { shareText, withAppLink } from '../share';
 import {
   AXES,
   AXIS_WORDS,
@@ -89,7 +89,7 @@ export function FamilyTypeScreen() {
       const m = code ? matchOf(code, family.child) : null;
       if (m && code) lines.push(`${p.emoji} ${p.label}(${code.replace(/-/g, '?')})와 궁합 ${m.score}점 · ${m.title}`);
     }
-    const r = await shareText(lines.join('\n'));
+    const r = await shareText(withAppLink(lines.join('\n'), '🙋 우리 가족도 해 보기'));
     setToast(r === 'copied' ? '복사했어요. 카톡에 붙여 넣어 보내세요.' : r === 'failed' ? '보내지 못했어요.' : null);
   };
 

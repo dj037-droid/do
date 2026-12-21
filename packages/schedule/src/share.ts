@@ -9,6 +9,10 @@ function shuttleLine(e: Entry): string {
   return `${e.time} ${e.item.title} ${e.role === 'pickup' ? '승차' : '하차'} · ${where}${extra ? ` (${extra})` : ''}`;
 }
 
+/** 앱 받기 링크: 공유 글 끝에 붙여 받은 사람도 바로 받을 수 있게 (안드로이드는 플레이스토어 출시 뒤 한 줄 추가) */
+export const APP_LINK = 'https://apps.apple.com/kr/app/id6846343941';
+export const withAppLink = (text: string, lead = '📱 우리아이 하루 앱') => `${text}\n\n${lead}\n아이폰 👉 ${APP_LINK}`;
+
 const shuttlesOn = (items: Item[], dateKey: string) => entriesOn(items, dateKey).filter((e) => e.role !== 'main');
 
 /** 아이 한 명 몫 (다자녀면 여러 명을 한 번에 보냅니다) */

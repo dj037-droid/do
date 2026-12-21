@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { shuttleDayText, shuttleWeekText } from '../share';
+import { shuttleDayText, shuttleWeekText, withAppLink } from '../share';
 import { Avatar, Button, Card, colors, FONT, Divider, Glow, Icon, Muted, Pill, PressableScale, Screen, SectionTitle, Snackbar, type, Text } from '../ui';
 import { useKids } from '../store';
 import { dateLabel, entriesOn, leftLabel, nextShuttle, toDateKey, WEEKDAY } from '../time';
@@ -183,8 +183,8 @@ export function TodayScreen() {
         <>
           <SectionTitle>셔틀 시간 공유</SectionTitle>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button label="오늘 셔틀" icon="bus-outline" variant="outline" onPress={() => setShareMsg(shuttleDayText(kids, today))} style={{ flex: 1 }} />
-            <Button label="이번 주 셔틀" icon="calendar-outline" variant="outline" onPress={() => setShareMsg(shuttleWeekText(kids, now))} style={{ flex: 1 }} />
+            <Button label="오늘 셔틀" icon="bus-outline" variant="outline" onPress={() => setShareMsg(withAppLink(shuttleDayText(kids, today), '🚌 셔틀 알림은 우리아이 하루 앱에서'))} style={{ flex: 1 }} />
+            <Button label="이번 주 셔틀" icon="calendar-outline" variant="outline" onPress={() => setShareMsg(withAppLink(shuttleWeekText(kids, now), '🚌 셔틀 알림은 우리아이 하루 앱에서'))} style={{ flex: 1 }} />
           </View>
         </>
       ) : null}

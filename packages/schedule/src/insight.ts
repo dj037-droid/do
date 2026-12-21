@@ -6,6 +6,7 @@ import { AGE_BAND_LABEL, DOMAIN_INFO, EDU_GOALS, type Portfolio } from './portfo
 import { DEFAULT_BEDTIME, DEFAULT_WAKE, REACTION_LABEL, type Extras, type OfficialCheck } from './standards';
 import { daysLabel, KIND_LABEL } from './time';
 import type { Child, Item } from './types';
+import { withAppLink } from './share';
 
 /* ── 금액 표시 ── */
 const comma = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -82,10 +83,11 @@ export function feeFuture(monthly: number, ageYears: number): Milestone[] {
   return out;
 }
 
-/** 공유 글 끝에 붙이는 앱 받기 링크 (안드로이드는 플레이스토어 출시 뒤 추가) */
-export const APP_LINK = 'https://apps.apple.com/kr/app/id6846343941';
-
 export function feeShareText(monthly: number, ageYears: number): string {
+  return withAppLink(feeLines(monthly, ageYears), '🙋 우리 집도 해 보기');
+}
+
+function feeLines(monthly: number, ageYears: number): string {
   const lv = feeLevel(monthly);
   const lines = feeFuture(monthly, ageYears).map((m) => `· ${m.label} ${wonBig(m.total)}${m.like ? ` → ${m.like}` : ''}`);
   return [
@@ -96,8 +98,6 @@ export function feeShareText(monthly: number, ageYears: number): string {
     ...lines,
     '',
     '지금 비용이 그대로 이어진다고 가정한 재미용 계산이에요.',
-    '',
-    `우리 집도 해 보기 👉 ${APP_LINK}`,
   ].join('\n');
 }
 

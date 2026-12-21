@@ -114,7 +114,7 @@ function AskAiCard({ make, ageYears }: { make: (t: AskTopic) => string; ageYears
   };
   if (!open) {
     return (
-      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="AI 상담 질문 만들기 열기">
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="AI에게 물어보기 열기">
         {({ pressed }) => (
           <Card style={[{ flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.8 }]}>
             <Icon name="sparkles" size={20} color={colors.primary} />
@@ -610,11 +610,11 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
 
       {seg === 'analysis' ? (
         <>
-        {/* 후킹 카드: 교육비 레벨 · AI 상담 질문 만들기 · 동네 학원 */}
+        {/* 후킹 카드: 교육비 레벨 · AI에게 물어보기 · 동네 학원 */}
         <SectionTitle>🚘 재미로 보는 우리 집 교육비 레벨</SectionTitle>
         <FeeFutureCard monthly={ex.fee} ageYears={child.ageYears} />
 
-        <SectionTitle>🤖 AI 상담 질문 만들기</SectionTitle>
+        <SectionTitle>🤖 AI에게 물어보기 (학습 컨설팅 프롬프트)</SectionTitle>
         <AskAiCard ageYears={child.ageYears} make={(topic) => aiPrompt({ child, p, official, ex, items, topic })} />
 
         <Pressable
