@@ -119,8 +119,8 @@ function AskAiCard({ make, ageYears }: { make: (t: AskTopic) => string; ageYears
           <Card style={[{ flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.8 }]}>
             <Icon name="sparkles" size={20} color={colors.primary} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={type.label}>우리 아이 학원 기록으로 만들기</Text>
-              <Muted>기록을 정리해 ChatGPT·Claude에 붙여 넣을 글을 만들어요</Muted>
+              <Text style={type.label}>AI에게 물어볼 질문, 대신 써 드려요</Text>
+              <Muted>우리 아이 학원·일정을 정리한 질문이에요. 복사해서 ChatGPT·Claude에 붙여 넣기만 하면 돼요</Muted>
             </View>
             <Icon name="chevron-forward" size={18} color={colors.muted} />
           </Card>
