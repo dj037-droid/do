@@ -42,7 +42,7 @@ export function StudyScreen() {
           <SleepRow bedtime={child.bedtime ?? DEFAULT_BEDTIME} wakeTime={child.wakeTime ?? DEFAULT_WAKE} onChange={setSleep} />
           <SectionTitle>또래와 비교</SectionTitle>
           <CompareCard key={activeId} s={s} t={t} kidId={activeId} age={child.ageYears} sample={isSample} />
-          <SectionTitle>🤖 AI에게 물어보기 (학습 컨설팅 프롬프트)</SectionTitle>
+          <SectionTitle>AI에게 물어보기 · 학습 컨설팅 프롬프트</SectionTitle>
           <AskStudy make={(t) => studyPrompt(child, s, t)} />
         </>
       ) : (
@@ -90,7 +90,7 @@ function SubjectBars({ s }: { s: StudyStats }) {
           <View key={x.subject} style={{ gap: 6 }} accessible accessibilityLabel={`${info.label} 일주일 ${x.sessions}번${x.minutes ? `, ${hoursLabel(x.minutes)}` : ''}`}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={type.label}>
-                {info.emoji} {info.label}
+                {info.label}
               </Text>
               <Text style={type.caption}>
                 {x.sessions}번{x.minutes ? ` · ${hoursLabel(x.minutes)}` : ''}
@@ -335,7 +335,7 @@ function DayTimeCard({ t }: { t: DayTime }) {
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: PART_INFO[k].color }} />
             <View>
               <Text style={type.caption}>
-                {PART_INFO[k].emoji} {PART_INFO[k].label}
+                {PART_INFO[k].label}
               </Text>
               <Text style={[type.label, { fontVariant: ['tabular-nums'] }]}>{hoursLabel(t.avg[k])}</Text>
             </View>

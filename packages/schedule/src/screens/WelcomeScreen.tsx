@@ -196,14 +196,14 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
             <Option
               selected={keepSample}
               onPress={() => setKeepSample(true)}
-              emoji="✏️"
+              icon="create-outline"
               head="예시 일정을 고쳐 쓸게요"
               body="어린이집·유치원, 태권도·미술·피아노 셔틀 예시가 들어 있어요. 학원 이름과 시간만 바꾸면 돼요."
             />
             <Option
               selected={!keepSample}
               onPress={() => setKeepSample(false)}
-              emoji="🌱"
+              icon="add-circle-outline"
               head="빈 일정에서 시작할게요"
               body="다니는 곳을 하나씩 넣어요. ‘수요일 4시 피아노’처럼 한 줄로 적어도 돼요."
             />
@@ -211,7 +211,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
 
           {Platform.OS !== 'web' ? (
             <Card style={{ marginTop: 22, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <Text style={{ fontSize: 24 }}>🔔</Text>
+              <Icon name="notifications-outline" size={22} color={colors.primaryInk} />
               <Muted style={{ flex: 1 }}>셔틀 타기 10분 전에 알려 드려요. 다음 화면에서 알림을 허용해 주세요.</Muted>
             </Card>
           ) : null}
@@ -231,7 +231,7 @@ function Steps({ at }: { at: number }) {
   );
 }
 
-function Option({ selected, onPress, emoji, head, body }: { selected: boolean; onPress: () => void; emoji: string; head: string; body: string }) {
+function Option({ selected, onPress, icon, head, body }: { selected: boolean; onPress: () => void; icon: IconName; head: string; body: string }) {
   return (
     <Pressable
       onPress={onPress}
@@ -242,7 +242,9 @@ function Option({ selected, onPress, emoji, head, body }: { selected: boolean; o
         pressed && { opacity: 0.85 },
       ]}
     >
-      <Text style={{ fontSize: 26 }}>{emoji}</Text>
+      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: selected ? colors.primarySoft : colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={20} color={selected ? colors.primaryInk : colors.text} />
+      </View>
       <View style={{ flex: 1 }}>
         <Text style={type.label}>{head}</Text>
         <Muted style={{ marginTop: 2 }}>{body}</Muted>

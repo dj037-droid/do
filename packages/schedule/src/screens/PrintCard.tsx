@@ -3,7 +3,7 @@ import { Platform, View } from 'react-native';
 import { printChecklist, printMonth, sheetCount } from '../printsheet';
 import { useKids } from '../store';
 import { addDays, toDateKey, WEEKDAY } from '../time';
-import { Button, Card, Chip, colors, Icon, Muted, Row, type, Text } from '../ui';
+import { Button, Card, Chip, colors, Disclosure, Icon, Muted, Row, type, Text } from '../ui';
 
 type Range = 'today' | 'tomorrow' | 'week' | 'days' | 'month';
 const RANGES: { id: Range; label: string }[] = [
@@ -95,9 +95,7 @@ export function PrintCard() {
         }}
       />
       {!more ? (
-        <Text onPress={() => setMore(true)} accessibilityRole="button" style={[type.caption, { color: colors.text, fontWeight: '700', textAlign: 'center', paddingVertical: 6 }]}>
-          내일 · 일주일 · 한 달 달력 뽑기 ▾
-        </Text>
+        <Disclosure open={false} onPress={() => setMore(true)} label="내일 · 일주일 · 한 달 달력 뽑기" />
       ) : null}
       <Muted>
         {range === 'week' ? '오늘부터 7일 치를 한 번에 만들어요. 학습이 없는 날은 건너뛰어요. ' : ''}

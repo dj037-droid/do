@@ -128,13 +128,50 @@ export function Screen({
   );
 }
 
-/** 화면 위쪽에 은은하게 번지는 민트·라벤더·피치빛 */
+/** 화면 위쪽에 아주 옅게 번지는 빛 (눈이 편하게 채도를 낮춤) */
 function Aurora() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 380 }}>
-      <LinearGradient colors={['#D9F3EC', '#E4E6FB', '#DCEBFB', '#FBE8DC']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.7 }} style={StyleSheet.absoluteFill} />
-      <LinearGradient colors={['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.7)', colors.bg]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['#EAF1F4', '#EEEEF6', '#F5EFEA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.7 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['rgba(248,247,244,0.2)', 'rgba(248,247,244,0.75)', colors.bg]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
     </View>
+  );
+}
+
+/** 접고 펼치는 한 줄: 글자 + 위아래 화살표 (앱 전체에서 같은 모양) */
+export function Disclosure({
+  open,
+  onPress,
+  label,
+  openLabel = '접기',
+  align = 'center',
+  icon,
+  style,
+}: {
+  open: boolean;
+  onPress: () => void;
+  label: string;
+  openLabel?: string;
+  align?: 'center' | 'left';
+  icon?: IconName;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      hitSlop={6}
+      style={({ pressed }) => [
+        { flexDirection: 'row', alignItems: 'center', justifyContent: align === 'center' ? 'center' : 'flex-start', gap: 5, minHeight: 40 },
+        pressed && { opacity: 0.55 },
+        style,
+      ]}
+    >
+      {icon ? <Icon name={icon} size={15} color={colors.muted} /> : null}
+      <Text style={[type.caption, { color: colors.muted, fontWeight: '600', flexShrink: 1 }]}>{open ? openLabel : label}</Text>
+      <Icon name={open ? 'chevron-up' : 'chevron-down'} size={14} color={colors.muted} />
+    </Pressable>
   );
 }
 

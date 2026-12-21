@@ -197,7 +197,7 @@ function TimeField({ label, value, onChange, error, optional, fallback }: { labe
         accessibilityRole="button"
         style={[type.caption, { color: colors.primaryInk, fontWeight: '700' }]}
       >
-        {typing ? '눌러서 고르기로' : '⌨️ 숫자로 직접 적기'}
+        {typing ? '눌러서 고르기로' : '숫자로 직접 적기'}
       </Text>
     </View>
   );
@@ -221,7 +221,7 @@ function AlreadyThere({ it, repeat, items }: { it: Item; repeat: 'week' | 'month
   if (!keys.length) return null;
   return (
     <View style={{ backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 8 }}>
-      <Text style={[type.caption, { fontWeight: '700', color: colors.text }]}>📋 이 날 이미 있는 일정</Text>
+      <Text style={[type.caption, { fontWeight: '700', color: colors.text }]}>이 날 이미 있는 일정</Text>
       {keys.map((k) => {
         const list = entriesOn(others, k).filter((e) => e.role === 'main');
         const d = fromDateKey(k);
@@ -286,7 +286,7 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: existing ? existing.title : '새 일정' }} />
+      <Stack.Screen options={{ title: existing ? existing.title : '새 일정', headerTitle: '', headerShadowVisible: false }} />
       <Title sub={kids.length > 1 ? `${child.avatar ?? '🧒'} ${child.name}의 일정이에요` : undefined}>{existing ? '일정 고치기' : '새 일정'}</Title>
 
       <Card style={{ gap: 12 }}>

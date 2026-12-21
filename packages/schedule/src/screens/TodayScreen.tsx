@@ -90,8 +90,8 @@ export function TodayScreen() {
       {/* 아이가 앱으로 바로 체크하도록 맨 위에 둬요 (스크롤 없이) */}
       <PressableScale onPress={() => router.push('/kid' as never)} accessibilityRole="button" accessibilityLabel="아이 화면 열기" style={{ marginTop: 14 }}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#FFF8E7', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 20 }}>📱</Text>
+          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="phone-portrait-outline" size={20} color={colors.primaryInk} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={type.label}>앱으로 직접 체크하기</Text>
@@ -134,7 +134,7 @@ export function TodayScreen() {
         {[
           ['1', '일정 하나 넣기', '아래 칸에 “월수금 3시 태권도”처럼 한 줄로 적어요'],
           ['2', '종이 한 장 뽑기', '아이는 연필로 ✓ (프린터가 없으면 앱으로 체크)'],
-          ['3', '엄마·아빠 한마디 💌', '아이와 주고받은 한마디가 교환일기로 모여요'],
+          ['3', '엄마·아빠 한마디', '아이와 주고받은 한마디가 교환일기로 모여요'],
         ].map(([n, t, d]) => (
           <View key={n} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
             <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: n === '1' ? colors.ink : '#E9D9AE', alignItems: 'center', justifyContent: 'center' }}>
@@ -175,7 +175,7 @@ export function TodayScreen() {
 
       {/* 일정 추가하기: 오늘 일정 바로 아래 */}
       <View style={{ marginTop: 18, gap: 8 }}>
-        <Text style={[type.caption, { fontWeight: '800', color: colors.text }]}>＋ 일정 추가하기</Text>
+        <Text style={[type.caption, { fontWeight: '700', color: colors.text }]}>일정 추가하기</Text>
         <QuickAddPanel onSaved={setSaved} />
       </View>
 
