@@ -1,6 +1,6 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { Avatar, Card, colors, Icon, Muted, Screen, SectionTitle, type, Text } from '../ui';
 import { useKids } from '../store';
@@ -14,22 +14,49 @@ export const MOODS = [
   { emoji: '😢', label: '속상해요' },
 ];
 
-/** 글을 쓰는 동안은 화면 값만 바꾸고, 칸을 벗어나면 저장해요 */
+/** 따로 저장 버튼 없이: 글을 멈추면 1초 뒤, 칸을 벗어나거나 화면을 나가면 바로 저장해요 */
 function NoteInput({ value, onSave, placeholder, label }: { value?: string; onSave: (v: string) => void; placeholder: string; label: string }) {
   const [text, setText] = useState(value ?? '');
-  useEffect(() => setText(value ?? ''), [value]);
+  const [saved, setSaved] = useState(false);
+  const latest = useRef({ text: value ?? '', value: value ?? '', onSave });
+  latest.current.onSave = onSave;
+  useEffect(() => {
+    setText(value ?? '');
+    latest.current.text = value ?? '';
+    latest.current.value = value ?? '';
+  }, [value]);
+  const flush = () => {
+    const { text: t, value: v, onSave: save } = latest.current;
+    if (t.trim() === v.trim()) return;
+    latest.current.value = t.trim();
+    save(t.trim());
+    setSaved(true);
+  };
+  useEffect(() => {
+    if (text === latest.current.value) return;
+    const id = setTimeout(flush, 1000);
+    return () => clearTimeout(id);
+  }, [text]);
+  useEffect(() => flush, []);
   return (
-    <TextInput
-      value={text}
-      onChangeText={setText}
-      onBlur={() => text !== (value ?? '') && onSave(text.trim())}
-      placeholder={placeholder}
-      placeholderTextColor={colors.placeholder}
-      accessibilityLabel={label}
-      multiline
-      maxLength={200}
-      style={{ minHeight: 72, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, fontSize: 16, lineHeight: 23, color: colors.ink, backgroundColor: colors.card, textAlignVertical: 'top' }}
-    />
+    <View style={{ gap: 4 }}>
+      <TextInput
+        value={text}
+        onChangeText={(t) => {
+          latest.current.text = t;
+          setSaved(false);
+          setText(t);
+        }}
+        onBlur={flush}
+        placeholder={placeholder}
+        placeholderTextColor={colors.placeholder}
+        accessibilityLabel={label}
+        multiline
+        maxLength={200}
+        style={{ minHeight: 72, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, fontSize: 16, lineHeight: 23, color: colors.ink, backgroundColor: colors.card, textAlignVertical: 'top' }}
+      />
+      {saved ? <Text style={[type.caption, { color: colors.muted }]}>✓ 자동으로 저장됐어요</Text> : null}
+    </View>
   );
 }
 
