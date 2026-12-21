@@ -41,7 +41,7 @@ function NoteInput({ value, onSave, placeholder, label }: { value?: string; onSa
 export function KidScreen() {
   // 아이 화면이 열려 있는 동안은 화면이 꺼지지 않게 해요 (패드·폰을 체크리스트처럼 세워 둘 때)
   useKeepAwake();
-  const { child, items, done, toggleDone, diary, setDayNote } = useKids();
+  const { child, items, done, toggleDone, diary, setDayNote, account } = useKids();
   const now = new Date();
   const today = toDateKey(now);
   const list = entriesOn(items, today).filter((e) => e.role === 'main');
@@ -182,7 +182,9 @@ export function KidScreen() {
         </View>
         <Icon name="chevron-forward" size={18} color="#8A5A00" />
       </Pressable>
-      <Muted style={{ marginTop: 8, fontSize: 12 }}>체크한 것은 공부 분석에 들어가요. 기분과 한마디는 이 휴대폰에만 저장돼요.</Muted>
+      <Muted style={{ marginTop: 8, fontSize: 12 }}>
+        {account ? '체크한 것은 공부 분석에 들어가요. 기분과 한마디도 계정에 함께 백업돼요.' : '체크한 것은 공부 분석에 들어가요. 기분과 한마디는 이 휴대폰에만 저장돼요. 설정에서 계정을 만들면 백업돼요.'}
+      </Muted>
     </Screen>
   );
 }

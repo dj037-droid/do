@@ -19,7 +19,7 @@ function dayLabel(key: string) {
  * 새 기록이 위에 오고, 달마다 나눠요. 기록은 이 휴대폰에만 있어요.
  */
 export function DiaryScreen() {
-  const { child, diary } = useKids();
+  const { child, diary, account } = useKids();
   const days = Object.keys(diary)
     .filter((k) => hasWords(diary[k]))
     .sort()
@@ -116,7 +116,11 @@ export function DiaryScreen() {
         </View>
       ))}
 
-      <Muted style={{ marginTop: 16, fontSize: 12 }}>교환일기는 이 휴대폰에만 저장돼요. 서버로 보내지 않아요.</Muted>
+      <Muted style={{ marginTop: 16, fontSize: 12 }}>
+        {account
+          ? '계정에 함께 백업돼요. 같은 계정으로 로그인한 엄마·아빠 폰과 아이 패드에서도 보여요.'
+          : '지금은 이 휴대폰에만 저장돼요. 설정 → 계정 · 백업에서 계정을 만들면 폰을 바꿔도 교환일기가 남아요.'}
+      </Muted>
     </Screen>
   );
 }

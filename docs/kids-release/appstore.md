@@ -112,7 +112,7 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 
 **심사 메모 (Notes) — 심사원이 읽기 쉽게 영어로**
 ```
-This app is for parents and caregivers. Children mainly receive a printed paper checklist. Optionally, a parent can open the "아이 화면" (child view: Today tab → "앱으로 직접 체크하기") on the parent's own device so an older child can tick off today's tasks, pick a mood and write a short note. This child view has no links, no purchases, no account, and its mood/notes are stored only on the device (never sent to a server).
+This app is for parents and caregivers. Children mainly receive a printed paper checklist. Optionally, a parent can open the "아이 화면" (child view: Today tab → "앱으로 직접 체크하기") on the parent's own device so an older child can tick off today's tasks, pick a mood and write a short note. This child view has no links, no purchases and no sign-up. Its mood and short notes (shown together as "우리의 교환일기", an exchange diary between parent and child) stay on the device, unless the parent has created an optional account; then the last 400 days are included in that account's encrypted backup so the parent and child devices logged into the same account can both see them. They are never used for ads or any other purpose, and deleting the account deletes them from the server.
 
 No login is required. On the first screen, tap "샘플 먼저 둘러보기" (Browse the sample first) to explore every feature with sample data.
 

@@ -17,6 +17,14 @@ export interface SharedKid {
   items: Item[];
   duty: DutyMap;
   done: DoneMap;
+  /** 교환일기 (1.0.1부터): 날짜 → 기분·한마디. 예전 앱이 올린 문서에는 없어요 */
+  diary?: Record<string, DiaryDay>;
+}
+/** 하루 교환일기: 기분(0~3), 아이 한마디, 엄마·아빠 한마디 */
+export interface DiaryDay {
+  mood?: number;
+  kid?: string;
+  parent?: string;
 }
 export interface SharedDoc {
   kids: SharedKid[];
@@ -143,7 +151,23 @@ function mergeKid(b: SharedKid, l: SharedKid, r: SharedKid): SharedKid {
     items: Object.values(mergeMap(byId(b.items), byId(l.items), byId(r.items))),
     duty: mergeMap(b.duty, l.duty, r.duty) as DutyMap,
     done: mergeMap(b.done, l.done, r.done),
+    // 같은 날 엄마는 폰에서, 아이는 패드에서 써도 둘 다 남도록 칸마다 합쳐요
+    diary: mergeDiary(b.diary ?? {}, l.diary ?? {}, r.diary ?? {}),
   };
+}
+function mergeDiary(b: Record<string, DiaryDay>, l: Record<string, DiaryDay>, r: Record<string, DiaryDay>): Record<string, DiaryDay> {
+  const out = { ...r };
+  for (const k of Object.keys(l)) if (!same(b[k], l[k])) out[k] = mergeDay(b[k] ?? {}, l[k], r[k] ?? {});
+  return out;
+}
+function mergeDay(b: DiaryDay, l: DiaryDay, r: DiaryDay): DiaryDay {
+  const out: DiaryDay = { ...r };
+  for (const f of ['mood', 'kid', 'parent'] as const) {
+    if (same(b[f], l[f])) continue;
+    if (l[f] === undefined) delete out[f];
+    else (out as Record<string, unknown>)[f] = l[f];
+  }
+  return out;
 }
 
 export function mergeDocs(base: SharedDoc | null, local: SharedDoc, remote: SharedDoc): SharedDoc {

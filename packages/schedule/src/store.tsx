@@ -26,6 +26,7 @@ import {
   type SharedDoc,
 } from './sync';
 import { SAMPLE_CHILD, SAMPLE_ITEMS, SAMPLE_WISHES, sampleDiary, sampleDone } from './sample';
+import { toDateKey } from './time';
 import type { Caregiver, Child, DutyMap, Item, Payday, PayRule } from './types';
 import type { DoneMap, Goals } from './rewards';
 import type { MonthCheck } from './standards';
@@ -232,8 +233,14 @@ const DEFAULTS: Persisted = {
 };
 
 /** 가족과 함께 보는 부분만 꺼내요 */
+/** 교환일기는 최근 400일만 서버에 올려요 (오래된 일기는 이 휴대폰에 그대로 남아요) */
+const recentDiary = (d?: Record<string, DayNote>) => {
+  if (!d) return {};
+  const cut = toDateKey(new Date(Date.now() - 400 * 86400000));
+  return Object.fromEntries(Object.entries(d).filter(([k]) => k >= cut));
+};
 const sharedOf = (s: Persisted): SharedDoc => ({
-  kids: s.kids.map((k) => ({ id: k.id, child: k.child, items: k.items, duty: k.duty, done: k.done })),
+  kids: s.kids.map((k) => ({ id: k.id, child: k.child, items: k.items, duty: k.duty, done: k.done, diary: recentDiary(k.diary) })),
   caregivers: s.caregivers,
 });
 /** 가족 문서를 이 휴대폰 정보에 반영해요 (이 휴대폰에만 있는 값은 그대로) */
@@ -241,7 +248,8 @@ const applyShared = (s: Persisted, doc: SharedDoc): Persisted => {
   if (!doc.kids.length) return { ...s, caregivers: doc.caregivers.length ? doc.caregivers : s.caregivers };
   const kids = doc.kids.map((d) => {
     const mine = s.kids.find((k) => k.id === d.id);
-    return { ...(mine ?? newKid(d.child)), id: d.id, child: d.child, items: d.items, duty: d.duty, done: d.done };
+    // 교환일기는 이 휴대폰 것 위에 가족 문서 것을 얹어요 (오래된 일기·예전 앱이 올린 문서에도 안 지워지게)
+    return { ...(mine ?? newKid(d.child)), id: d.id, child: d.child, items: d.items, duty: d.duty, done: d.done, diary: { ...mine?.diary, ...d.diary } };
   });
   return {
     ...s,
