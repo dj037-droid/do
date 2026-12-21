@@ -166,6 +166,22 @@ export function KidScreen() {
 
       <SectionTitle>✏️ 나의 한마디</SectionTitle>
       <NoteInput value={note.kid} onSave={(kid) => setDayNote(today, { kid })} placeholder="오늘 있었던 일, 엄마·아빠에게 하고 싶은 말" label="나의 한마디" />
+      <Muted style={{ marginTop: 8, fontSize: 12 }}>🎤 글쓰기가 어려우면 키보드의 마이크 버튼을 눌러 말로 적어도 돼요.</Muted>
+
+      {/* 지난 한마디를 날짜별로 모아 보는 교환일기 */}
+      <Pressable
+        onPress={() => router.push('/diary' as never)}
+        accessibilityRole="button"
+        accessibilityLabel="우리의 교환일기 보기"
+        style={({ pressed }) => ({ marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, backgroundColor: '#FFF8E7', borderWidth: 1, borderColor: '#F5E3B5', opacity: pressed ? 0.8 : 1 })}
+      >
+        <Text style={{ fontSize: 26 }}>📖</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={[type.label, { color: '#5C3B00' }]}>우리의 교환일기</Text>
+          <Text style={[type.caption, { color: '#8A5A00' }]}>엄마·아빠와 주고받은 한마디를 날짜별로 모아 봐요</Text>
+        </View>
+        <Icon name="chevron-forward" size={18} color="#8A5A00" />
+      </Pressable>
       <Muted style={{ marginTop: 8, fontSize: 12 }}>체크한 것은 공부 분석에 들어가요. 기분과 한마디는 이 휴대폰에만 저장돼요.</Muted>
     </Screen>
   );

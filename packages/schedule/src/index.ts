@@ -17,6 +17,7 @@ export { ItemScreen } from './screens/ItemScreen';
 export { PortfolioScreen } from './screens/PortfolioScreen';
 export { StudyScreen } from './screens/StudyScreen';
 export { KidScreen } from './screens/KidScreen';
+export { DiaryScreen } from './screens/DiaryScreen';
 export { WelcomeScreen } from './screens/WelcomeScreen';
 export { FamilyTypeScreen } from './screens/FamilyTypeScreen';
 export { PiggyScreen } from './screens/PiggyScreen';

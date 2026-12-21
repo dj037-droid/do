@@ -48,6 +48,7 @@ export default function RootLayout() {
         <Stack.Screen name="portfolio" options={{ headerShown: false, title: '학원 분석' }} />
         <Stack.Screen name="study" options={{ headerShown: false, title: '공부 분석' }} />
         <Stack.Screen name="kid" options={{ headerShown: false, title: '아이 화면' }} />
+        <Stack.Screen name="diary" options={{ headerShown: false, title: '우리의 교환일기' }} />
         <Stack.Screen name="family" options={{ headerShown: false, title: '우리 가족 성향' }} />
         <Stack.Screen name="welcome" options={{ headerShown: false, title: '시작하기', gestureEnabled: false }} />
       </Stack>
