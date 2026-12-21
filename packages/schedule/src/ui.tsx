@@ -28,12 +28,12 @@ export { PressableScale, useReducedMotion, type IconName };
  * - 예전 화면 코드가 그대로 돌도록 lime·pink·gold 같은 옛 이름도 새 색으로 이어 둡니다.
  */
 export const colors = {
-  bg: '#FFFFFF',
-  glowTop: '#FFFFFF',
+  bg: '#F8F7F4',
+  glowTop: '#F8F7F4',
   card: '#FFFFFF',
-  surface: '#F4F5F7',
-  line: '#ECEDF0',
-  primary: '#2F6BEA',
+  surface: '#F3F2EF',
+  line: '#E7E5E0',
+  primary: '#3A6DD8',
   primarySoft: '#EDF2FE',
   primaryInk: '#2457C5',
   lime: '#2F6BEA',
@@ -41,11 +41,11 @@ export const colors = {
   cyan: '#2F6BEA',
   gold: '#EDF2FE',
   mint: '#2F6BEA',
-  ink: '#1A1B1F',
-  text: '#1A1B1F',
-  muted: '#6C6F77',
+  ink: '#2A2C31',
+  text: '#2A2C31',
+  muted: '#65686F',
   faint: '#83868D',
-  warn: '#D23B3B',
+  warn: '#C4473F',
   warnSoft: '#FDECEC',
   placeholder: '#A6A9AF',
 };
@@ -81,10 +81,10 @@ export const type = StyleSheet.create({
   display: { fontFamily: FONT.semibold, fontSize: 26, lineHeight: 34, letterSpacing: -0.7, color: colors.text },
   title: { fontFamily: FONT.semibold, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: colors.text },
   numeral: { fontFamily: FONT.bold, fontSize: 32, lineHeight: 38, letterSpacing: -0.6, color: colors.text, ...NUM },
-  body: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 23, letterSpacing: -0.1, color: colors.text },
-  label: { fontFamily: FONT.semibold, fontSize: 15, lineHeight: 21, letterSpacing: -0.1, color: colors.text },
-  caption: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 19, color: colors.muted },
-  section: { fontFamily: FONT.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.6, color: colors.muted },
+  body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 25, letterSpacing: -0.1, color: colors.text },
+  label: { fontFamily: FONT.semibold, fontSize: 15.5, lineHeight: 22, letterSpacing: -0.1, color: colors.text },
+  caption: { fontFamily: FONT.regular, fontSize: 13.5, lineHeight: 20, color: colors.muted },
+  section: { fontFamily: FONT.semibold, fontSize: 12.5, lineHeight: 17, letterSpacing: 0.6, color: colors.muted },
   num: NUM,
 });
 
