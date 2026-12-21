@@ -397,6 +397,7 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
           <Chip key={m} label={m ? `${m}분 전` : '정각'} selected={it.alarm && it.remindMins === m} onPress={() => set({ remindMins: m, alarm: true })} />
         ))}
       </Row>
+      {it.alarm ? <Muted style={{ marginTop: 8 }}>확인할 때까지 1분마다 다시 울려요(최대 10분). 휴대폰이 무음·진동 모드면 진동만 울려요.</Muted> : null}
 
       {tried && errors.length ? (
         <View style={{ marginTop: 14, gap: 2 }}>

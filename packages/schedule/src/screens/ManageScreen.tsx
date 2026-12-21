@@ -17,7 +17,7 @@ import {
   Title,
   type,
 } from "../ui";
-import { notificationPermission } from "../notify";
+import { notificationPermission, testAlarm } from "../notify";
 import { KidSwitcher } from "./parts";
 import { FamilyShareCard } from "./FamilyShare";
 import { AccountCard } from "./Account";
@@ -183,6 +183,7 @@ export function ManageScreen() {
   const setPay = (p: Partial<PayRule>) =>
     setSettings({ ...settings, pay: { ...settings.pay, ...p } });
   const [perm, setPerm] = useState<string | null>(null);
+  const [tested, setTested] = useState(false);
   const byStart = (a: Item, b: Item) => toMin(a.start) - toMin(b.start);
   const academies = items.filter((i) => i.kind === "academy").sort(byStart);
   const studyAm = items
@@ -418,6 +419,22 @@ export function ManageScreen() {
                   : "알림이 꺼져 있어요. 휴대폰 설정에서 켜 주세요."}
               </Muted>
             ) : null}
+            <Button
+              label={tested ? "3초 뒤에 울려요" : "알람 소리 미리 듣기"}
+              variant="outline"
+              onPress={async () => {
+                const ok = await testAlarm();
+                if (!ok) setPerm("denied");
+                else {
+                  setTested(true);
+                  setTimeout(() => setTested(false), 5000);
+                }
+              }}
+            />
+            <Muted>
+              휴대폰이 무음·진동 모드이거나 방해 금지(집중 모드)가 켜져 있으면 소리 없이 진동만 울려요.
+              아이폰은 옆면 무음 스위치(동작 버튼)와 설정 → 알림 → 우리아이 하루 → 사운드를 확인해 주세요.
+            </Muted>
           </>
         )}
       </Card>

@@ -9,7 +9,11 @@ import type { Item } from './types';
  * - 웹 미리보기: 기기 알림을 예약할 수 없어서, 앱이 열려 있는 동안만 화면 알람(AlarmOverlay)으로 알려 줍니다.
  */
 const isWeb = Platform.OS === 'web';
-const CHANNEL = 'kids-schedule';
+// 안드로이드 채널 소리는 한 번 만들면 바꿀 수 없어서, 우리 알람 소리용 새 채널을 써요 (예전 채널은 지움)
+const CHANNEL = 'kids-alarm';
+const OLD_CHANNEL = 'kids-schedule';
+/** 우리 앱 알람 소리 (맑은 차임 3번, 약 7초). app.json expo-notifications sounds 에 등록 */
+const SOUND = 'alarm.wav';
 
 export interface AlarmPayload {
   itemId: string;
@@ -29,9 +33,10 @@ function configure() {
     Notifications.setNotificationChannelAsync(CHANNEL, {
       name: '아이 일정 알람',
       importance: Notifications.AndroidImportance.MAX,
-      sound: 'default',
+      sound: SOUND,
       vibrationPattern: [0, 400, 200, 400],
     }).catch(() => {});
+    Notifications.deleteNotificationChannelAsync(OLD_CHANNEL).catch(() => {});
   }
 }
 
@@ -145,7 +150,7 @@ async function doSync(groups: { items: Item[]; name: string }[]): Promise<void> 
   for (const item of items) {
     for (const a of alarmsFor(item, childName)) {
       const [hour, minute] = a.at.split(':').map(Number);
-      const content = { title: a.payload.title, body: a.payload.body, data: a.payload as unknown as Record<string, unknown>, sound: 'default', categoryIdentifier: CATEGORY };
+      const content = { title: a.payload.title, body: a.payload.body, data: a.payload as unknown as Record<string, unknown>, sound: SOUND, categoryIdentifier: CATEGORY };
       if (item.days.length) {
         for (const day of item.days) {
           const weekday = ((day + a.dayShift + 7) % 7) + 1; // expo: 1=일 … 7=토
@@ -203,7 +208,7 @@ async function doSync(groups: { items: Item[]; name: string }[]): Promise<void> 
           title: r.payload.title,
           body: `${r.payload.body} (다시 알림)`,
           data: { ...r.payload, occ: r.occ } as unknown as Record<string, unknown>,
-          sound: 'default',
+          sound: SOUND,
           categoryIdentifier: CATEGORY,
         },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(r.when.getTime() + k * REPEAT_EVERY_MIN * 60000), channelId: CHANNEL },
@@ -211,4 +216,15 @@ async function doSync(groups: { items: Item[]; name: string }[]): Promise<void> 
       pending++;
     }
   }
+}
+
+/** 알람 소리 미리 듣기: 3초 뒤 알림 하나를 울려요 (휴대폰 앱만) */
+export async function testAlarm(): Promise<boolean> {
+  if (isWeb) return false;
+  if ((await notificationPermission(true)) !== 'granted') return false;
+  await Notifications.scheduleNotificationAsync({
+    content: { title: '🔔 알람 소리 미리 듣기', body: '셔틀·학원 시간에 이 소리로 알려 드려요', sound: SOUND },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3, channelId: CHANNEL },
+  });
+  return true;
 }
