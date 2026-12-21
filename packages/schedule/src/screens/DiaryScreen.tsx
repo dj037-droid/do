@@ -92,9 +92,10 @@ export function DiaryScreen() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Text style={[type.label, type.num]}>{dayLabel(d)}</Text>
                     {mood ? (
-                      <Text style={type.caption} accessibilityLabel={`기분: ${mood.label}`}>
-                        <Text style={{ fontSize: 20 }}>{mood.emoji}</Text> {mood.label}
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityLabel={`기분: ${mood.label}`}>
+                        <Text style={{ fontSize: 20, lineHeight: 28 }}>{mood.emoji}</Text>
+                        <Text style={type.caption}>{mood.label}</Text>
+                      </View>
                     ) : null}
                   </View>
                   {n.parent?.trim() ? (
