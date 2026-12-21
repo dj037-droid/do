@@ -395,6 +395,7 @@ const SEARCH_TIPS = [
  * 눌러도 '우리 동네'는 그대로이고, 추천 학원 검색만 그 동네로 잠깐 바뀌어요.
  */
 function DistrictCard({ peek, onPeek }: { peek: string | null; onPeek: (q: string | null) => void }) {
+  const [info, setInfo] = useState(false);
   return (
     <Card style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -416,6 +417,10 @@ function DistrictCard({ peek, onPeek }: { peek: string | null; onPeek: (q: strin
           </View>
         </View>
       ))}
+      <Text onPress={() => setInfo(!info)} accessibilityRole="button" style={[type.caption, { color: colors.muted, paddingVertical: 2 }]}>
+        ⓘ 공식 지정이나 순위가 아니에요 · {info ? '접기 ▴' : '자세히 ▾'}
+      </Text>
+      {info ? (
       <View style={{ backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 6 }}>
         <View style={{ flexDirection: 'row', gap: 6 }}>
           <Icon name="information-circle-outline" size={16} color={colors.muted} />
@@ -436,11 +441,20 @@ function DistrictCard({ peek, onPeek }: { peek: string | null; onPeek: (q: strin
           ✉️ 우리 동네 학원가도 넣어 주세요
         </Text>
       </View>
+      ) : null}
     </Card>
   );
 }
 
 function SearchGuide() {
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <Text onPress={() => setOpen(true)} accessibilityRole="button" style={[type.caption, { color: colors.muted, paddingVertical: 2 }]}>
+        ⓘ 검색 결과 안내 ▾
+      </Text>
+    );
+  }
   return (
     <View style={{ marginTop: 6, borderRadius: 14, backgroundColor: colors.surface, padding: 14, gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -580,6 +594,9 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
   const [reportErr, setReportErr] = useState(false);
   const [seg, setSeg] = useState<Seg>('analysis');
   const [detail, setDetail] = useState(false);
+  const [goalInfo, setGoalInfo] = useState(false);
+  const [allRecs, setAllRecs] = useState(false);
+  const [checkOpen, setCheckOpen] = useState(false);
   const sendReport = async () =>
     setReportErr(!(await outputHtml(reportHtml({ child, month, p, summary, official, ex, prev, cur }), '학원 리포트 보내기')));
   const maxDay = Math.max(60, ...p.days.map((d) => d.minutes));
@@ -809,14 +826,37 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
 
       {seg === 'near' ? (
         <>
+        <View style={{ height: 18 }} />
+        <Card style={{ gap: 8 }}>
+          <Text style={type.label}>우리 동네</Text>
+          <TextInput
+            value={area}
+            onChangeText={setArea}
+            onBlur={saveArea}
+            onSubmitEditing={saveArea}
+            placeholder="예: 마포구 망원동"
+            placeholderTextColor={colors.placeholder}
+            accessibilityLabel="우리 동네"
+            returnKeyType="search"
+            style={{ minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: colors.ink, backgroundColor: colors.card }}
+          />
+          <Muted>한 번 넣어 두면 추천 학원마다 우리 동네 지도에 등록된 학원을 자동으로 찾아 드려요.</Muted>
+          <SearchGuide />
+        </Card>
+        <View style={{ height: 12 }} />
+        <DistrictCard peek={peek} onPeek={setPeek} />
+
         <SectionTitle>우리 집 교육 목표</SectionTitle>
-        <Muted style={{ marginTop: -4, marginBottom: 12 }}>집마다 바라는 방향이 달라요. 고르면 추천 학원과 영역별 기준이 목표에 맞게 바뀌어요.</Muted>
         <Row>
           {EDU_GOALS.map((g) => (
             <Chip key={g.id} label={g.label} selected={goal === g.id} onPress={() => setGoal(g.id)} />
           ))}
         </Row>
-        <Card style={{ marginTop: 12, gap: 8 }}>
+        <Text onPress={() => setGoalInfo(!goalInfo)} accessibilityRole="button" style={[type.caption, { color: colors.muted, paddingVertical: 8 }]}>
+          고르면 추천 학원이 목표에 맞게 바뀌어요 · {goalInfo ? '접기 ▴' : `만 ${child.ageYears}세 준비 흐름 보기 ▾`}
+        </Text>
+        {goalInfo ? (
+        <Card style={{ gap: 8 }}>
           <Text style={type.label}>
             {EDU_GOALS.find((g) => g.id === goal)!.label} · {EDU_GOALS.find((g) => g.id === goal)!.desc}
           </Text>
@@ -838,31 +878,12 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
           <Muted style={{ fontSize: 12 }}>일반적으로 알려진 경향을 정리한 참고 정보예요. 설문·통계 자료는 아니에요.</Muted>
         </Card>
 
+        ) : null}
+
         <SectionTitle right={recs.length ? <Badge label={`${recs.length}곳`} tone="brand" /> : null}>추천 학원</SectionTitle>
         {recs.length ? (
           <>
-            <Muted style={{ marginTop: -4, marginBottom: 12 }}>
-              {child.name}의 일주일에서 부족한 영역을 먼저 채우는 순서예요. 비어 있는 시간에 넣었을 때 균형이 얼마나 좋아지는지도 계산했어요.
-            </Muted>
-            <Card style={{ gap: 8 }}>
-              <Text style={type.label}>우리 동네</Text>
-              <TextInput
-                value={area}
-                onChangeText={setArea}
-                onBlur={saveArea}
-                onSubmitEditing={saveArea}
-                placeholder="예: 마포구 망원동"
-                placeholderTextColor={colors.placeholder}
-                accessibilityLabel="우리 동네"
-                returnKeyType="search"
-                style={{ minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: colors.ink, backgroundColor: colors.card }}
-              />
-              <Muted>한 번 넣어 두면 추천 학원마다 우리 동네 지도에 등록된 학원을 자동으로 찾아 드려요.</Muted>
-              <SearchGuide />
-            </Card>
-            <View style={{ height: 12 }} />
-            <DistrictCard peek={peek} onPeek={setPeek} />
-            <View style={{ height: 12 }} />
+            <Muted style={{ marginTop: -4, marginBottom: 12 }}>{child.name}의 일주일에서 부족한 영역부터 골랐어요.</Muted>
             {peek ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.primarySoft, borderRadius: 14, paddingVertical: 10, paddingLeft: 14, paddingRight: 8, marginBottom: 12 }}>
                 <Icon name="eye-outline" size={18} color={colors.primaryInk} />
@@ -873,9 +894,17 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
               </View>
             ) : null}
             <View style={{ gap: 12 }}>
-              {recs.map((r) => (
+              {(allRecs ? recs : recs.slice(0, 3)).map((r) => (
                 <RecommendCard key={`${r.id}-${r.cls}`} r={r} p={p} area={searchArea} />
               ))}
+              {recs.length > 3 ? (
+                <Button
+                  label={allRecs ? '접기' : `추천 학원 ${recs.length - 3}곳 더 보기`}
+                  variant="outline"
+                  icon={allRecs ? 'chevron-up' : 'chevron-down'}
+                  onPress={() => setAllRecs(!allRecs)}
+                />
+              ) : null}
               {FEATURES.ads ? <SponsoredCard domains={recs.map((r) => r.domain)} area={searchArea} /> : null}
             </View>
           </>
@@ -886,7 +915,10 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
           </Card>
         )}
 
-        <SectionTitle>학원 고를 때 확인할 것</SectionTitle>
+        <Pressable onPress={() => setCheckOpen(!checkOpen)} accessibilityRole="button" accessibilityState={{ expanded: checkOpen }} style={({ pressed }) => [{ marginTop: 22, paddingVertical: 12, alignItems: 'center' }, pressed && { opacity: 0.6 }]}>
+          <Text style={[type.label, { color: colors.muted }]}>{checkOpen ? '학원 고를 때 확인할 것 접기 ▴' : '☑️ 학원 고를 때 확인할 것 ▾'}</Text>
+        </Pressable>
+        {checkOpen ? (
         <Card style={{ gap: 10 }}>
           {ACADEMY_CHECKLIST.map((c) => (
             <View key={c} style={{ flexDirection: 'row', gap: 10 }}>
@@ -895,6 +927,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
             </View>
           ))}
         </Card>
+        ) : null}
 
           <Muted style={{ marginTop: 16 }}>추천은 앱이 일정의 빈 영역과 빈 시간을 보고 고른 참고 정보예요. 아이의 흥미와 가정 상황에 맞춰 골라 주세요.</Muted>
         </>
