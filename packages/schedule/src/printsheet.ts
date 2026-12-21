@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { setQuiet } from './quiet';
+import { setQuiet, waitIdle } from './quiet';
 import { entriesOn, fromDateKey, toDateKey, WEEKDAY } from './time';
 import type { Child, Entry, Item } from './types';
 
@@ -299,7 +299,8 @@ export async function outputHtml(html: string, dialogTitle: string): Promise<boo
       return true;
     }
     const file = await namedCopy(uri, dialogTitle);
-    // PDF를 만든 직후 화면이 바쁜 틈을 피해 잠깐 쉬었다가 공유 창을 열어요
+    // 알람 맞추기·가족 동기화가 돌고 있으면 끝나기를 기다리고, PDF를 만든 직후 바쁜 틈을 피해 잠깐 쉬었다가 공유 창을 열어요
+    await waitIdle();
     await new Promise((r) => setTimeout(r, 300));
     await Sharing.shareAsync(file, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle });
     return true;

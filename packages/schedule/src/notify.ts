@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { fromMin, occursOn, toMin } from './time';
 import type { Item } from './types';
+import { track } from './quiet';
 
 /**
  * 알람 맞추기
@@ -131,7 +132,7 @@ let lastGroups: { items: Item[]; name: string }[] = [];
 /** 모든 아이의 일정을 기준으로 기기 알람을 처음부터 다시 맞춥니다. (여러 번 불려도 차례로 한 번씩) */
 export function syncAlarms(groups: { items: Item[]; name: string }[] = lastGroups): Promise<void> {
   lastGroups = groups;
-  queue = queue.then(() => doSync(groups)).catch(() => {});
+  queue = track(queue.then(() => doSync(groups)).catch(() => {}));
   return queue;
 }
 

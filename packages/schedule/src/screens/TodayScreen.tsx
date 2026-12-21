@@ -10,12 +10,14 @@ import { describe } from '../parse';
 import type { Item } from '../types';
 import { EntryRow, SharePreview, QuickAddPanel, KidSwitcher } from './parts';
 import { PrintCard } from './PrintCard';
+import { isQuiet } from '../quiet';
 
 /** 30초마다 화면 시계를 갱신 (다음 셔틀 남은 시간) */
 function useNow() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 30000);
+    // 공유 창(카톡)이 떠 있는 동안은 화면을 다시 그리지 않아요
+    const t = setInterval(() => !isQuiet() && setNow(new Date()), 30000);
     return () => clearInterval(t);
   }, []);
   return now;

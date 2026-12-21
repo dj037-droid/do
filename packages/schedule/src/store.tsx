@@ -5,7 +5,7 @@ import type { EduGoal } from './portfolio';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { syncAlarms } from './notify';
 import { AppState } from 'react-native';
-import { isQuiet } from './quiet';
+import { isQuiet, track } from './quiet';
 import {
   createFamily as apiCreate,
   FamilyError,
@@ -341,6 +341,8 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     const link = stateRef.current.link;
     if (!link || busy.current || isQuiet()) return;
     busy.current = true;
+    let finish: () => void = () => {};
+    track(new Promise<void>((r) => (finish = r)));
     setSync((x) => ({ ...x, state: 'syncing' }));
     try {
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -370,6 +372,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       setSync({ state: 'error', at: Date.now(), message: familyErrorText(e) });
     } finally {
       busy.current = false;
+      finish();
     }
   }, []);
 
