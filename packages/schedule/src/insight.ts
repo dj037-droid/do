@@ -69,6 +69,8 @@ export function feeFuture(monthly: number, ageYears: number): Milestone[] {
     { label: '3년 뒤', months: 36 },
     { label: '초등 입학 무렵', months: (7 - ageYears) * 12 },
     { label: '초등 졸업 무렵', months: (13 - ageYears) * 12 },
+    { label: '중학교 졸업 무렵', months: (16 - ageYears) * 12 },
+    { label: '고등학교 졸업 무렵', months: (19 - ageYears) * 12 },
   ];
   const out: Milestone[] = [];
   for (const r of raw.filter((x) => x.months > 0).sort((a, b) => a.months - b.months)) {

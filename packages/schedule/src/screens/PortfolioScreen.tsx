@@ -81,7 +81,7 @@ function FeeFutureCard({ monthly, ageYears }: { monthly: number; ageYears: numbe
       <View style={{ gap: 8 }}>
         {(open ? list : list.slice(-1)).map((m) => (
           <View key={m.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 14, padding: 12 }}>
-            <View style={{ width: 92 }}>
+            <View style={{ width: 112 }}>
               <Text style={type.caption}>{m.label}</Text>
               <Text style={[type.label, type.num]}>{wonBig(m.total)}</Text>
             </View>

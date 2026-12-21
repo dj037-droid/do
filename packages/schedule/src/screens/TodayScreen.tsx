@@ -95,7 +95,7 @@ export function TodayScreen() {
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={type.label}>앱으로 직접 체크하기</Text>
-            <Text style={type.caption}>프린터가 없을 때·초등 고학년이라면 휴대폰으로 체크·기분·한마디</Text>
+            <Text style={type.caption}>프린터가 없을 때·초등 고학년·중학생은 휴대폰으로 체크·기분·한마디</Text>
           </View>
           <Icon name="chevron-forward" size={18} color={colors.muted} />
         </Card>

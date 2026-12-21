@@ -43,15 +43,17 @@ export function domainOf(item: Item): Domain | null {
 
 const minutesOf = (it: Item) => (it.end ? Math.max(0, toMin(it.end) - toMin(it.start)) : 40);
 
-export type AgeBand = 'toddler' | 'preschool' | 'lower' | 'upper';
+export type AgeBand = 'toddler' | 'preschool' | 'lower' | 'upper' | 'middle';
 export const AGE_BAND_LABEL: Record<AgeBand, string> = {
   toddler: '영아(만 1~2세)',
   preschool: '유아(만 3~6세)',
   lower: '초등 저학년',
   upper: '초등 고학년',
+  middle: '중학생(만 13~15세)',
 };
 /** 만 나이 기준 */
-export const ageBand = (age: number): AgeBand => (age <= 2 ? 'toddler' : age <= 6 ? 'preschool' : age <= 9 ? 'lower' : 'upper');
+export const ageBand = (age: number): AgeBand =>
+  age <= 2 ? 'toddler' : age <= 6 ? 'preschool' : age <= 9 ? 'lower' : age <= 12 ? 'upper' : 'middle';
 
 /** 나이대별 일주일 참고 기준 (분). 학원과 집 학습을 합친 시간입니다. */
 const TARGET: Record<AgeBand, Record<Domain, number>> = {
@@ -60,11 +62,12 @@ const TARGET: Record<AgeBand, Record<Domain, number>> = {
   preschool: { body: 120, art: 60, language: 60, english: 0, math: 40, science: 30 },
   lower: { body: 120, art: 60, language: 90, english: 60, math: 90, science: 40 },
   upper: { body: 90, art: 0, language: 90, english: 90, math: 120, science: 40 },
+  middle: { body: 90, art: 0, language: 120, english: 120, math: 150, science: 60 },
 };
 /** 하루 학원 개수 상한 (넘으면 쉬는 시간이 부족해요) */
-const MAX_PER_DAY: Record<AgeBand, number> = { toddler: 1, preschool: 2, lower: 3, upper: 3 };
+const MAX_PER_DAY: Record<AgeBand, number> = { toddler: 1, preschool: 2, lower: 3, upper: 3, middle: 3 };
 /** 학원이 없는 평일이 이만큼은 있으면 좋아요 */
-const FREE_DAYS: Record<AgeBand, number> = { toddler: 3, preschool: 2, lower: 1, upper: 1 };
+const FREE_DAYS: Record<AgeBand, number> = { toddler: 3, preschool: 2, lower: 1, upper: 1, middle: 1 };
 
 /** 영역별 추천 수업 (나이대별) — 지도 검색어로도 씁니다. */
 export const SUGGEST_CLASSES: Record<AgeBand, Record<Domain, string[]>> = {
@@ -100,6 +103,14 @@ export const SUGGEST_CLASSES: Record<AgeBand, Record<Domain, string[]>> = {
     math: ['수학 학원'],
     science: ['과학', '코딩'],
   },
+  middle: {
+    body: ['수영', '농구', '배드민턴', '헬스'],
+    art: ['미술', '악기'],
+    language: ['중등 국어', '독서 논술'],
+    english: ['중등 영어 학원', '영어 회화'],
+    math: ['중등 수학 학원'],
+    science: ['중등 과학 학원', '코딩'],
+  },
 };
 
 /* ── 부모님이 바라는 방향(교육 목표) ──
@@ -131,16 +142,19 @@ const GOAL_CLASSES: Record<EduGoal, Partial<Record<AgeBand, Partial<Record<Domai
     preschool: { math: ['사고력 수학', '수학 교구'], science: ['과학 실험', '레고 블록', '숲 체험'] },
     lower: { math: ['사고력 수학', '수학 학원', '영재원 준비'], science: ['과학 실험', '코딩', '로봇'], language: ['독서 논술'] },
     upper: { math: ['수학 학원', '경시 수학', '영재원 준비'], science: ['과학 심화', '영재원 준비', '코딩'], language: ['독서 논술'] },
+    middle: { math: ['중등 수학 심화', '경시 수학'], science: ['중등 과학 심화', '영재원'], language: ['독서 논술'] },
   },
   global: {
     preschool: { english: ['놀이 영어', '영어 그림책'], language: ['독서 교실'] },
     lower: { english: ['영어 학원', '영어 도서관', '파닉스'], language: ['독서 논술', '글쓰기'] },
     upper: { english: ['영어 학원', '영어 토론', '영어 글쓰기'], language: ['독서 논술', '국어'] },
+    middle: { english: ['중등 영어 학원', '영어 토론', '영어 글쓰기'], language: ['독서 논술', '중등 국어'] },
   },
   arts: {
     preschool: { art: ['미술', '피아노', '발레'], body: ['발레', '수영'] },
     lower: { art: ['미술', '피아노', '바이올린', '발레'], body: ['수영', '발레', '태권도'] },
     upper: { art: ['미술', '악기', '입시 미술'], body: ['수영', '무용'] },
+    middle: { art: ['입시 미술', '실용음악', '악기 레슨'], body: ['무용', '수영'] },
   },
 };
 
@@ -161,6 +175,7 @@ export const COMMON_BY_BAND: Record<AgeBand, string[]> = {
   preschool: ['태권도', '수영', '미술', '놀이 영어', '피아노'],
   lower: ['태권도', '피아노', '영어', '수학', '수영'],
   upper: ['영어', '수학', '독서 논술', '과학'],
+  middle: ['수학', '영어', '국어', '과학'],
 };
 
 /** 목표별로 흔히 알려진 준비 흐름 (참고용) */
@@ -169,26 +184,31 @@ export const GOAL_PATH: Record<EduGoal, Partial<Record<AgeBand, string>>> = {
     preschool: '몸 쓰기 하나 + 예술 하나에, 그림책을 매일 읽어요.',
     lower: '운동·악기 중 하나는 꾸준히, 영어·수학은 주 2회 정도로 시작해요.',
     upper: '영어·수학 비중이 커지는 때예요. 운동 하나는 남겨 두세요.',
+    middle: '수학·영어 기초를 단단히 하고, 국어 독해를 꾸준히 해요. 운동 하나로 체력을 지켜요.',
   },
   gifted: {
     preschool: '이른 학습보다 수·과학 놀이, 블록·교구, 책 많이 읽기가 바탕이에요.',
     lower: '사고력 수학과 독서로 생각하는 힘을 키우고, 과학 실험·코딩으로 흥미를 넓혀요. 초3 무렵 영재원(교육청·대학 부설) 준비를 시작하는 집이 많아요.',
     upper: '수학 심화·선행과 과학 심화, 영재원 선발을 거쳐 중학교 때 영재고·과학고를 준비하는 흐름이 흔해요. 지치지 않게 쉬는 날도 꼭 두세요.',
+    middle: '영재고·과학고 입시를 생각한다면 수학·과학 심화와 탐구 활동, 면접 준비가 중요해지는 시기예요.',
   },
   global: {
     preschool: '영어는 노래·그림책으로 즐겁게, 한글 책 읽기를 충분히 해요.',
     lower: '영어 리딩·영어 도서관으로 읽는 양을 늘리고, 독서 논술로 한국어 글쓰기 힘도 같이 키워요.',
     upper: '영어 독해·작문·토론과 국어 독서 논술을 함께 해요. 외고·국제고는 영어와 글쓰기·면접이 중요해요.',
+    middle: '외고·국제고 입시를 생각한다면 영어 내신과 자기소개·면접 준비가 중요해요.',
   },
   arts: {
     preschool: '여러 가지를 경험해 보며 아이가 좋아하는 것을 찾아요.',
     lower: '좋아하는 분야 하나를 정해 꾸준히 레슨을 받고, 작은 발표회·대회를 경험해요.',
     upper: '예중·예고를 생각한다면 전공 레슨 시간을 늘리고, 실기 준비를 시작하는 시기예요.',
+    middle: '예고 입시를 생각한다면 전공 실기 레슨과 포트폴리오 준비가 중심이 돼요.',
   },
   play: {
     preschool: '학원은 1~2곳이면 충분해요. 바깥 놀이와 그림책이 가장 좋은 공부예요.',
     lower: '운동 하나와 꼭 필요한 공부 하나 정도로, 평일에 노는 날을 넉넉히 두세요.',
     upper: '꼭 필요한 과목만 고르고, 스스로 공부하는 습관을 만드는 데 집중해요.',
+    middle: '학원은 꼭 필요한 과목만, 스스로 계획하고 공부하는 시간을 늘려요.',
   },
 };
 
