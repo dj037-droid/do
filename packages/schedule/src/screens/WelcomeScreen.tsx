@@ -13,12 +13,12 @@ import { notificationPermission } from '../notify';
 const AVATARS = ['🐰', '🐯', '🦊', '🐼', '🦄', '🐶', '🐱', '🦖'];
 
 const POINTS: { icon: IconName; head: string; body: string }[] = [
-  { icon: 'calendar-outline', head: '학원·셔틀 일정을 한 화면에', body: '요일마다 다른 일정도 한눈에 봐요' },
-  { icon: 'print-outline', head: '아이에게는 종이 체크리스트로', body: '일주일 치를 미리 뽑아 주면 연필로 체크해요' },
+  { icon: 'print-outline', head: '종이 체크리스트와 엄마·아빠 한마디', body: '오늘 할 공부를 A4 한 장으로 뽑으면 아이가 연필로 체크해요' },
+  { icon: 'school-outline', head: '나이 맞춤 학원 추천·관리', body: '만 1~15세 나이에 맞춰 학원 균형·교육비·동네 학원을 챙겨요' },
   FEATURES.familyShare
     ? { icon: 'bus-outline', head: '등하원 셔틀 시간은 가족과 공유', body: '초대 코드로 엄마·아빠·할머니가 같이 봐요' }
-    : { icon: 'bus-outline', head: '셔틀 타기 전에 알림', body: '등하원 셔틀 시간을 잊지 않게 미리 알려 줘요' },
-  { icon: 'school-outline', head: '교육 목표에 맞춘 학원 분석', body: '나이와 목표에 맞게 부족한 영역을 짚어 줘요' },
+    : { icon: 'alarm-outline', head: '학원·셔틀 알람', body: '확인할 때까지 다시 울려서 셔틀을 놓치지 않아요' },
+  { icon: 'calendar-outline', head: '하루·한 달 일정을 한눈에', body: '요일마다 다른 학원 일정도 달력으로 봐요' },
 ];
 
 /** 받침이 있으면 a, 없으면 b */
@@ -99,7 +99,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
               우리아이 하루
             </Text>
             <Text style={[type.body, { color: colors.muted, marginTop: 6, fontSize: 16, lineHeight: 24 }]}>
-              아이 일정과 등하원을 챙기는{'\n'}양육자를 위한 일정표
+              종이 한 장으로 아이 하루를 챙기고{'\n'}나이에 맞는 학원까지 관리해요
             </Text>
           </View>
           <View style={{ marginTop: 28, gap: 18 }}>
