@@ -5,6 +5,7 @@ import type { EduGoal } from './portfolio';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { syncAlarms } from './notify';
 import { AppState } from 'react-native';
+import { isQuiet } from './quiet';
 import {
   createFamily as apiCreate,
   FamilyError,
@@ -325,7 +326,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
 
   /* 앱을 다시 열면 알람을 새로 맞춰요: 울리던 다시 울림은 멈추고, 앞으로 7일 치 다시 울림을 채워요 */
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => st === 'active' && syncAlarms().catch(() => {}));
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && !isQuiet() && syncAlarms().catch(() => {}));
     return () => sub.remove();
   }, []);
 
@@ -338,7 +339,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
   /** 서버와 한 번 맞추기: 받아서 합치고, 내 바뀐 것이 있으면 올려요 */
   const syncOnce = useCallback(async () => {
     const link = stateRef.current.link;
-    if (!link || busy.current) return;
+    if (!link || busy.current || isQuiet()) return;
     busy.current = true;
     setSync((x) => ({ ...x, state: 'syncing' }));
     try {

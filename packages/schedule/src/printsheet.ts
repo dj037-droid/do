@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { setQuiet } from './quiet';
 import { entriesOn, fromDateKey, toDateKey, WEEKDAY } from './time';
 import type { Child, Entry, Item } from './types';
 
@@ -267,6 +268,7 @@ let sharing = false;
 export async function outputHtml(html: string, dialogTitle: string): Promise<boolean> {
   if (sharing) return true;
   sharing = true;
+  setQuiet(true);
   try {
     if (Platform.OS === 'web') {
       const frame = document.createElement('iframe');
@@ -297,11 +299,15 @@ export async function outputHtml(html: string, dialogTitle: string): Promise<boo
       return true;
     }
     const file = await namedCopy(uri, dialogTitle);
+    // PDF를 만든 직후 화면이 바쁜 틈을 피해 잠깐 쉬었다가 공유 창을 열어요
+    await new Promise((r) => setTimeout(r, 300));
     await Sharing.shareAsync(file, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle });
     return true;
   } catch {
     return false;
   } finally {
     sharing = false;
+    // 공유 창이 닫히고 나서 조금 뒤에 다시 평소처럼 (돌아오자마자 몰리는 일을 피해요)
+    setTimeout(() => setQuiet(false), 1500);
   }
 }
