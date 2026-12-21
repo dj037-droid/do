@@ -28,7 +28,9 @@ function datesOf(range: Range, days: number[], now = new Date()): string[] {
 /** 아이에게 줄 종이 체크리스트. 아이는 휴대폰 없이, 종이에 연필로 체크해요 */
 export function PrintCard() {
   const { kids, activeId } = useKids();
-  const [range, setRange] = useState<Range>('week');
+  const [range, setRange] = useState<Range>('today');
+  /** 처음엔 '오늘'만 보이고, 다른 날·한 달은 눌러야 펼쳐져요 */
+  const [more, setMore] = useState(false);
   const [days, setDays] = useState<number[]>([]);
   const [nextMonth, setNextMonth] = useState(false);
   const toggleDay = (d: number) => setDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d]));
@@ -55,11 +57,13 @@ export function PrintCard() {
           <Text style={type.caption}>학습 일정만 하루 한 장 A4로 뽑아요. 학원·셔틀은 빠져요</Text>
         </View>
       </View>
-      <Row>
-        {RANGES.map((r) => (
-          <Chip key={r.id} label={r.label} selected={range === r.id} onPress={() => setRange(r.id)} />
-        ))}
-      </Row>
+      {more ? (
+        <Row>
+          {RANGES.map((r) => (
+            <Chip key={r.id} label={r.label} selected={range === r.id} onPress={() => setRange(r.id)} />
+          ))}
+        </Row>
+      ) : null}
       {picked ? (
         <Row>
           {DAY_ORDER.map((d) => (
@@ -90,6 +94,11 @@ export function PrintCard() {
           setFailed(!(await (monthly ? printMonth(who2, ym.getFullYear(), ym.getMonth()) : printChecklist(who2, dates, picked))));
         }}
       />
+      {!more ? (
+        <Text onPress={() => setMore(true)} accessibilityRole="button" style={[type.caption, { color: colors.text, fontWeight: '700', textAlign: 'center', paddingVertical: 6 }]}>
+          내일 · 일주일 · 한 달 달력 뽑기 ▾
+        </Text>
+      ) : null}
       <Muted>
         {range === 'week' ? '오늘부터 7일 치를 한 번에 만들어요. 학습이 없는 날은 건너뛰어요. ' : ''}
         {monthly ? `${ym.getMonth() + 1}월 한 달을 달력 한 장에 담아요. 날마다 공부와 체크 네모가 들어가요. 냉장고에 붙여 두세요. ` : ''}

@@ -33,6 +33,10 @@ export function TodayScreen() {
   const left = toCheck.filter((i) => !checked.includes(i.id)).length;
   const [saved, setSaved] = useState<Item | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
+  /** 일정이 하나도 없으면 '3단계 시작 안내'만 보여 줘요 (처음 쓰는 사람이 헷갈리지 않게) */
+  const starting = !isSample && items.length === 0;
+  const hasShuttle = items.some((i) => i.shuttle);
+  const hasStudy = items.some((i) => i.kind === 'study');
   const status = complete ? '오늘 일정을 모두 마쳤어요' : left ? `남은 일정 ${left}개` : '오늘은 쉬는 날이에요';
 
   return (
@@ -81,6 +85,8 @@ export function TodayScreen() {
         </Pressable>
       ) : null}
 
+      {starting ? null : (
+        <>
       {/* 아이가 앱으로 바로 체크하도록 맨 위에 둬요 (스크롤 없이) */}
       <PressableScale onPress={() => router.push('/kid' as never)} accessibilityRole="button" accessibilityLabel="아이 화면 열기" style={{ marginTop: 14 }}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -94,6 +100,8 @@ export function TodayScreen() {
           <Icon name="chevron-forward" size={18} color={colors.muted} />
         </Card>
       </PressableScale>
+        </>
+      )}
 
       {/* 다음 셔틀: 가장 놓치기 쉬운 것 */}
       {next ? (
@@ -118,6 +126,32 @@ export function TodayScreen() {
         </Glow>
       ) : null}
 
+      {starting ? (
+        <>
+      {/* 처음 쓰는 사람: 3단계만 크게 보여요 */}
+      <Card style={{ marginTop: 18, gap: 14, backgroundColor: '#FFF8E7', borderWidth: 1, borderColor: '#F5E3B5' }}>
+        <Text style={[type.title, { color: '#5C3B00' }]}>이렇게 시작해요</Text>
+        {[
+          ['1', '일정 하나 넣기', '아래 칸에 “월수금 3시 태권도”처럼 한 줄로 적어요'],
+          ['2', '종이 한 장 뽑기', '아이는 연필로 ✓ (프린터가 없으면 앱으로 체크)'],
+          ['3', '엄마·아빠 한마디 💌', '아이와 주고받은 한마디가 교환일기로 모여요'],
+        ].map(([n, t, d]) => (
+          <View key={n} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+            <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: n === '1' ? colors.ink : '#E9D9AE', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: n === '1' ? '#fff' : '#5C3B00', fontWeight: '800' }}>{n}</Text>
+            </View>
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text style={[type.label, { color: '#3E2A00' }]}>{t}</Text>
+              <Text style={[type.caption, { color: '#8A5A00' }]}>{d}</Text>
+            </View>
+          </View>
+        ))}
+      </Card>
+      <SectionTitle>1️⃣ 첫 일정 넣기</SectionTitle>
+      <QuickAddPanel onSaved={setSaved} />
+        </>
+      ) : (
+        <>
       <SectionTitle right={toCheck.length ? <Pill tone={complete ? 'gold' : 'dark'}>{toCheck.length - left}/{toCheck.length} 완료</Pill> : null}>오늘 일정</SectionTitle>
       {entries.length ? (
         <Card style={{ paddingVertical: 4 }}>
@@ -139,17 +173,23 @@ export function TodayScreen() {
         </>
       ) : null}
 
-      {/* 등하원 셔틀 시간만 가족과 나눠요 */}
-      <SectionTitle>셔틀 시간 공유</SectionTitle>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button label="오늘 셔틀" icon="bus-outline" variant="outline" onPress={() => setShareMsg(shuttleDayText(kids, today))} style={{ flex: 1 }} />
-        <Button label="이번 주 셔틀" icon="calendar-outline" variant="outline" onPress={() => setShareMsg(shuttleWeekText(kids, now))} style={{ flex: 1 }} />
-      </View>
+      {/* 등하원 셔틀 시간만 가족과 나눠요 (셔틀이 있을 때만) */}
+      {hasShuttle ? (
+        <>
+          <SectionTitle>셔틀 시간 공유</SectionTitle>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button label="오늘 셔틀" icon="bus-outline" variant="outline" onPress={() => setShareMsg(shuttleDayText(kids, today))} style={{ flex: 1 }} />
+            <Button label="이번 주 셔틀" icon="calendar-outline" variant="outline" onPress={() => setShareMsg(shuttleWeekText(kids, now))} style={{ flex: 1 }} />
+          </View>
+        </>
+      ) : null}
 
       {/* 아이에게 줄 종이 체크리스트 */}
       <SectionTitle>종이 체크리스트</SectionTitle>
       <PrintCard />
 
+      {hasStudy ? (
+        <>
       <SectionTitle>공부 분석</SectionTitle>
       <PressableScale onPress={() => router.push('/study' as never)} accessibilityRole="button" accessibilityLabel="공부 분석 보기">
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -163,9 +203,13 @@ export function TodayScreen() {
           <Icon name="chevron-forward" size={18} color={colors.muted} />
         </Card>
       </PressableScale>
+        </>
+      ) : null}
 
-      <SectionTitle>빠르게 등록하기</SectionTitle>
+      <SectionTitle>일정 더 넣기</SectionTitle>
       <QuickAddPanel onSaved={setSaved} />
+        </>
+      )}
       <SharePreview text={shareMsg} title="셔틀 시간 보내기" onClose={() => setShareMsg(null)} />
     </Screen>
   );
