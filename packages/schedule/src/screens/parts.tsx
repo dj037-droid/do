@@ -116,13 +116,6 @@ export function SharePreview({ text, title, onClose }: { text: string | null; ti
   );
 }
 
-const EXAMPLES = [
-  '월수금 3시 태권도, 셔틀은 2시 40분 정문에서 타',
-  '평일 아침 7시 40분 한글 쓰기 15분',
-  '화목 오후 3시 반부터 4시 반까지 미술학원',
-  '내일 오후 2시 소아과 30분 전에 알려줘',
-];
-
 const REMIND_OPTIONS = [0, 10, 30, 60];
 
 /** 글로 적기 → 확인 카드 → 저장 */
@@ -160,7 +153,7 @@ export function QuickAddPanel({ onSaved }: { onSaved?: (item: Item) => void }) {
           value={text}
           onChangeText={setText}
           onSubmitEditing={() => understand(text)}
-          placeholder="예: 수요일 4시 피아노"
+          placeholder="예: 월수금 3시 태권도"
           placeholderTextColor={colors.placeholder}
           accessibilityLabel="일정 한 줄로 입력"
           returnKeyType="done"
@@ -182,25 +175,6 @@ export function QuickAddPanel({ onSaved }: { onSaved?: (item: Item) => void }) {
           <Icon name="arrow-forward" size={20} color="#fff" />
         </Pressable>
       </View>
-
-      {!result ? (
-        <View style={{ marginTop: 12, gap: 6 }}>
-          <Muted>이렇게 적어 보세요 (눌러서 써 보기)</Muted>
-          {EXAMPLES.map((e) => (
-            <Pressable
-              key={e}
-              onPress={() => understand(e)}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                { paddingVertical: 12, paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.surface },
-                pressed && { backgroundColor: colors.surface },
-              ]}
-            >
-              <Text style={{ fontSize: 14, lineHeight: 20, color: colors.text }}>“{e}”</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
 
       {d ? (
         <View style={{ marginTop: 14, gap: 10, backgroundColor: colors.card, borderRadius: 18, padding: 18, borderWidth: 1.5, borderColor: colors.ink }}>
