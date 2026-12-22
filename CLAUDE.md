@@ -7,6 +7,10 @@
 - 고객 지원: https://woorizip-family-sync.woorizipofficial.workers.dev/support
 - 출시는 iOS 먼저. 앱스토어 등록 글은 docs/kids-release/appstore.md
 
+## ★ 꼭 리마인드할 것 (사용자 부탁 2026-12-22 "꼭 기억해서 다시 리마인드")
+- 체크리스트 아래 안내 글 바뀜("카카오톡을 누르고, 아래 채팅방 목록에서 '나와의 채팅'을 골라 보내세요(맨 위 '나에게' 버튼은 안 눌릴 때가 있어요)", 커밋 be73cde, PrintCard.tsx)은 아이폰 빌드 18(1.0.2)에 안 들어감 → **다음 아이폰 빌드(1.0.3) 이야기가 나오면 먼저 꺼내서 알려 주기**. 안드로이드는 다음 빌드에 바로 들어감.
+- 그때까지 아이폰 엄마들께: 체험단 카톡방 공지 "맨 위 '나에게' 말고 아래 채팅방 목록에서 '나와의 채팅'을 골라 주세요" 올렸는지 물어보기.
+
 ## iOS 출시 진행 상황
 - 애플 개발자: 개인 계정 (Team ID W53HWJ5K4K). 번들 ID: com.woorizipstudio.schedule. App Store Connect 앱 번호: 6846343941
 - 첫 빌드 1.0.0 (1): 사용자 윈도우 PC(D:\woori\do-main)에서 eas-cli로 빌드 → TestFlight 업로드 완료 (2026-12-12)
