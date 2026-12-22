@@ -106,7 +106,8 @@ Play Console에서 앱을 만든 뒤 여기 글을 복사해 붙여 넣어요. �
 | 전송 중 데이터가 암호화되나요? | 예 (HTTPS) |
 | 사용자가 데이터 삭제를 요청할 수 있나요? | 예 (앱 안 '설정 → 계정 · 백업 → 계정 지우기', 또는 문의 메일) |
 | 계정 생성 방법 | 사용자 이름(이메일)과 비밀번호 |
-| 계정 삭제 URL | https://woorizip-family-sync.woorizipofficial.workers.dev/support |
+| 계정 삭제 URL | https://woorizip-family-sync.woorizipofficial.workers.dev/support#delete |
+| 계정 없이 데이터 일부 삭제 | 예, 같은 URL (support#delete) |
 
 **수집하는 데이터** (모두 '공유 안 함', 모두 '선택사항', 처리 목적은 아래 적은 것만)
 
