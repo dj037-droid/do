@@ -8,7 +8,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'pumpkin-porridge',
     title: '단호박죽',
-    emoji: '🎃',
+    emoji: '🥣',
     meals: 'b',
     min: 25,
     split: [1, 6, '소금·설탕을 넣기 전에 덜어 주세요. 처음 먹는 아기는 물을 더 넣어 묽게 시작해요.'],
@@ -38,7 +38,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'mushroom-egg-porridge',
     title: '버섯 달걀죽',
-    emoji: '🍄',
+    emoji: '🥣',
     meals: 'b',
     min: 25,
     split: [1, 9, '달걀을 넣기 전에 버섯죽을 덜어 주세요. 달걀은 따로 완전히 익혀 섞어 주세요.'],
@@ -99,7 +99,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'corn-egg-scramble',
     title: '옥수수 달걀 스크램블',
-    emoji: '🌽',
+    emoji: '🍳',
     meals: 'b',
     min: 10,
     split: [0, 9, '소금을 넣기 전에 덜어 주세요. 옥수수 알은 반으로 잘라 주세요.'],
@@ -115,7 +115,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'potato-soup',
     title: '감자 수프와 빵',
-    emoji: '🥔',
+    emoji: '🥣',
     meals: 'b',
     min: 25,
     split: [1, 7, '우유를 넣기 전에 으깬 감자를 덜어 물로 묽게 풀어 주세요.'],
@@ -179,7 +179,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'sweet-potato-yogurt-salad',
     title: '고구마 요거트 샐러드',
-    emoji: '🍠',
+    emoji: '🥗',
     meals: 'b',
     min: 20,
     split: [0, 7, '요거트·견과를 넣기 전에 으깬 고구마를 덜어 주세요.'],
@@ -211,7 +211,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'veg-egg-roll',
     title: '채소 달걀말이',
-    emoji: '🥚',
+    emoji: '🍳',
     meals: 'bd',
     min: 15,
     split: [0, 9, '소금을 넣기 전에 달걀물을 덜어 따로 부친 뒤 잘게 잘라 주세요.'],
@@ -227,7 +227,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'omurice',
     title: '채소 오므라이스',
-    emoji: '🍛',
+    emoji: '🍳',
     meals: 'bd',
     min: 25,
     split: [1, 12, '케첩을 뿌리기 전에 덜어 주세요.'],
@@ -274,7 +274,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'berry-smoothie-egg',
     title: '딸기 바나나 스무디와 삶은 달걀',
-    emoji: '🍓',
+    emoji: '🥤',
     meals: 'b',
     min: 10,
     al: 'milk egg wheat',
@@ -289,7 +289,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'tteokguk',
     title: '소고기 떡국',
-    emoji: '🥢',
+    emoji: '🍲',
     meals: 'bd',
     min: 25,
     from: 'toddler',
@@ -305,7 +305,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'pollock-soup',
     title: '북엇국',
-    emoji: '🐟',
+    emoji: '🍲',
     meals: 'bd',
     min: 20,
     split: [1, 9, '국간장을 넣기 전에 북어살과 무를 덜어 잘게 다져 주세요. 가시를 확인하세요.'],
@@ -322,7 +322,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'spinach-doenjang-soup',
     title: '시금치 두부 된장국',
-    emoji: '🥬',
+    emoji: '🍲',
     meals: 'bd',
     min: 15,
     split: [1, 9, '된장을 풀기 전에 시금치와 두부를 덜어 잘게 다져 주세요.'],
@@ -339,7 +339,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'corn-soup',
     title: '옥수수 크림수프',
-    emoji: '🌽',
+    emoji: '🥣',
     meals: 'b',
     min: 20,
     al: 'milk wheat',
@@ -353,7 +353,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'granola-milk-apple',
     title: '그래놀라 우유와 사과',
-    emoji: '🥛',
+    emoji: '🥣',
     meals: 'b',
     min: 5,
     from: 'child',
@@ -398,7 +398,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'chicken-gomtang',
     title: '닭곰탕',
-    emoji: '🍗',
+    emoji: '🍲',
     meals: 'bd',
     min: 60,
     split: [1, 7, '소금을 넣기 전에 국물과 살코기를 덜어 잘게 찢어 주세요.'],
@@ -413,7 +413,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'zucchini-jeon',
     title: '애호박전',
-    emoji: '🥒',
+    emoji: '🥞',
     meals: 'bd',
     min: 20,
     split: [0, 9, '밀가루·달걀을 입히기 전에 애호박을 덜어 쪄서 으깨 주세요.'],
@@ -430,7 +430,7 @@ export const BREAKFAST_RECIPES = [
   make({
     id: 'potato-cheese-jeon',
     title: '감자 치즈전',
-    emoji: '🧀',
+    emoji: '🥞',
     meals: 'b',
     min: 20,
     split: [0, 9, '치즈·소금을 넣기 전에 간 감자를 덜어 작게 부쳐 주세요.'],

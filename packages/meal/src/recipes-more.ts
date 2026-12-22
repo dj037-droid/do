@@ -9,7 +9,7 @@ export const MORE_RECIPES: Recipe[] = [
   {
     id: 'sweet-potato-milk-soup',
     title: '고구마 우유 수프',
-    emoji: '🍠',
+    emoji: '🥣',
     meals: ['breakfast'],
     minutes: 20,
     groups: ['toddler', 'child', 'teen', 'adult'],
@@ -74,7 +74,7 @@ export const MORE_RECIPES: Recipe[] = [
   {
     id: 'bean-sprout-egg-soup',
     title: '콩나물 달걀국',
-    emoji: '🥬',
+    emoji: '🍲',
     meals: ['breakfast', 'dinner'],
     minutes: 15,
     groups: ['toddler', 'child', 'teen', 'adult'],
@@ -196,7 +196,7 @@ export const MORE_RECIPES: Recipe[] = [
   {
     id: 'pork-soy-bulgogi',
     title: '돼지고기 간장불고기',
-    emoji: '🥓',
+    emoji: '🥩',
     meals: ['dinner'],
     minutes: 30,
     groups: ['toddler', 'child', 'teen', 'adult'],
@@ -213,7 +213,7 @@ export const MORE_RECIPES: Recipe[] = [
       { name: '양파', amount: '1개', category: '채소' },
       { name: '양배추', amount: '1/8통', category: '채소' },
       { name: '간장', amount: '3큰술', category: '양념' },
-      { name: '배즙(또는 설탕 1큰술)', amount: '3큰술', category: '양념' },
+      { name: '배즙', amount: '3큰술 (없으면 설탕 1큰술)', category: '양념' },
       { name: '다진 마늘', amount: '1큰술', category: '양념' },
       { name: '참기름', amount: '1작은술', category: '양념' },
     ],
@@ -232,7 +232,7 @@ export const MORE_RECIPES: Recipe[] = [
   {
     id: 'mild-chicken-stew',
     title: '순한 간장 닭볶음탕',
-    emoji: '🍗',
+    emoji: '🥘',
     meals: ['dinner'],
     minutes: 45,
     groups: ['toddler', 'child', 'teen', 'adult'],
@@ -266,7 +266,7 @@ export const MORE_RECIPES: Recipe[] = [
   {
     id: 'braised-tofu',
     title: '두부조림과 콩나물무침',
-    emoji: '🫘',
+    emoji: '🥘',
     meals: ['dinner'],
     minutes: 25,
     groups: ['toddler', 'child', 'teen', 'adult'],
@@ -335,7 +335,7 @@ export const MORE_RECIPES: Recipe[] = [
   {
     id: 'salmon-veg-bowl',
     title: '연어 채소 덮밥',
-    emoji: '🍣',
+    emoji: '🍚',
     meals: ['dinner'],
     minutes: 20,
     groups: ['toddler', 'child', 'teen', 'adult'],
@@ -369,7 +369,7 @@ export const MORE_RECIPES: Recipe[] = [
   {
     id: 'shrimp-broccoli',
     title: '새우 브로콜리 볶음',
-    emoji: '🍤',
+    emoji: '🦐',
     meals: ['dinner'],
     minutes: 15,
     groups: ['toddler', 'child', 'teen', 'adult'],
@@ -497,7 +497,7 @@ export const MORE_RECIPES: Recipe[] = [
   {
     id: 'pumpkin-chicken-risotto',
     title: '단호박 닭고기 리소토',
-    emoji: '🎃',
+    emoji: '🍚',
     meals: ['dinner'],
     minutes: 30,
     groups: ['toddler', 'child', 'teen', 'adult'],

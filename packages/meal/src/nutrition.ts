@@ -133,7 +133,7 @@ function hash01(str: string): number {
 
 /** 한 끼 후보 점수: 높을수록 좋아요. fam = 가족 적합 점수 */
 export function slotScore(r: Recipe, fam: number, ctx: Ctx, seed: string): number {
-  let s = fam * 0.5 + hash01(seed + r.id) * 4; // 아기 몫까지 한 번에 되는(덜어내기) 메뉴를 더 우선
+  let s = fam * 0.5 + hash01(seed + r.id) * 12; // 무작위 몫을 크게 해 매주 메뉴가 고르게 돌아가게. 아기 몫까지 한 번에 되는(덜어내기) 메뉴를 더 우선
   s -= (ctx.used.get(r.id) ?? 0) * 20; // 같은 주에 같은 메뉴는 되도록 피하기
   // 하루 두 끼가 함께 식품군을 채우도록
   const have = dayBalance([ctx.other]).groups;
@@ -183,7 +183,7 @@ export function planBalancedWeek(
   breakfast: Candidate[],
   dinner: Candidate[],
   salt: string,
-  tries = 24,
+  tries = 8,
 ): DayPlan[] {
   let best: DayPlan[] = [];
   let bestScore = -Infinity;
