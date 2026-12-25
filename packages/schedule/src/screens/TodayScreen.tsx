@@ -160,7 +160,7 @@ export function TodayScreen() {
           {entries.map((e, i) => (
             <React.Fragment key={e.key}>
               {i > 0 ? <Divider /> : null}
-              <EntryRow entry={e} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(today, e.item.id)} />
+              <EntryRow entry={e} day={today} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(today, e.item.id)} />
             </React.Fragment>
           ))}
         </Card>

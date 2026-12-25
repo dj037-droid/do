@@ -48,7 +48,7 @@ export function WeekScreen() {
     setSelected(key);
     const list = entriesOn(items, key).filter((e) => e.role === 'main');
     if (list.length === 0) router.push(`/item/new?on=${key}` as never);
-    else if (list.length === 1) router.push(`/item/${list[0].item.id}` as never);
+    else if (list.length === 1) router.push(`/item/${list[0].item.id}?on=${key}` as never);
     else setQuick(key);
   };
   const quickList = quick ? entriesOn(items, quick).filter((e) => e.role === 'main') : [];
@@ -68,7 +68,7 @@ export function WeekScreen() {
           {list.map((e, i) => (
             <React.Fragment key={e.key}>
               {i > 0 ? <Divider /> : null}
-              <EntryRow entry={e} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(selected, e.item.id)} />
+              <EntryRow entry={e} day={selected} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(selected, e.item.id)} />
             </React.Fragment>
           ))}
         </Card>
@@ -179,7 +179,7 @@ export function WeekScreen() {
                   key={e.key}
                   onPress={() => {
                     setQuick(null);
-                    router.push(`/item/${e.item.id}` as never);
+                    router.push(`/item/${e.item.id}?on=${quick}` as never);
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={`${e.item.title} 고치기`}

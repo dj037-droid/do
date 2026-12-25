@@ -149,7 +149,7 @@ async function doSync(groups: { items: Item[]; name: string }[]): Promise<void> 
     for (const a of alarmsFor(item, childName)) {
       const [hour, minute] = a.at.split(':').map(Number);
       const content = { title: a.payload.title, body: a.payload.body, data: a.payload as unknown as Record<string, unknown>, sound: SOUND, categoryIdentifier: CATEGORY };
-      if (item.days.length) {
+      if (item.days.length && !item.until && !item.skip?.length) {
         for (const day of item.days) {
           const weekday = ((day + a.dayShift + 7) % 7) + 1; // expo: 1=일 … 7=토
           await Notifications.scheduleNotificationAsync({
@@ -158,9 +158,9 @@ async function doSync(groups: { items: Item[]; name: string }[]): Promise<void> 
           });
           pending++;
         }
-      } else if (item.monthDays?.length) {
-        // 매달: 앞으로 40일 안의 날만 예약해요 (앱을 열 때마다 다시 채워요)
-        for (let i = 0; i <= 40; i++) {
+      } else if (item.days.length || item.monthDays?.length) {
+        // 매달: 앞으로 40일, 끝나는 날·빼는 날이 있는 매주 일정: 14일 안의 날만 예약해요 (앱을 열 때마다 다시 채워요)
+        for (let i = 0; i <= (item.monthDays?.length ? 40 : 14); i++) {
           const b = new Date(now);
           const classDay = new Date(b.getFullYear(), b.getMonth(), b.getDate() + i);
           if (!occursOn(item, dayKey(classDay))) continue;

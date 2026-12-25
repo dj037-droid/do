@@ -27,7 +27,7 @@ import {
   type SharedDoc,
 } from './sync';
 import { SAMPLE_CHILD, SAMPLE_ITEMS, SAMPLE_WISHES, sampleDiary, sampleDone } from './sample';
-import { toDateKey } from './time';
+import { isEnded, toDateKey } from './time';
 import type { Caregiver, Child, DutyMap, Item, Payday, PayRule } from './types';
 import type { DoneMap, Goals } from './rewards';
 import type { MonthCheck } from './standards';
@@ -641,10 +641,12 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const active = state.kids.find((k) => k.id === state.activeId) ?? state.kids[0];
+  // '앞으로 지우기'로 끝난 일정은 화면 목록에서 빼요 (저장된 지난 기록은 그대로)
+  const today = toDateKey(new Date());
   const value = useMemo<Store>(
     () => ({
       child: active.child,
-      items: active.items,
+      items: active.items.filter((i) => !isEnded(i, today)),
       done: active.done,
       wishes: active.wishes,
       coupons: active.coupons,
@@ -704,7 +706,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       addKid,
       removeKid,
     }),
-    [state, active, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setDayNote, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, sendResetCode, resetWithCode, logOut, removeAccount],
+    [state, active, today, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setDayNote, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, sendResetCode, resetWithCode, logOut, removeAccount],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

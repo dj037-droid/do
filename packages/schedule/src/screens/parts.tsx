@@ -14,8 +14,11 @@ export function EntryRow({
   checked,
   onToggle,
   leading,
+  day,
 }: {
   entry: Entry;
+  /** 이 줄이 어느 날의 것인지 ('이 날만 지우기'에 써요) */
+  day?: string;
   checked?: boolean;
   onToggle?: () => void;
   /** 줄 맨 앞에 붙는 것 */
@@ -37,7 +40,7 @@ export function EntryRow({
       <Text style={[{ fontSize: 15, fontWeight: '700', width: 46, letterSpacing: -0.2, color: isShuttle ? colors.faint : colors.ink }, type.num]}>{time}</Text>
       <Pressable
         style={({ pressed }) => [{ flex: 1, gap: 2 }, pressed && { opacity: 0.6 }]}
-        onPress={() => router.push(`/item/${item.id}` as never)}
+        onPress={() => router.push((day ? `/item/${item.id}?on=${day}` : `/item/${item.id}`) as never)}
         accessibilityRole="link"
         accessibilityLabel={`${time} ${title} 자세히`}
       >

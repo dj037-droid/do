@@ -59,6 +59,8 @@ export function daysLabel(days: number[]): string {
 }
 
 export function occursOn(item: Item, dateKey: string): boolean {
+  if (item.until && dateKey > item.until) return false;
+  if (item.skip?.includes(dateKey)) return false;
   if (item.days.length) return item.days.includes(fromDateKey(dateKey).getDay());
   if (item.monthDays?.length) {
     const d = fromDateKey(dateKey);
@@ -69,13 +71,18 @@ export function occursOn(item: Item, dateKey: string): boolean {
   return item.date === dateKey;
 }
 
+/** '앞으로 지우기'로 끝난 일정인가요? (지난 기록에는 남아요) */
+export const isEnded = (item: Pick<Item, 'until'>, todayKey: string) => !!item.until && item.until < todayKey;
+
 /** [1,15] → '매달 1·15일' */
 export const monthDaysLabel = (md: number[]) => `매달 ${[...md].sort((a, b) => a - b).join('·')}일`;
 
 /** 일정이 언제 있는지 한 줄로: '매주 월·수' / '매달 1·15일' / '12월 20일 (일)' */
-export function whenLabel(item: Pick<Item, 'days' | 'monthDays' | 'date'>): string {
-  if (item.days.length) return `매주 ${daysLabel(item.days)}`;
-  if (item.monthDays?.length) return monthDaysLabel(item.monthDays);
+const untilLabel = (k?: string) => (k ? ` · ${Number(k.slice(5, 7))}월 ${Number(k.slice(8))}일까지` : '');
+
+export function whenLabel(item: Pick<Item, 'days' | 'monthDays' | 'date' | 'until'>): string {
+  if (item.days.length) return `매주 ${daysLabel(item.days)}${untilLabel(item.until)}`;
+  if (item.monthDays?.length) return monthDaysLabel(item.monthDays) + untilLabel(item.until);
   return item.date ? dateLabel(item.date) : '';
 }
 

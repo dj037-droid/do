@@ -247,13 +247,14 @@ function AlreadyThere({ it, repeat, items }: { it: Item; repeat: 'week' | 'month
   );
 }
 
-export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> }) {
+export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item>; on?: string }) {
   const { items, saveItem, removeItem, kids, child } = useKids();
   const existing = items.find((i) => i.id === id);
   const [it, setIt] = useState<Item>(
     existing ?? { id: '', kind: 'academy', title: '', days: [], date: toDateKey(new Date()), start: '', remindMins: 10, alarm: true, ...draft },
   );
   const [tried, setTried] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
   const [bringText, setBringText] = useState((existing?.bring ?? []).join(', '));
   const set = (p: Partial<Item>) => setIt((x) => ({ ...x, ...p }));
   // 반복: 매주(요일) · 매달(날짜) · 하루만(달력)
@@ -410,16 +411,63 @@ export function ItemScreen({ id, draft }: { id: string; draft?: Partial<Item> })
       ) : null}
       <Button label="저장" icon="checkmark" onPress={save} style={{ marginTop: 18 }} />
       {existing ? (
-        <Button
-          label="이 일정 지우기"
-          variant="outline"
-          onPress={() => {
+        <DeleteChoices
+          item={existing}
+          on={on}
+          open={askDelete}
+          onOpen={() => setAskDelete(true)}
+          onCancel={() => setAskDelete(false)}
+          onSave={(next) => {
+            saveItem(next);
+            router.back();
+          }}
+          onRemove={() => {
             removeItem(existing.id);
             router.back();
           }}
-          style={{ marginTop: 10 }}
         />
       ) : null}
     </Screen>
+  );
+}
+
+/** 지우기: 반복 일정이면 '이 날만 · 이 날부터 앞으로 · 모두' 중에서 골라요 (달력 앱과 같은 방식) */
+function DeleteChoices({ item, on, open, onOpen, onCancel, onSave, onRemove }: { item: Item; on?: string; open: boolean; onOpen: () => void; onCancel: () => void; onSave: (next: Item) => void; onRemove: () => void }) {
+  const repeating = item.days.length > 0 || !!item.monthDays?.length;
+  const today = toDateKey(new Date());
+  const from = on && on >= today ? on : today;
+  const dayName = (k: string) => {
+    const d = fromDateKey(k);
+    return k === today ? '오늘' : `${d.getMonth() + 1}월 ${d.getDate()}일(${WEEKDAY[d.getDay()]})`;
+  };
+  const ending = item.until && item.until >= today ? item.until : undefined;
+  if (!repeating) return <Button label="이 일정 지우기" variant="outline" onPress={onRemove} style={{ marginTop: 10 }} />;
+  return (
+    <View style={{ marginTop: 10, gap: 10 }}>
+      {ending ? (
+        <Card style={{ gap: 8 }}>
+          <Text style={type.body}>{dayName(ending)}까지만 하고 끝나요.</Text>
+          <Button label="끝내지 않고 계속하기" variant="outline" onPress={() => onSave({ ...item, until: undefined })} />
+        </Card>
+      ) : null}
+      {!open ? (
+        <Button label="이 일정 지우기" variant="outline" onPress={onOpen} />
+      ) : (
+        <Card style={{ gap: 10 }}>
+          <Text style={type.label}>어떻게 지울까요?</Text>
+          {on && item.skip?.includes(on) !== true && on >= today ? (
+            <Button label={`${dayName(on)} 하루만 빼기`} variant="outline" onPress={() => onSave({ ...item, skip: [...(item.skip ?? []).filter((k) => k >= today), on] })} />
+          ) : null}
+          <Button
+            label={`${dayName(from)}부터 앞으로 지우기`}
+            variant="outline"
+            onPress={() => onSave({ ...item, until: toDateKey(addDays(fromDateKey(from), -1)) })}
+          />
+          <Muted>지난 날의 체크 기록은 그대로 남아요.</Muted>
+          <Button label="지난 기록까지 모두 지우기" variant="outline" onPress={onRemove} />
+          <Button label="취소" variant="outline" onPress={onCancel} />
+        </Card>
+      )}
+    </View>
   );
 }

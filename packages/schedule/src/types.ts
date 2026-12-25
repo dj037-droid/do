@@ -24,6 +24,10 @@ export interface Item {
   date?: string; // 'YYYY-MM-DD' (한 번만 있는 일정)
   /** 매달 반복하는 날 (1~31). 그달에 없는 날(예: 31일)은 그달 마지막 날에 해요 */
   monthDays?: number[];
+  /** 반복 일정의 마지막 날 'YYYY-MM-DD' (이 날까지만, '앞으로 지우기') */
+  until?: string;
+  /** 반복 일정에서 빼는 날 'YYYY-MM-DD' ('이 날만 지우기') */
+  skip?: string[];
   start: string; // 'HH:MM'
   end?: string; // 'HH:MM'
   place?: string;
