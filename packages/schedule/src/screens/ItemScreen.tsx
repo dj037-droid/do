@@ -1,9 +1,9 @@
 import { router, Stack } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
-import { Button, Card, Chip, colors, Muted, Row, Screen, SectionTitle, Title, type, Text } from '../ui';
+import { Modal, Pressable, TextInput, View } from 'react-native';
+import { Button, Card, Chip, colors, Icon, Muted, Row, Screen, SectionTitle, Title, type, Text } from '../ui';
 import { uid, useKids } from '../store';
-import { addDays, dateLabel, entriesOn, fromDateKey, KIND_LABEL, monthDaysLabel, readTime, timeWords, toDateKey, WEEKDAY } from '../time';
+import { addDays, dateLabel, entriesOn, occursOn, fromDateKey, KIND_LABEL, monthDaysLabel, readTime, timeWords, toDateKey, WEEKDAY } from '../time';
 import { DatePicker, MonthDayPicker } from './DatePicker';
 import type { Item, Kind, Shuttle } from '../types';
 import { REACTION_LABEL } from '../standards';
@@ -431,43 +431,70 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
   );
 }
 
-/** 지우기: 반복 일정이면 '이 날만 · 이 날부터 앞으로 · 모두' 중에서 골라요 (달력 앱과 같은 방식) */
+/** 지우기: 반복 일정이면 구글 달력처럼 '이 일정 · 이 일정 및 향후 일정 · 모든 일정' 중에서 골라요 */
 function DeleteChoices({ item, on, open, onOpen, onCancel, onSave, onRemove }: { item: Item; on?: string; open: boolean; onOpen: () => void; onCancel: () => void; onSave: (next: Item) => void; onRemove: () => void }) {
+  const [pick, setPick] = useState<'one' | 'after' | 'all'>('one');
   const repeating = item.days.length > 0 || !!item.monthDays?.length;
   const today = toDateKey(new Date());
-  const from = on && on >= today ? on : today;
-  const dayName = (k: string) => {
-    const d = fromDateKey(k);
-    return k === today ? '오늘' : `${d.getMonth() + 1}월 ${d.getDate()}일(${WEEKDAY[d.getDay()]})`;
-  };
+  // 어느 날의 일정인지: 달력·오늘에서 눌렀으면 그날, 목록에서 왔으면 오늘부터 가장 가까운 날
+  const day =
+    on ??
+    (() => {
+      for (let i = 0; i < 400; i++) {
+        const k = toDateKey(addDays(fromDateKey(today), i));
+        if (occursOn(item, k)) return k;
+      }
+      return today;
+    })();
+  const d = fromDateKey(day);
+  const dayName = `${d.getMonth() + 1}월 ${d.getDate()}일(${WEEKDAY[d.getDay()]})`;
   const ending = item.until && item.until >= today ? item.until : undefined;
   if (!repeating) return <Button label="이 일정 지우기" variant="outline" onPress={onRemove} style={{ marginTop: 10 }} />;
+  const confirm = () => {
+    if (pick === 'one') onSave({ ...item, skip: [...(item.skip ?? []).filter((k) => k >= today && k !== day), day] });
+    else if (pick === 'after') onSave({ ...item, until: toDateKey(addDays(d, -1)) });
+    else onRemove();
+  };
+  const options: [typeof pick, string, string?][] = [
+    ['one', '이 일정', dayName],
+    ['after', '이 일정 및 향후 일정', `${dayName}부터 · 지난 기록은 남아요`],
+    ['all', '모든 일정', '지난 기록까지 지워요'],
+  ];
   return (
     <View style={{ marginTop: 10, gap: 10 }}>
       {ending ? (
         <Card style={{ gap: 8 }}>
-          <Text style={type.body}>{dayName(ending)}까지만 하고 끝나요.</Text>
+          <Text style={type.body}>{Number(ending.slice(5, 7))}월 {Number(ending.slice(8))}일까지만 하고 끝나요.</Text>
           <Button label="끝내지 않고 계속하기" variant="outline" onPress={() => onSave({ ...item, until: undefined })} />
         </Card>
       ) : null}
-      {!open ? (
-        <Button label="이 일정 지우기" variant="outline" onPress={onOpen} />
-      ) : (
-        <Card style={{ gap: 10 }}>
-          <Text style={type.label}>어떻게 지울까요?</Text>
-          {on && item.skip?.includes(on) !== true && on >= today ? (
-            <Button label={`${dayName(on)} 하루만 빼기`} variant="outline" onPress={() => onSave({ ...item, skip: [...(item.skip ?? []).filter((k) => k >= today), on] })} />
-          ) : null}
-          <Button
-            label={`${dayName(from)}부터 앞으로 지우기`}
-            variant="outline"
-            onPress={() => onSave({ ...item, until: toDateKey(addDays(fromDateKey(from), -1)) })}
-          />
-          <Muted>지난 날의 체크 기록은 그대로 남아요.</Muted>
-          <Button label="지난 기록까지 모두 지우기" variant="outline" onPress={onRemove} />
-          <Button label="취소" variant="outline" onPress={onCancel} />
-        </Card>
-      )}
+      <Button label="이 일정 지우기" variant="outline" onPress={() => { setPick('one'); onOpen(); }} />
+      <Modal visible={open} transparent animationType="fade" onRequestClose={onCancel}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(17,19,22,0.45)', justifyContent: 'center', padding: 24 }}>
+          <View style={{ backgroundColor: colors.card, borderRadius: 24, padding: 22, gap: 4, width: '100%', maxWidth: 420, alignSelf: 'center' }}>
+            <Text style={[type.title, { marginBottom: 8 }]}>반복 일정 삭제</Text>
+            {options.map(([k, label, sub]) => (
+              <Pressable
+                key={k}
+                onPress={() => setPick(k)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: pick === k }}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 6, opacity: pressed ? 0.6 : 1 })}
+              >
+                <Icon name={pick === k ? 'radio-button-on' : 'radio-button-off'} size={22} color={pick === k ? colors.primary : colors.muted} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[type.body, { color: colors.ink, fontWeight: '600' }]}>{label}</Text>
+                  {sub ? <Text style={type.caption}>{sub}</Text> : null}
+                </View>
+              </Pressable>
+            ))}
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 12 }}>
+              <Button label="취소" variant="outline" onPress={onCancel} />
+              <Button label="확인" onPress={confirm} />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
