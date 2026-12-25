@@ -149,7 +149,7 @@ async function doSync(groups: { items: Item[]; name: string }[]): Promise<void> 
     for (const a of alarmsFor(item, childName)) {
       const [hour, minute] = a.at.split(':').map(Number);
       const content = { title: a.payload.title, body: a.payload.body, data: a.payload as unknown as Record<string, unknown>, sound: SOUND, categoryIdentifier: CATEGORY };
-      if (item.days.length && !item.until && !item.skip?.length) {
+      if (item.days.length && !item.until && !item.from && !item.skip?.length) {
         for (const day of item.days) {
           const weekday = ((day + a.dayShift + 7) % 7) + 1; // expo: 1=일 … 7=토
           await Notifications.scheduleNotificationAsync({

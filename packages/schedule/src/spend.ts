@@ -44,7 +44,9 @@ const idx = (k: string) => {
 export const spendLabel = (it: Item) => (it.kind === 'academy' ? it.title : `${it.title} (${KIND_LABEL[it.kind]})`);
 
 export function spendOf(items: Item[], now = new Date()): Spend {
-  const paid = items.filter((i) => i.fee && i.fee > 0 && i.kind !== 'other' && (i.days.length || i.monthDays?.length || i.date));
+  // '이 일정 및 향후 일정'으로 고친 새 일정은 시작하는 날 전까지 빼요 (예전 일정과 두 번 세지 않게)
+  const todayKey = `${ym(now)}-${String(now.getDate()).padStart(2, '0')}`;
+  const paid = items.filter((i) => i.fee && i.fee > 0 && i.kind !== 'other' && (i.days.length || i.monthDays?.length || i.date) && !(i.from && i.from > todayKey));
   const nowIdx = now.getFullYear() * 12 + now.getMonth();
   const yearStart = now.getFullYear() * 12;
   const rows = paid
