@@ -804,7 +804,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
             </Muted>
           ) : null}
           {ex.hard.length ? (
-            <Text style={[type.body, { color: colors.warn }]}>
+            <Text style={[type.body, { color: '#8A6512' }]}>
               힘들어하는 학원: {ex.hard.map((i) => `${i.title}(주 ${i.days.length}회)`).join(', ')}. 횟수를 줄이거나 쉬어 가는 것도 방법이에요.
             </Text>
           ) : null}

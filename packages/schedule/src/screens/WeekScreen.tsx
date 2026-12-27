@@ -12,9 +12,10 @@ const ORDER = [0, 1, 2, 3, 4, 5, 6]; // 보통 달력처럼 일요일부터
 
 /** 일정 종류마다 달력 칸 색 (배경, 글자) */
 export const KIND_TINT: Record<Kind, [string, string]> = {
-  kinder: ['#E6F6EC', '#1F7A47'],
-  academy: ['#FFEEDD', '#A8520F'],
-  study: ['#E6EEFE', '#2457C5'],
+  // 차분한 자연색 (2026-12-27 사용자 선택): 세이지 · 머스터드 · 하늘
+  kinder: ['#E8EFE3', '#4A6B3A'],
+  academy: ['#FAF0D4', '#8A6512'],
+  study: ['#E2EFF6', '#2F6B8A'],
   other: ['#F0F0F3', '#55585F'],
 };
 

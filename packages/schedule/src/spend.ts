@@ -7,7 +7,8 @@ import type { Item } from './types';
 import { KIND_LABEL } from './time';
 
 /** 학원마다 다른 색 (같은 분야라도 구분되게) */
-export const SPEND_COLORS = ['#2F6BEA', '#E0893A', '#3BAA6E', '#8B5CF6', '#D23B3B', '#0EA5A4', '#C2410C', '#5B5FC7', '#83868D'];
+/** 차분한 자연색 (하늘·머스터드·세이지·흙빛…) */
+export const SPEND_COLORS = ['#5E8FB0', '#D3A33B', '#7FA06B', '#B9876B', '#8A7CB5', '#C46F5E', '#4E9A94', '#A3A15A', '#83868D'];
 
 export interface SpendRow {
   item: Item;

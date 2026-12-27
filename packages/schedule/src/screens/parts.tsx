@@ -114,7 +114,7 @@ export function SharePreview({ text, title, onClose }: { text: string | null; ti
           {state !== 'idle' ? (
             <Muted>{state === 'copied' ? '복사했어요. 카톡 단톡방에 붙여 넣어 주세요.' : '여기서는 바로 보낼 수 없어요. 위 글자를 길게 눌러 복사해 주세요.'}</Muted>
           ) : (
-            <Muted>가족 단톡방에 보내 주세요.</Muted>
+            <Muted>카톡 채팅방에 보내 주세요.</Muted>
           )}
           <Button label="닫기" variant="outline" onPress={onClose} />
         </Pressable>
@@ -341,7 +341,7 @@ export function ScheduleShareCard({ hasShuttle, onMake }: { hasShuttle: boolean;
   );
   return (
     <Card style={{ gap: 10 }}>
-      <Muted>이모님·할머니께 카톡으로 보내요. 앱이 없어도 읽을 수 있어요.</Muted>
+      <Muted>가족·돌봄 선생님께 카톡으로 보내요. 앱이 없어도 읽을 수 있어요.</Muted>
       <Row>
         <Chip label="오늘" selected={days === 1} onPress={() => setDays(1)} />
         <Chip label="내일" selected={days === -1} onPress={() => setDays(-1)} />
