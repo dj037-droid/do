@@ -297,6 +297,10 @@ export function WeekScreen() {
                   close();
                   del(item, day);
                 }, true)}
+                {row('add-circle-outline', '이 날에 새 일정 넣기', '', () => {
+                  close();
+                  router.push(`/item/new?on=${day}` as never);
+                })}
                 <Button label="닫기" variant="outline" onPress={close} style={{ marginTop: 8 }} />
               </Pressable>
             );
