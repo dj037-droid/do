@@ -1,7 +1,7 @@
 import { router, Stack } from 'expo-router';
 import React, { useState } from 'react';
 import { Modal, Pressable, TextInput, View } from 'react-native';
-import { Button, Card, Chip, colors, Icon, Muted, Row, Screen, SectionTitle, Title, type, Text } from '../ui';
+import { Button, Card, Chip, colors, Disclosure, Icon, Muted, Row, Screen, SectionTitle, Title, type, Text } from '../ui';
 import { uid, useKids } from '../store';
 import { addDays, dateLabel, entriesOn, occursOn, fromDateKey, KIND_LABEL, monthDaysLabel, readTime, timeWords, toDateKey, WEEKDAY } from '../time';
 import { DatePicker, MonthDayPicker } from './DatePicker';
@@ -204,7 +204,8 @@ function TimeField({ label, value, onChange, error, optional, fallback }: { labe
 }
 
 /** 고른 날에 이미 있는 다른 일정 (겹치지 않게 보면서 넣어요) */
-function AlreadyThere({ it, repeat, items }: { it: Item; repeat: 'week' | 'month' | 'once'; items: Item[] }) {
+function AlreadyThere({ it, repeat, items, startOpen }: { it: Item; repeat: 'week' | 'month' | 'once'; items: Item[]; startOpen: boolean }) {
+  const [open, setOpen] = useState(startOpen);
   const others = items.filter((x) => x.id !== it.id);
   const now = new Date();
   // 보여 줄 날짜: 매주 → 고른 요일마다 다가오는 날, 매달 → 다가오는 그 날짜(최대 3개), 하루만 → 그 날
@@ -219,9 +220,13 @@ function AlreadyThere({ it, repeat, items }: { it: Item; repeat: 'week' | 'month
     }
   } else if (it.date) keys = [it.date];
   if (!keys.length) return null;
+  if (!open) return <Disclosure open={false} onPress={() => setOpen(true)} label="이 날 이미 있는 일정 보기" align="left" icon="calendar-outline" />;
   return (
     <View style={{ backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 8 }}>
-      <Text style={[type.caption, { fontWeight: '700', color: colors.text }]}>이 날 이미 있는 일정</Text>
+      <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="이 날 이미 있는 일정 접기" style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={[type.caption, { fontWeight: '700', color: colors.text, flex: 1 }]}>이 날 이미 있는 일정</Text>
+        <Icon name="chevron-up" size={14} color={colors.muted} />
+      </Pressable>
       {keys.map((k) => {
         const list = entriesOn(others, k).filter((e) => e.role === 'main');
         const d = fromDateKey(k);
@@ -256,6 +261,10 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
   const [tried, setTried] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
   const [editAsk, setEditAsk] = useState<Item | null>(null);
+  // 접어 둔 칸: 이미 적어 둔 게 있으면 처음부터 펼쳐요
+  const [more, setMore] = useState(!!(existing?.phone || existing?.bring?.length));
+  const [showFee, setShowFee] = useState(!!(existing?.fee || existing?.reaction || existing?.travelMins));
+  const [showShuttle, setShowShuttle] = useState(!!(existing?.shuttle && Object.values(existing.shuttle).some(Boolean)));
   const [bringText, setBringText] = useState((existing?.bring ?? []).join(', '));
   const set = (p: Partial<Item>) => setIt((x) => ({ ...x, ...p }));
   // 반복: 매주(요일) · 매달(날짜) · 하루만(달력)
@@ -352,23 +361,33 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
             <DatePicker value={it.date} onPick={(date) => set({ date })} />
           </View>
         )}
-        <AlreadyThere it={it} repeat={repeat} items={items} />
+        <AlreadyThere it={it} repeat={repeat} items={items} startOpen={!existing} />
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           <TimeField label="시작 (없어도 돼요)" value={it.start} onChange={(start) => set({ start })} error={tried && badTime(it.start)} optional />
           {it.start ? <TimeField label="끝 (없어도 돼요)" value={it.end} onChange={(end) => set({ end })} error={tried && badTime(it.end)} optional fallback={shift(readTime(it.start), 60)} /> : null}
         </View>
         <Field label="장소 · 학원 이름" value={it.place} onChange={(place) => set({ place })} />
-        <Field label="연락처" value={it.phone} onChange={(phone) => set({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />
         <Field label={it.kind === 'study' ? '공부 내용' : '메모'} value={it.memo} onChange={(memo) => set({ memo })} placeholder={it.kind === 'study' ? '예: 학습지 1장' : '예: 2층 201호'} />
-        {it.kind !== 'study' ? (
+        {/* 자주 안 쓰는 칸은 접어 둬요 (적어 둔 게 있으면 펼쳐서 보여요) */}
+        {more ? (
           <>
-            <Field label="챙길 것 (쉼표로 나눠 적기)" value={bringText} onChange={setBringText} placeholder="예: 도복, 띠, 물병" />
-            <Muted>오늘·달력 일정에 챙길 것이 함께 보여요.</Muted>
+            <Field label="연락처" value={it.phone} onChange={(phone) => set({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />
+            {it.kind !== 'study' ? (
+              <>
+                <Field label="챙길 것 (쉼표로 나눠 적기)" value={bringText} onChange={setBringText} placeholder="예: 도복, 띠, 물병" />
+                <Muted>오늘·달력 일정에 챙길 것이 함께 보여요.</Muted>
+              </>
+            ) : null}
           </>
-        ) : null}
+        ) : (
+          <Disclosure open={false} onPress={() => setMore(true)} label={it.kind === 'study' ? '연락처 적기' : '연락처 · 챙길 것 적기'} align="left" icon="add" />
+        )}
       </Card>
 
-      {fee ? (
+      {fee && !showFee ? (
+        <Disclosure open={false} onPress={() => setShowFee(true)} label={`${fee.title} 적기`} align="left" icon="add" style={{ marginTop: 14 }} />
+      ) : null}
+      {fee && showFee ? (
         <>
           <SectionTitle>{fee.title}</SectionTitle>
           <Card style={{ gap: 12 }}>
@@ -400,6 +419,11 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
         </>
       ) : null}
 
+      {it.kind !== 'study' && !showShuttle ? (
+        <Disclosure open={false} onPress={() => setShowShuttle(true)} label="셔틀 타요 (승차·하차 시간 적기)" align="left" icon="bus-outline" style={{ marginTop: 6 }} />
+      ) : null}
+      {showShuttle ? (
+        <>
       <SectionTitle>셔틀</SectionTitle>
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
@@ -416,6 +440,8 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
         </View>
         <Muted>셔틀이 없으면 비워 두세요. 승차 시간이 있으면 그 전에 알려 드려요.</Muted>
       </Card>
+        </>
+      ) : null}
 
       <SectionTitle>알림</SectionTitle>
       <Row>

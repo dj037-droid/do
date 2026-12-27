@@ -180,6 +180,8 @@ export function ManageScreen() {
     removeKid,
   } = useKids();
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  // 아이 이름·그림·나이는 자주 안 바꾸니 한 줄로 접어 둬요
+  const [editKid, setEditKid] = useState(false);
   const setPay = (p: Partial<PayRule>) =>
     setSettings({ ...settings, pay: { ...settings.pay, ...p } });
   const [perm, setPerm] = useState<string | null>(null);
@@ -198,7 +200,7 @@ export function ManageScreen() {
 
   return (
     <Screen>
-      <Title sub="눌러서 고치고, 아래 버튼으로 새 일정을 넣어요">설정</Title>
+      <Title sub="일정을 누르면 고칠 수 있어요">설정</Title>
       <Button
         label="일정 추가"
         icon="add"
@@ -221,6 +223,23 @@ export function ManageScreen() {
       </SectionTitle>
       <KidSwitcher />
       <Card style={{ gap: 10 }}>
+        <Pressable
+          onPress={() => setEditKid(!editKid)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: editKid }}
+          accessibilityLabel={`${child.name} 이름·그림·나이 고치기`}
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, opacity: pressed ? 0.6 : 1 })}
+        >
+          <Text style={{ fontSize: 30 }}>{child.avatar ?? "🐰"}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[type.label, { fontSize: 17 }]}>{child.name}</Text>
+            <Text style={type.caption}>{ageLabel(child.ageYears)}</Text>
+          </View>
+          <Text style={[type.caption, { color: colors.muted, fontWeight: "600" }]}>{editKid ? "접기" : "고치기"}</Text>
+          <Icon name={editKid ? "chevron-up" : "chevron-down"} size={14} color={colors.muted} />
+        </Pressable>
+        {editKid ? (
+          <>
         <TextInput
           value={child.name}
           onChangeText={(name) => setChild({ ...child, name })}
@@ -279,7 +298,18 @@ export function ManageScreen() {
             style={{ minHeight: 44 }}
           />
         ) : null}
+          </>
+        ) : null}
       </Card>
+
+      <SectionTitle>어린이집·유치원 · 기타</SectionTitle>
+      <ListCard items={others} />
+      <SectionTitle>학원 · 셔틀</SectionTitle>
+      <ListCard items={academies} />
+      <SectionTitle>오전 학습</SectionTitle>
+      <ListCard items={studyAm} />
+      <SectionTitle>오후 학습</SectionTitle>
+      <ListCard items={studyPm} />
 
       <SectionTitle>계정 · 백업</SectionTitle>
       <AccountCard />
@@ -290,15 +320,6 @@ export function ManageScreen() {
           <FamilyShareCard />
         </>
       ) : null}
-
-      <SectionTitle>어린이집·유치원 · 기타</SectionTitle>
-      <ListCard items={others} />
-      <SectionTitle>학원 · 셔틀</SectionTitle>
-      <ListCard items={academies} />
-      <SectionTitle>오전 학습</SectionTitle>
-      <ListCard items={studyAm} />
-      <SectionTitle>오후 학습</SectionTitle>
-      <ListCard items={studyPm} />
 
       {FEATURES.rewards ? (
         <>

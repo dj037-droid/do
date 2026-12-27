@@ -175,6 +175,10 @@ export function TodayScreen() {
         </>
       ) : null}
 
+      {/* 아이에게 줄 종이 체크리스트: 이 앱의 핵심이라 오늘 일정 바로 아래 */}
+      <SectionTitle>종이 체크리스트</SectionTitle>
+      <PrintCard />
+
       {/* 일정 추가하기: 오늘 일정 바로 아래 */}
       <View style={{ marginTop: 18, gap: 8 }}>
         <Text style={[type.caption, { fontWeight: '700', color: colors.text }]}>일정 추가하기</Text>
@@ -192,9 +196,6 @@ export function TodayScreen() {
         </>
       ) : null}
 
-      {/* 아이에게 줄 종이 체크리스트 */}
-      <SectionTitle>종이 체크리스트</SectionTitle>
-      <PrintCard />
 
       {hasStudy ? (
         <>
