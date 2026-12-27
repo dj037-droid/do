@@ -216,10 +216,10 @@ export function FeeOverviewCard({ ageYears, future, fun }: { ageYears: number; f
       {budget > 0 ? (
         <View style={{ gap: 6 }}>
           <View style={{ height: 12, borderRadius: 6, backgroundColor: colors.surface, overflow: 'hidden' }} accessible accessibilityLabel={`예산 ${wonBig(budget)} 중 ${wonBig(m)}`}>
-            <View style={{ width: `${Math.min(100, (m / budget) * 100)}%`, height: '100%', backgroundColor: over > 0 ? '#D3A33B' : '#7FA06B', borderRadius: 6 }} />
+            <View style={{ width: `${Math.min(100, (m / budget) * 100)}%`, height: '100%', backgroundColor: over > 0 ? '#E07A5F' : '#7FA06B', borderRadius: 6 }} />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={[type.caption, { flex: 1, color: over > 0 ? '#8A6512' : '#4A6B3A', fontWeight: '700' }]}>
+            <Text style={[type.caption, { flex: 1, color: over > 0 ? '#B4483A' : '#4A6B3A', fontWeight: '700' }]}>
               {over > 0 ? `예산 ${wonBig(budget)}보다 ${wonBig(over)} 많아요` : over === 0 ? `예산 ${wonBig(budget)}에 딱 맞아요` : `예산 ${wonBig(budget)}까지 ${wonBig(-over)} 남았어요`}
             </Text>
             <Text onPress={openPick} style={[type.caption, { color: colors.primaryInk, fontWeight: '800' }]} accessibilityRole="button">
