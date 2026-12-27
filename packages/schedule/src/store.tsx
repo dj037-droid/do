@@ -130,6 +130,8 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
   saveItem: (item: Item) => void;
   removeItem: (id: string) => Item | undefined;
   restoreItem: (item: Item) => void;
+  /** 설정 탭 목록 순서 바꾸기: ids 순서대로 order를 0,1,2… 로 */
+  reorderItems: (ids: string[]) => void;
   toggleDone: (dateKey: string, itemId: string) => void;
   setChild: (c: Child) => void;
   setWishes: (w: { small: string[]; big: string[] }) => void;
@@ -538,6 +540,11 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const restoreItem = useCallback((item: Item) => updateKid((k) => ({ ...k, items: [...k.items, item] })), [updateKid]);
+  const reorderItems = useCallback(
+    (ids: string[]) =>
+      updateKid((k) => ({ ...k, items: k.items.map((i) => (ids.includes(i.id) ? { ...i, order: ids.indexOf(i.id) } : i)) })),
+    [updateKid],
+  );
 
   const toggleDone = useCallback(
     (dateKey: string, itemId: string) =>
@@ -688,6 +695,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       saveItem,
       removeItem,
       restoreItem,
+      reorderItems,
       toggleDone,
       setChild,
       setWishes,
@@ -706,7 +714,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       addKid,
       removeKid,
     }),
-    [state, active, today, ready, saveItem, removeItem, restoreItem, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setDayNote, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, sendResetCode, resetWithCode, logOut, removeAccount],
+    [state, active, today, ready, saveItem, removeItem, restoreItem, reorderItems, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setDayNote, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, sendResetCode, resetWithCode, logOut, removeAccount],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

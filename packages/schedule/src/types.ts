@@ -39,6 +39,8 @@ export interface Item {
   shuttle?: Shuttle;
   /** 챙길 것 (예: 도복, 물병) */
   bring?: string[];
+  /** 설정 탭 목록에서 엄마가 끌어서 정한 순서 (없으면 요일·시간 순서) */
+  order?: number;
   /** 몇 분 전에 알릴지 (0 = 정각) */
   remindMins: number;
   alarm: boolean;

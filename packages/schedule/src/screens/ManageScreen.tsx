@@ -1,6 +1,6 @@
 import { router } from "expo-router";
-import React, { useState } from "react";
-import { Linking, Platform, Pressable, TextInput, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { Animated, Linking, PanResponder, Platform, Pressable, TextInput, View } from "react-native";
 import {
   Button,
   Card,
@@ -65,16 +65,126 @@ function ItemRow({ item }: { item: Item }) {
   );
 }
 
-function ListCard({ items }: { items: Item[] }) {
+/** 순서를 정하지 않은 일정: 매주(첫 요일 월→일, 시간) → 매달(첫 날짜) → 하루만(날짜) */
+function defaultRank(i: Item): string {
+  const t = String(toMin(i.start)).padStart(4, "0");
+  if (i.days.length) return `0${Math.min(...i.days.map((d) => (d + 6) % 7))}${t}`;
+  if (i.monthDays?.length) return `1${String(Math.min(...i.monthDays)).padStart(2, "0")}${t}`;
+  return `2${i.date ?? ""}${t}`;
+}
+/** 엄마가 끌어서 정한 순서가 먼저, 새로 넣은 일정(순서 없음)은 그 아래에 요일·시간 순서로 */
+export const byListOrder = (a: Item, b: Item) =>
+  (a.order ?? 1e9) - (b.order ?? 1e9) || defaultRank(a).localeCompare(defaultRank(b));
+
+/**
+ * 묶음 하나의 일정 목록. 왼쪽 ≡ 손잡이를 누른 채 위아래로 끌면 순서가 바뀌어요(같은 묶음 안에서만).
+ * 끄는 동안에는 화면 스크롤을 멈춰요(onDrag).
+ */
+function ListCard({ items, onDrag }: { items: Item[]; onDrag: (on: boolean) => void }) {
+  const { reorderItems } = useKids();
+  const heights = useRef<number[]>([]);
+  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
+  const dy = useRef(new Animated.Value(0)).current;
+  const live = useRef({ from: -1, to: -1 });
+  const ids = useRef<string[]>([]);
+  ids.current = items.map((i) => i.id);
+  // 끄는 도중 화면이 다시 그려져도 손잡이가 그대로 이어지게, 손잡이와 최신 값은 ref에 둬요
+  const latest = useRef({ reorderItems, onDrag });
+  latest.current = { reorderItems, onDrag };
+  const pans = useRef<ReturnType<typeof PanResponder.create>[]>([]);
+
+  const targetOf = (from: number, moved: number) => {
+    let to = from;
+    let rest = moved;
+    if (rest > 0) {
+      while (to < ids.current.length - 1 && rest > (heights.current[to + 1] ?? 60) / 2) {
+        rest -= heights.current[to + 1] ?? 60;
+        to++;
+      }
+    } else {
+      while (to > 0 && -rest > (heights.current[to - 1] ?? 60) / 2) {
+        rest += heights.current[to - 1] ?? 60;
+        to--;
+      }
+    }
+    return to;
+  };
+
+  const makePan = (index: number) =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onShouldBlockNativeResponder: () => true,
+      onPanResponderGrant: () => {
+        live.current = { from: index, to: index };
+        dy.setValue(0);
+        setDrag({ from: index, to: index });
+        latest.current.onDrag(true);
+      },
+      onPanResponderMove: (_, g) => {
+        dy.setValue(g.dy);
+        const to = targetOf(index, g.dy);
+        if (to !== live.current.to) {
+          live.current.to = to;
+          setDrag({ from: index, to });
+        }
+      },
+      onPanResponderRelease: () => finish(),
+      onPanResponderTerminate: () => finish(),
+    });
+
+  const finish = () => {
+    const { from, to } = live.current;
+    if (from >= 0 && to >= 0 && from !== to) {
+      const next = [...ids.current];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      latest.current.reorderItems(next);
+    }
+    live.current = { from: -1, to: -1 };
+    dy.setValue(0);
+    setDrag(null);
+    latest.current.onDrag(false);
+  };
+  const panFor = (i: number) => (pans.current[i] ??= makePan(i));
+
   if (!items.length) return <Muted>아직 없어요.</Muted>;
+  const h = drag ? heights.current[drag.from] ?? 60 : 0;
   return (
-    <Card style={{ paddingVertical: 4 }}>
-      {items.map((it, i) => (
-        <React.Fragment key={it.id}>
-          {i > 0 ? <Divider /> : null}
-          <ItemRow item={it} />
-        </React.Fragment>
-      ))}
+    <Card style={{ paddingVertical: 4, paddingLeft: 6 }}>
+      {items.map((it, i) => {
+        const lifted = drag?.from === i;
+        // 끄는 줄이 지나간 자리의 줄들은 한 칸씩 비켜 줘요
+        const shift = !drag || lifted ? 0 : drag.from < i && i <= drag.to ? -h : drag.to <= i && i < drag.from ? h : 0;
+        return (
+          <Animated.View
+            key={it.id}
+            onLayout={(e) => (heights.current[i] = e.nativeEvent.layout.height)}
+            style={{
+              flexDirection: "row",
+              alignItems: "stretch",
+              zIndex: lifted ? 10 : 0,
+              transform: [{ translateY: lifted ? dy : shift }],
+              backgroundColor: lifted ? colors.card : "transparent",
+              borderRadius: lifted ? 14 : 0,
+              ...(lifted ? { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 } : null),
+            }}
+          >
+            <View
+              {...panFor(i).panHandlers}
+              accessibilityLabel={`${it.title} 순서 바꾸기 손잡이`}
+              style={{ width: 40, alignItems: "center", justifyContent: "center", cursor: "grab" } as never}
+            >
+              <Icon name="reorder-three-outline" size={22} color={lifted ? colors.ink : colors.muted} />
+            </View>
+            <View style={{ flex: 1, paddingRight: 8 }}>
+              {i > 0 && !lifted ? <Divider /> : null}
+              <ItemRow item={it} />
+            </View>
+          </Animated.View>
+        );
+      })}
     </Card>
   );
 }
@@ -186,7 +296,8 @@ export function ManageScreen() {
     setSettings({ ...settings, pay: { ...settings.pay, ...p } });
   const [perm, setPerm] = useState<string | null>(null);
   const [tested, setTested] = useState(false);
-  const byStart = (a: Item, b: Item) => toMin(a.start) - toMin(b.start);
+  const [dragging, setDragging] = useState(false);
+  const byStart = byListOrder;
   const academies = items.filter((i) => i.kind === "academy").sort(byStart);
   const studyAm = items
     .filter((i) => i.kind === "study" && toMin(i.start) < 720)
@@ -199,8 +310,8 @@ export function ManageScreen() {
     .sort(byStart);
 
   return (
-    <Screen>
-      <Title sub="일정을 누르면 고칠 수 있어요">설정</Title>
+    <Screen scrollEnabled={!dragging}>
+      <Title sub="일정을 누르면 고칠 수 있어요 · ≡을 끌면 순서가 바뀌어요">설정</Title>
       <Button
         label="일정 추가"
         icon="add"
@@ -303,13 +414,13 @@ export function ManageScreen() {
       </Card>
 
       <SectionTitle>어린이집·유치원 · 기타</SectionTitle>
-      <ListCard items={others} />
+      <ListCard items={others} onDrag={setDragging} />
       <SectionTitle>학원 · 셔틀</SectionTitle>
-      <ListCard items={academies} />
+      <ListCard items={academies} onDrag={setDragging} />
       <SectionTitle>오전 학습</SectionTitle>
-      <ListCard items={studyAm} />
+      <ListCard items={studyAm} onDrag={setDragging} />
       <SectionTitle>오후 학습</SectionTitle>
-      <ListCard items={studyPm} />
+      <ListCard items={studyPm} onDrag={setDragging} />
 
       <SectionTitle>계정 · 백업</SectionTitle>
       <AccountCard />
