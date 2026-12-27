@@ -62,6 +62,8 @@ export interface Settings {
   area?: string;
   /** 칭찬 월급 규칙 */
   pay: PayRule;
+  /** 아이마다 한 달 교육비 예산 (원, 아이 id → 금액). 없으면 예산 선을 안 그려요 */
+  feeBudget?: Record<string, number>;
 }
 
 /** 아이 한 명의 정보. 아이마다 일정·완료 기록·성향을 따로 가집니다 (duty는 예전 버전 호환용으로만 남김) */

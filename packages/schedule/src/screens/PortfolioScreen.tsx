@@ -26,7 +26,8 @@ import {
   SCHOOL_DISTRICTS,
 } from '../portfolio';
 import { KidSwitcher } from './parts';
-import { SpendCard } from './SpendCard';
+import { FeeOverviewCard, SpendCard } from './SpendCard';
+import { spendOf } from '../spend';
 import {
   DEFAULT_BEDTIME,
   DEFAULT_WAKE,
@@ -49,7 +50,7 @@ import { shareText } from '../share';
 import { aiPrompt, ASK_TOPICS, feeFuture, feeLevel, feeShareText, THINGS_NOTE, wonBig, type AskTopic } from '../insight';
 
 /** 이대로 계속하면? 한 달 교육비가 이어질 때 모이는 금액 (재미용) */
-function FeeFutureCard({ monthly, ageYears }: { monthly: number; ageYears: number }) {
+function FeeFutureCard({ monthly, ageYears, plain }: { monthly: number; ageYears: number; plain?: boolean }) {
   const [msg, setMsg] = useState('');
   const [open, setOpen] = useState(false);
   const lv = feeLevel(monthly);
@@ -65,8 +66,9 @@ function FeeFutureCard({ monthly, ageYears }: { monthly: number; ageYears: numbe
     const r = await shareText(feeShareText(monthly, ageYears));
     setMsg(r === 'copied' ? '복사했어요. 카톡에 붙여 넣어 보내 주세요.' : r === 'failed' ? '보내지 못했어요. 다시 눌러 주세요.' : '');
   };
+  const Wrap = plain ? View : Card;
   return (
-    <Card style={{ gap: 12 }}>
+    <Wrap style={[{ gap: 12 }, plain && { backgroundColor: colors.surface, borderRadius: 16, padding: 14 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Text style={{ fontSize: 40 }} accessibilityElementsHidden importantForAccessibility="no">
           {lv.emoji}
@@ -95,7 +97,7 @@ function FeeFutureCard({ monthly, ageYears }: { monthly: number; ageYears: numbe
       <Muted>{open ? `지금 비용이 그대로 이어진다고 가정한 재미용 계산이에요. ${THINGS_NOTE}` : '지금 비용이 그대로 이어진다고 가정한 재미용 계산이에요.'}</Muted>
       <Button label="카톡으로 자랑하기" icon="chatbubble" onPress={share} />
       {msg ? <Muted>{msg}</Muted> : null}
-    </Card>
+    </Wrap>
   );
 }
 
@@ -626,9 +628,13 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
 
       {seg === 'analysis' ? (
         <>
-        {/* 후킹 카드: 교육비 레벨 · AI에게 물어보기 · 동네 학원 */}
-        <SectionTitle>🚘 재미로 보는 우리 집 교육비 레벨</SectionTitle>
-        <FeeFutureCard monthly={ex.fee} ageYears={child.ageYears} />
+        {/* 맨 위: 우리 집 교육비 한눈에 (재미 비유는 안에 접어 둠) · AI에게 물어보기 · 동네 학원 */}
+        <SectionTitle>우리 집 교육비 한눈에</SectionTitle>
+        <FeeOverviewCard
+          ageYears={child.ageYears}
+          future={feeFuture(spendOf(items).monthly, child.ageYears)}
+          fun={<FeeFutureCard monthly={spendOf(items).monthly} ageYears={child.ageYears} plain />}
+        />
 
         <SectionTitle>AI에게 물어보기 · 학습 컨설팅 프롬프트</SectionTitle>
         <AskAiCard ageYears={child.ageYears} make={(topic) => aiPrompt({ child, p, official, ex, items, topic })} />
