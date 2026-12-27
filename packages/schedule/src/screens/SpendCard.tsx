@@ -216,7 +216,7 @@ export function FeeOverviewCard({ ageYears, future, fun }: { ageYears: number; f
       {budget > 0 ? (
         <View style={{ gap: 6 }}>
           <View style={{ height: 12, borderRadius: 6, backgroundColor: colors.surface, overflow: 'hidden' }} accessible accessibilityLabel={`예산 ${wonBig(budget)} 중 ${wonBig(m)}`}>
-            <View style={{ width: `${Math.min(100, (m / budget) * 100)}%`, height: '100%', backgroundColor: over > 0 ? '#8A6512' : '#7FA06B', borderRadius: 6 }} />
+            <View style={{ width: `${Math.min(100, (m / budget) * 100)}%`, height: '100%', backgroundColor: over > 0 ? '#D3A33B' : '#7FA06B', borderRadius: 6 }} />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={[type.caption, { flex: 1, color: over > 0 ? '#8A6512' : '#4A6B3A', fontWeight: '700' }]}>
@@ -291,7 +291,7 @@ export function FeeOverviewCard({ ageYears, future, fun }: { ageYears: number; f
                 <Text style={[type.caption, type.num, { color: colors.text, fontWeight: '700' }]}>{wonBig(f.total)}</Text>
               </View>
               <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.surface, overflow: 'hidden' }}>
-                <View style={{ width: `${Math.max(2, (f.total / maxFuture) * 100)}%`, height: '100%', backgroundColor: colors.ink, opacity: 0.75, borderRadius: 4 }} />
+                <View style={{ width: `${Math.max(2, (f.total / maxFuture) * 100)}%`, height: '100%', backgroundColor: '#5E8FB0', borderRadius: 4 }} />
               </View>
             </View>
           ))}
