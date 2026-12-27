@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
-import { Button, Card, colors, Divider, Icon, IconButton, Muted, Screen, SectionTitle, Snackbar, Title, type, Text } from '../ui';
+import { Button, Card, colors, Divider, Icon, IconButton, Muted, Screen, Snackbar, Title, type, Text } from '../ui';
 import { useKids } from '../store';
-import { dateLabel, entriesOn, fromDateKey, toDateKey, toMin, WEEKDAY } from '../time';
+import { dateLabel, entriesOn, fromDateKey, toDateKey, WEEKDAY } from '../time';
 import type { Entry, Item, Kind } from '../types';
 import { EntryRow, KidSwitcher } from './parts';
 import { ScopeDialog, type Scope } from './ItemScreen';
@@ -63,9 +63,8 @@ export function WeekScreen() {
   const cells = [...Array.from({ length: lead }, () => 0), ...Array.from({ length: last }, (_, i) => i + 1)];
   while (cells.length % 7) cells.push(0);
 
-  const entries = entriesOn(items, selected);
-  const am = entries.filter((e) => toMin(e.time) < 12 * 60);
-  const pm = entries.filter((e) => toMin(e.time) >= 12 * 60);
+  // 달력 아래 목록은 구글 캘린더처럼 한 줄 목록 (셔틀 승·하차는 '오늘' 탭에서 봐요)
+  const entries = entriesOn(items, selected).filter((e) => e.role === 'main');
   const checked = done[selected] ?? [];
   const sel = fromDateKey(selected);
 
@@ -85,10 +84,9 @@ export function WeekScreen() {
     goMonth(new Date());
   };
 
-  const block = (label: string, list: Entry[]) =>
+  const block = (list: Entry[]) =>
     list.length ? (
-      <View>
-        <SectionTitle>{label}</SectionTitle>
+      <View style={{ marginTop: 10 }}>
         <Card style={{ paddingVertical: 4 }}>
           {list.map((e, i) => (
             <React.Fragment key={e.key}>
@@ -101,19 +99,38 @@ export function WeekScreen() {
     ) : null;
 
   return (
-    <Screen>
+    <Screen
+      footer={
+        // 구글 캘린더처럼 오른쪽 아래 + 버튼: 고른 날에 새 일정
+        <View pointerEvents="box-none" style={{ alignItems: 'flex-end' }}>
+          <Pressable
+            onPress={() => router.push(`/item/new?on=${selected}` as never)}
+            accessibilityRole="button"
+            accessibilityLabel={`${sel.getMonth() + 1}월 ${sel.getDate()}일에 새 일정 넣기`}
+            style={({ pressed }) => ({ width: 60, height: 60, borderRadius: 20, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 })}
+          >
+            <Icon name="add" size={30} color="#fff" />
+          </Pressable>
+        </View>
+      }
+    >
       <KidSwitcher style={{ marginTop: 4 }} />
-      <Title sub="날짜를 누르면 그날 일정이 나오고, 길게 누르면 바로 고쳐요">{kids.length > 1 ? `${child.name}의 달력` : '달력'}</Title>
+      <Title sub="날짜를 누르면 아래에 그날 일정이 나와요">{kids.length > 1 ? `${child.name}의 달력` : '달력'}</Title>
 
       <View style={{ backgroundColor: colors.card, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 4, borderWidth: 1, borderColor: colors.line, marginTop: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
-          <IconButton name="chevron-back" label="지난달" color={colors.ink} onPress={() => goMonth(new Date(y, m - 1, 1))} />
-          <Pressable onPress={goToday} accessibilityRole="button" accessibilityLabel="오늘로 가기" style={{ alignItems: 'center' }}>
-            <Text style={type.label}>
-              {y}년 {m + 1}월
-            </Text>
-            {toDateKey(month).slice(0, 7) !== today.slice(0, 7) || selected !== today ? <Text style={[type.caption, { color: colors.primary }]}>오늘로</Text> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 12, paddingRight: 2, gap: 2 }}>
+          <Text style={[type.title, { flex: 1, fontSize: 20 }]}>
+            {y}년 {m + 1}월
+          </Text>
+          <Pressable
+            onPress={goToday}
+            accessibilityRole="button"
+            accessibilityLabel="오늘로 가기"
+            style={({ pressed }) => ({ height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.line, justifyContent: 'center', backgroundColor: pressed ? colors.surface : colors.card, marginRight: 2 })}
+          >
+            <Text style={[type.caption, { color: colors.ink, fontWeight: '700' }]}>오늘</Text>
           </Pressable>
+          <IconButton name="chevron-back" label="지난달" color={colors.ink} onPress={() => goMonth(new Date(y, m - 1, 1))} />
           <IconButton name="chevron-forward" label="다음 달" color={colors.ink} onPress={() => goMonth(new Date(y, m + 1, 1))} />
         </View>
         <View style={{ flexDirection: 'row', marginTop: 2 }}>
@@ -182,16 +199,16 @@ export function WeekScreen() {
       </View>
 
       <Text style={[type.title, { marginTop: 18 }]}>{dateLabel(selected)}</Text>
-      {entries.length ? <Muted>일정을 누르면 바로 고칠 수 있어요.</Muted> : <Muted>이 날은 일정이 없어요.</Muted>}
-      {block('오전', am)}
-      {block('오후', pm)}
-      <Button
-        label={`${sel.getMonth() + 1}월 ${sel.getDate()}일(${WEEKDAY[sel.getDay()]})에 일정 넣기`}
-        icon="add"
-        variant="outline"
-        onPress={() => router.push(`/item/new?on=${selected}` as never)}
-        style={{ marginTop: 16 }}
-      />
+      {entries.length ? (
+        block(entries)
+      ) : (
+        <>
+          <Muted>이 날은 일정이 없어요.</Muted>
+          <Button label="이 날에 일정 넣기" icon="add" variant="outline" onPress={() => router.push(`/item/new?on=${selected}` as never)} style={{ marginTop: 12 }} />
+        </>
+      )}
+      {/* + 버튼이 마지막 일정을 가리지 않게 */}
+      <View style={{ height: 72 }} />
 
       <Modal visible={!!quick} transparent animationType="fade" onRequestClose={() => setQuick(null)}>
         <Pressable onPress={() => setQuick(null)} accessibilityLabel="닫기" style={{ flex: 1, backgroundColor: 'rgba(17,19,22,0.45)', justifyContent: 'flex-end' }}>

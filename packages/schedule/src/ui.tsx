@@ -121,7 +121,7 @@ export function Screen({
       </ScrollView>
       {footer ? (
         <View pointerEvents="box-none" style={[styles.footer, noTabs && { bottom: 0, paddingBottom: 24, paddingTop: 12, backgroundColor: colors.bg }]}>
-          <View style={styles.footerInner}>{footer}</View>
+          <View pointerEvents="box-none" style={styles.footerInner}>{footer}</View>
         </View>
       ) : null}
     </SafeAreaView>
