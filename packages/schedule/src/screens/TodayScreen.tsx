@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { shuttleDayText, shuttleWeekText, withAppLink } from '../share';
+import { scheduleText } from '../share';
 import { Avatar, Button, Card, colors, FONT, Divider, Glow, Icon, Muted, Pill, PressableScale, Screen, SectionTitle, Snackbar, type, Text } from '../ui';
 import { useKids } from '../store';
 import { dateLabel, entriesOn, leftLabel, nextShuttle, toDateKey, WEEKDAY } from '../time';
 import { dayComplete, itemsToCheck } from '../rewards';
 import { describe } from '../parse';
 import type { Item } from '../types';
-import { EntryRow, SharePreview, QuickAddPanel, KidSwitcher } from './parts';
+import { EntryRow, SharePreview, QuickAddPanel, KidSwitcher, ScheduleShareCard } from './parts';
 import { PrintCard } from './PrintCard';
 import { isQuiet } from '../quiet';
 
@@ -185,14 +185,11 @@ export function TodayScreen() {
         <QuickAddPanel onSaved={setSaved} />
       </View>
 
-      {/* 등하원 셔틀 시간만 가족과 나눠요 (셔틀이 있을 때만) */}
-      {hasShuttle ? (
+      {/* 이모님·할머니·가족에게 일정 보내기 (셔틀은 고를 때만) */}
+      {!starting ? (
         <>
-          <SectionTitle>셔틀 시간 공유</SectionTitle>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button label="오늘 셔틀" icon="bus-outline" variant="outline" onPress={() => setShareMsg(withAppLink(shuttleDayText(kids, today), '🚌 셔틀 알림은 우리아이 하루 앱에서'))} style={{ flex: 1 }} />
-            <Button label="이번 주 셔틀" icon="calendar-outline" variant="outline" onPress={() => setShareMsg(withAppLink(shuttleWeekText(kids, now), '🚌 셔틀 알림은 우리아이 하루 앱에서'))} style={{ flex: 1 }} />
-          </View>
+          <SectionTitle>이모님·가족에게 일정 보내기</SectionTitle>
+          <ScheduleShareCard hasShuttle={hasShuttle} onMake={(days, o) => setShareMsg(scheduleText(kids, days === -1 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : now, days === -1 ? 1 : days, o))} />
         </>
       ) : null}
 
@@ -217,7 +214,7 @@ export function TodayScreen() {
 
         </>
       )}
-      <SharePreview text={shareMsg} title="셔틀 시간 보내기" onClose={() => setShareMsg(null)} />
+      <SharePreview text={shareMsg} title="일정 보내기" onClose={() => setShareMsg(null)} />
     </Screen>
   );
 }

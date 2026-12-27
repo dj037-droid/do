@@ -1,12 +1,13 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { Badge, Button, Chip, colors, Icon, inputStyle, Muted, Row, type, Text } from '../ui';
+import { Badge, Button, Card, Chip, colors, Icon, inputStyle, Muted, Row, type, Text } from '../ui';
 import { parseSchedule } from '../parse';
 import { useKids } from '../store';
 import { KIND_LABEL, timeLabel, whenLabel } from '../time';
 import type { Entry, Item } from '../types';
-import { shareText } from '../share';
+import { shareText, type ScheduleOpts } from '../share';
 
 /** 타임라인 한 줄: 시간 · 내용 · 체크 */
 export function EntryRow({
@@ -300,5 +301,58 @@ export function KidSwitcher({ style, showAdd = false }: { style?: object; showAd
         </Pressable>
       ) : null}
     </ScrollView>
+  );
+}
+
+const SHARE_OPTS_KEY = 'woori.shareOpts';
+type ShareDays = 1 | -1 | 7;
+
+/**
+ * 이모님·가족에게 일정 보내기: 오늘·내일·이번 주를 고르고, 셔틀·전화번호·메모는 고를 때만 넣어요.
+ * 고른 것은 이 휴대폰에 기억해 다음에도 그대로예요.
+ */
+export function ScheduleShareCard({ hasShuttle, onMake }: { hasShuttle: boolean; onMake: (days: number, o: ScheduleOpts) => void }) {
+  const [days, setDays] = useState<ShareDays>(1);
+  const [o, setO] = useState<ScheduleOpts>({ shuttle: false, phone: false, memo: false });
+  useEffect(() => {
+    AsyncStorage.getItem(SHARE_OPTS_KEY)
+      .then((v) => v && setO((cur) => ({ ...cur, ...JSON.parse(v) })))
+      .catch(() => {});
+  }, []);
+  const flip = (k: keyof ScheduleOpts) => {
+    const next = { ...o, [k]: !o[k] };
+    setO(next);
+    AsyncStorage.setItem(SHARE_OPTS_KEY, JSON.stringify(next)).catch(() => {});
+  };
+  const box = (k: keyof ScheduleOpts, label: string) => (
+    <Pressable
+      key={k}
+      onPress={() => flip(k)}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: o[k] }}
+      accessibilityLabel={label}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
+    >
+      <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: o[k] ? 0 : 2, borderColor: colors.line, backgroundColor: o[k] ? colors.ink : colors.card, alignItems: 'center', justifyContent: 'center' }}>
+        {o[k] ? <Icon name="checkmark" size={16} color="#fff" /> : null}
+      </View>
+      <Text style={type.body}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <Card style={{ gap: 10 }}>
+      <Muted>이모님·할머니께 카톡으로 보내요. 앱이 없어도 읽을 수 있어요.</Muted>
+      <Row>
+        <Chip label="오늘" selected={days === 1} onPress={() => setDays(1)} />
+        <Chip label="내일" selected={days === -1} onPress={() => setDays(-1)} />
+        <Chip label="이번 주" selected={days === 7} onPress={() => setDays(7)} />
+      </Row>
+      <View>
+        {hasShuttle ? box('shuttle', '셔틀 시간 넣기') : null}
+        {box('phone', '전화번호 넣기')}
+        {box('memo', '메모 넣기')}
+      </View>
+      <Button label="미리 보고 보내기" icon="share-outline" onPress={() => onMake(days, { ...o, shuttle: hasShuttle && o.shuttle })} />
+    </Card>
   );
 }

@@ -2,18 +2,9 @@ import { Platform, Share } from 'react-native';
 import { addDays, dateLabel, entriesOn, toDateKey } from './time';
 import type { Child, Entry, Item } from './types';
 
-function shuttleLine(e: Entry): string {
-  const s = e.item.shuttle;
-  const where = (e.role === 'pickup' ? s?.pickupPlace : s?.dropPlace) ?? '장소 미정';
-  const extra = [s?.bus, s?.phone].filter(Boolean).join(' · ');
-  return `${e.time} ${e.item.title} ${e.role === 'pickup' ? '승차' : '하차'} · ${where}${extra ? ` (${extra})` : ''}`;
-}
-
 /** 앱 받기 링크: 공유 글 끝에 붙여 받은 사람도 바로 받을 수 있게 (안드로이드는 플레이스토어 출시 뒤 한 줄 추가) */
 export const APP_LINK = 'https://apps.apple.com/kr/app/id6846343941';
 export const withAppLink = (text: string, lead = '📱 우리아이 하루 앱') => `${text}\n\n${lead}\n아이폰 👉 ${APP_LINK}`;
-
-const shuttlesOn = (items: Item[], dateKey: string) => entriesOn(items, dateKey).filter((e) => e.role !== 'main');
 
 /** 아이 한 명 몫 (다자녀면 여러 명을 한 번에 보냅니다) */
 export interface KidPart {
@@ -21,38 +12,58 @@ export interface KidPart {
   items: Item[];
 }
 
-/** 그날 등하원 셔틀 시간표: 가족 단톡방에 보내기 좋게. 아이가 여럿이면 아이별로 나눠 적습니다 */
-export function shuttleDayText(kids: KidPart[], dateKey: string): string {
-  const many = kids.length > 1;
-  const lines = [`🚌 ${dateLabel(dateKey)} ${kids.map((k) => k.child.name).join('·')} 셔틀`];
-  for (const { child, items } of kids) {
-    const list = shuttlesOn(items, dateKey);
-    if (many) lines.push('', child.name);
-    if (!list.length) lines.push('셔틀 없는 날이에요.');
-    for (const e of list) lines.push(shuttleLine(e));
-  }
-  lines.push('', '— 우리아이 하루');
-  return lines.join('\n');
+export interface ScheduleOpts {
+  /** 셔틀 승차·하차 줄 넣기 */
+  shuttle: boolean;
+  /** 학원·셔틀 기사 전화번호 넣기 */
+  phone: boolean;
+  /** 메모 넣기 */
+  memo: boolean;
 }
 
-/** 이번 주 등하원 셔틀 시간표 (오늘부터 7일) */
-export function shuttleWeekText(kids: KidPart[], from = new Date()): string {
+function entryLines(e: Entry, name: string, o: ScheduleOpts): string[] {
+  const it = e.item;
+  const who = name ? `${name} ` : '';
+  if (e.role !== 'main') {
+    const s = it.shuttle;
+    const where = (e.role === 'pickup' ? s?.pickupPlace : s?.dropPlace) ?? '장소 미정';
+    const extra = [s?.bus, o.phone ? s?.phone : ''].filter(Boolean).join(' · ');
+    return [`${e.time}  🚌 ${who}${it.title} 셔틀 ${e.role === 'pickup' ? '승차' : '하차'} · ${where}${extra ? ` (${extra})` : ''}`];
+  }
+  const head = [`${who}${it.title}`, it.end ? `(~${it.end})` : '', it.place ? `· ${it.place}` : '', o.phone && it.phone ? `· ☎ ${it.phone}` : ''].filter(Boolean).join(' ');
+  const out = [`${e.time || '시간 자유'}  ${head}`];
+  if (it.bring?.length) out.push(`       챙길 것: ${it.bring.join(', ')}`);
+  if (o.memo && it.memo) out.push(`       메모: ${it.memo}`);
+  return out;
+}
+
+/**
+ * 이모님·할머니·가족에게 보내는 일정 글 (앱이 없어도 카톡으로 읽기 쉽게).
+ * 셔틀·전화번호·메모는 엄마가 고른 경우에만 넣어요. 글은 휴대폰에서 바로 카톡으로 가고 서버를 거치지 않아요.
+ */
+export function scheduleText(kids: KidPart[], from: Date, days: number, o: ScheduleOpts): string {
   const many = kids.length > 1;
-  const lines = [`🚌 ${kids.map((k) => k.child.name).join('·')} 이번 주 셔틀`];
+  const names = kids.map((k) => k.child.name).join('·');
+  const lines: string[] = [];
   let n = 0;
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < days; i++) {
     const key = toDateKey(addDays(from, i));
     const day = kids
-      .flatMap((k) => shuttlesOn(k.items, key).map((e) => ({ e, name: k.child.name })))
-      .sort((a, b) => a.e.time.localeCompare(b.e.time));
-    if (!day.length) continue;
-    lines.push('', `📅 ${dateLabel(key)}`);
+      .flatMap((k) => entriesOn(k.items, key).filter((e) => o.shuttle || e.role === 'main').map((e) => ({ e, name: many ? k.child.name : '' })))
+      .sort((a, b) => (a.e.time || '99:99').localeCompare(b.e.time || '99:99'));
+    if (days === 1) lines.push(`📅 ${dateLabel(key)} ${names} 일정`);
+    else if (day.length) lines.push('', `📅 ${dateLabel(key)}`);
+    if (days === 1) lines.push('');
+    if (days === 1 && !day.length) lines.push('일정이 없는 날이에요.');
     for (const { e, name } of day) {
-      lines.push(`${many ? `${name} ` : ''}${shuttleLine(e)}`);
+      lines.push(...entryLines(e, name, o));
       n++;
     }
   }
-  if (!n) lines.push('', '이번 주는 셔틀 일정이 없어요.');
+  if (days > 1) {
+    lines.unshift(`📅 ${names} 이번 주 일정`);
+    if (!n) lines.push('', '이번 주는 일정이 없어요.');
+  }
   lines.push('', '— 우리아이 하루');
   return lines.join('\n');
 }
