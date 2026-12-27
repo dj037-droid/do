@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
-import { Button, Card, colors, Divider, Icon, IconButton, Muted, Screen, SectionTitle, Title, type, Text } from '../ui';
+import { Button, Card, colors, Divider, Icon, IconButton, Muted, Screen, SectionTitle, Snackbar, Title, type, Text } from '../ui';
 import { useKids } from '../store';
 import { dateLabel, entriesOn, fromDateKey, toDateKey, toMin, WEEKDAY } from '../time';
-import type { Entry, Kind } from '../types';
+import type { Entry, Item, Kind } from '../types';
 import { EntryRow, KidSwitcher } from './parts';
+import { ScopeDialog, type Scope } from './ItemScreen';
 
 const ORDER = [0, 1, 2, 3, 4, 5, 6]; // 보통 달력처럼 일요일부터
 
@@ -23,7 +24,31 @@ export const KIND_TINT: Record<Kind, [string, string]> = {
  * 날짜를 길게 누르면 바로 고치기: 일정이 하나면 그 일정, 여러 개면 고를 목록, 없으면 새 일정.
  */
 export function WeekScreen() {
-  const { items, done, toggleDone, kids, child } = useKids();
+  const { items, done, toggleDone, kids, child, saveItem, removeItem, restoreItem } = useKids();
+  // 달력에서 일정을 누르면: 이 날만 고치기 · 이 날만 빼기 · 전체 고치기 (구글 캘린더처럼 그날 기준)
+  const [act, setAct] = useState<{ item: Item; day: string } | null>(null);
+  const [undo, setUndo] = useState<{ msg: string; run: () => void } | null>(null);
+  // 구글 캘린더처럼: 반복 일정을 지우면 '이 일정 · 이 일정 및 향후 일정 · 모든 일정'을 물어봐요
+  const [askDel, setAskDel] = useState<{ item: Item; day: string } | null>(null);
+  const del = (item: Item, day: string) => {
+    if (item.days.length > 0 || !!item.monthDays?.length) return setAskDel({ item, day });
+    const removed = removeItem(item.id);
+    if (removed) setUndo({ msg: '일정을 삭제했어요', run: () => restoreItem(removed) });
+  };
+  const confirmDel = (scope: Scope) => {
+    if (!askDel) return;
+    const { item, day } = askDel;
+    setAskDel(null);
+    if (scope === 'all') {
+      const removed = removeItem(item.id);
+      if (removed) setUndo({ msg: '반복 일정을 모두 삭제했어요', run: () => restoreItem(removed) });
+      return;
+    }
+    if (scope === 'one') saveItem({ ...item, skip: [...(item.skip ?? []).filter((k) => k >= today && k !== day), day] });
+    else saveItem({ ...item, until: toDateKey(new Date(fromDateKey(day).getTime() - 86400000)) });
+    setUndo({ msg: scope === 'one' ? '이 일정을 삭제했어요' : '이 일정 및 향후 일정을 삭제했어요', run: () => saveItem(item) });
+  };
+
   const today = toDateKey(new Date());
   const [selected, setSelected] = useState(today);
   const [quick, setQuick] = useState<string | null>(null);
@@ -48,7 +73,7 @@ export function WeekScreen() {
     setSelected(key);
     const list = entriesOn(items, key).filter((e) => e.role === 'main');
     if (list.length === 0) router.push(`/item/new?on=${key}` as never);
-    else if (list.length === 1) router.push(`/item/${list[0].item.id}?on=${key}` as never);
+    else if (list.length === 1) setAct({ item: list[0].item, day: key });
     else setQuick(key);
   };
   const quickList = quick ? entriesOn(items, quick).filter((e) => e.role === 'main') : [];
@@ -68,7 +93,7 @@ export function WeekScreen() {
           {list.map((e, i) => (
             <React.Fragment key={e.key}>
               {i > 0 ? <Divider /> : null}
-              <EntryRow entry={e} day={selected} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(selected, e.item.id)} />
+              <EntryRow entry={e} day={selected} onOpen={() => setAct({ item: e.item, day: selected })} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(selected, e.item.id)} />
             </React.Fragment>
           ))}
         </Card>
@@ -171,24 +196,38 @@ export function WeekScreen() {
       <Modal visible={!!quick} transparent animationType="fade" onRequestClose={() => setQuick(null)}>
         <Pressable onPress={() => setQuick(null)} accessibilityLabel="닫기" style={{ flex: 1, backgroundColor: 'rgba(17,19,22,0.45)', justifyContent: 'flex-end' }}>
           <Pressable onPress={() => {}} style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 10, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-            <Text style={type.title}>{quickDay ? `${quickDay.getMonth() + 1}월 ${quickDay.getDate()}일(${WEEKDAY[quickDay.getDay()]})` : ''} 어떤 일정을 고칠까요?</Text>
+            <Text style={type.title}>{quickDay ? `${quickDay.getMonth() + 1}월 ${quickDay.getDate()}일(${WEEKDAY[quickDay.getDay()]})` : ''} 어떤 일정을 수정하거나 삭제할까요?</Text>
             {quickList.map((e) => {
               const [bg, ink] = KIND_TINT[e.item.kind];
               return (
-                <Pressable
-                  key={e.key}
-                  onPress={() => {
-                    setQuick(null);
-                    router.push(`/item/${e.item.id}?on=${quick}` as never);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${e.item.title} 고치기`}
-                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? colors.surface : bg })}
-                >
-                  <Text style={[type.num, { width: 64, color: ink, fontWeight: '700' }]}>{e.time || '시간 자유'}</Text>
-                  <Text numberOfLines={1} style={[type.body, { flex: 1, color: colors.ink, fontWeight: '600' }]}>{e.item.title}</Text>
-                  <Icon name="create-outline" size={18} color={ink} />
-                </Pressable>
+                <View key={e.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Pressable
+                    onPress={() => {
+                      setQuick(null);
+                      setAct({ item: e.item, day: quick! });
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${e.item.title} 고치기`}
+                    style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? colors.surface : bg })}
+                  >
+                    <Text style={[type.num, { width: 64, color: ink, fontWeight: '700' }]}>{e.time || '시간 자유'}</Text>
+                    <Text numberOfLines={1} style={[type.body, { flex: 1, color: colors.ink, fontWeight: '600' }]}>{e.item.title}</Text>
+                    <Icon name="create-outline" size={18} color={ink} />
+                  </Pressable>
+                  {/* 바로 삭제 (반복 일정이면 구글 캘린더처럼 범위를 물어봐요) */}
+                  <Pressable
+                    onPress={() => {
+                      const k = quick!;
+                      setQuick(null);
+                      del(e.item, k);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${e.item.title} 삭제`}
+                    style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line, backgroundColor: pressed ? colors.surface : colors.card })}
+                  >
+                    <Icon name="trash-outline" size={20} color={colors.warn} />
+                  </Pressable>
+                </View>
               );
             })}
             <Button
@@ -205,6 +244,50 @@ export function WeekScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      {/* 일정을 누르면 뜨는 창: 그날 하나만 바로 고치거나 뺄 수 있어요 */}
+      <Modal visible={!!act} transparent animationType="fade" onRequestClose={() => setAct(null)}>
+        <Pressable onPress={() => setAct(null)} accessibilityLabel="닫기" style={{ flex: 1, backgroundColor: 'rgba(17,19,22,0.45)', justifyContent: 'flex-end' }}>
+          {act ? (() => {
+            const { item, day } = act;
+            const d = fromDateKey(day);
+            const dayName = `${d.getMonth() + 1}월 ${d.getDate()}일(${WEEKDAY[d.getDay()]})`;
+            const repeating = item.days.length > 0 || !!item.monthDays?.length;
+            const close = () => setAct(null);
+            const row = (icon: React.ComponentProps<typeof Icon>['name'], label: string, sub: string, onPress: () => void, danger?: boolean) => (
+              <Pressable
+                onPress={onPress}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? colors.surface : 'transparent' })}
+              >
+                <Icon name={icon} size={20} color={danger ? colors.warn : colors.text} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[type.body, { fontWeight: '600', color: danger ? colors.warn : colors.ink }]}>{label}</Text>
+                  {sub ? <Text style={type.caption}>{sub}</Text> : null}
+                </View>
+              </Pressable>
+            );
+            return (
+              <Pressable onPress={() => {}} style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 4, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
+                <Text style={type.title}>{item.title}</Text>
+                <Muted style={{ marginBottom: 8 }}>{dayName}{item.start ? ` · ${item.start}` : ''}</Muted>
+                {row('create-outline', '수정', repeating ? '저장할 때 이 일정만·향후·모두 중에서 골라요' : '', () => {
+                  close();
+                  router.push(`/item/${item.id}?on=${day}` as never);
+                })}
+                {row('trash-outline', '삭제', repeating ? '이 일정만·향후·모두 중에서 골라요' : '', () => {
+                  close();
+                  del(item, day);
+                }, true)}
+                <Button label="닫기" variant="outline" onPress={close} style={{ marginTop: 8 }} />
+              </Pressable>
+            );
+          })() : null}
+        </Pressable>
+      </Modal>
+      {askDel ? <ScopeDialog title="반복 일정 삭제" day={askDel.day} removing onCancel={() => setAskDel(null)} onConfirm={confirmDel} /> : null}
+      {undo ? <Snackbar message={undo.msg} actionLabel="되돌리기" onAction={() => { undo.run(); setUndo(null); }} onTimeout={() => setUndo(null)} /> : null}
     </Screen>
   );
 }

@@ -88,9 +88,9 @@ export function SpendCard() {
       </View>
 
       <Muted>
-        지금 한 달 비용이 그 기간 동안 같았다고 보고 계산한 어림값이에요. 영수증 금액과 다를 수 있어요.
-        {mode === 'year' ? ' 이번 달 뒤는 지금처럼 다닌다고 보고 연한 색으로 보여 줘요.' : ''}
-        {missingSince ? ` 시작한 달을 넣지 않은 ${missingSince}곳은 이번 달부터로 계산했어요.` : ''}
+        지금 학원비로 계산한 어림값이에요(영수증과 다를 수 있어요).
+        {mode === 'year' ? ' 연한 색은 앞으로 낼 예상이에요.' : ''}
+        {missingSince ? ` 시작한 달이 없는 ${missingSince}곳은 이번 달부터 셌어요.` : ''}
       </Muted>
     </Card>
   );

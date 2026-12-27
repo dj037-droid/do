@@ -270,6 +270,7 @@ function SponsoredCard({ domains, area }: { domains: string[]; area?: string }) 
 function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?: string }) {
   const { items, child } = useKids();
   const [cls, setCls] = useState(r.cls);
+  const [more, setMore] = useState(false);
   // 대안을 고르면 같은 빈 시간 기준으로 다시 계산합니다.
   const plan = useMemo(() => (cls === r.cls ? r : { ...r, ...planClass(items, child.ageYears, p, r.domain, cls) }), [cls, r, items, child.ageYears, p]);
   const info = DOMAIN_INFO[r.domain];
@@ -286,52 +287,44 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
         </Text>
       </View>
       <Text style={[type.title, { fontSize: 24, lineHeight: 30 }]}>{cls}</Text>
-      <Text style={type.body}>{plan.good}</Text>
-      <View style={{ backgroundColor: colors.surface, borderRadius: 14, padding: 12, gap: 6 }}>
-        <Text style={[type.caption, { fontWeight: '800' }]}>왜 필요해요?</Text>
-        <Text style={type.body}>{plan.reason}</Text>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1, borderRadius: 14, padding: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 2 }}>
-          <Text style={[type.caption, { fontWeight: '800' }]}>얼마나</Text>
-          <Text style={type.label}>
-            주 {plan.perWeek}회 · {plan.minutes}분
-          </Text>
-        </View>
-        <View style={{ flex: 1.3, borderRadius: 14, padding: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 2 }}>
-          <Text style={[type.caption, { fontWeight: '800' }]}>언제 (비어 있는 시간)</Text>
-          {plan.slots.length ? (
-            plan.slots.map((x) => (
-              <Text key={x.day} style={type.label}>
-                {WEEKDAY[x.day]} {x.start}~{x.end}
-              </Text>
-            ))
-          ) : (
-            <Text style={type.label}>빈 시간 없음</Text>
-          )}
-        </View>
-      </View>
-      {plan.slots.length ? (
-        <Text style={[type.body, { fontWeight: '700' }]}>
-          넣으면 균형 점수 {plan.scoreBefore} → <Text style={{ color: colors.primaryInk, fontWeight: '900' }}>{plan.scoreAfter}</Text>
-          {gain > 0 ? ` (+${gain})` : ''}
+      <Text style={type.body}>{plan.reason}</Text>
+      {/* 얼마나·언제를 한 줄로 */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: 14, padding: 12 }}>
+        <Icon name="time-outline" size={18} color={colors.text} />
+        <Text style={[type.label, { flex: 1 }]}>
+          주 {plan.perWeek}회 · {plan.minutes}분
+          {plan.slots.length ? <Text style={[type.body, { color: colors.muted, fontWeight: '400' }]}>{`  ·  ${plan.slots.map((x) => `${WEEKDAY[x.day]} ${x.start}`).join(', ')} 비어 있어요`}</Text> : null}
         </Text>
-      ) : (
+      </View>
+      {!plan.slots.length ? (
         <Muted>
           평일 오후가 꽉 차 있어요.{plan.swapOut ? ` 시간이 많은 ‘${plan.swapOut}’ 하나를 이 수업으로 바꾸는 것을 고려해 보세요.` : ' 주말이나 다른 수업 대신 넣는 것을 고려해 보세요.'}
         </Muted>
-      )}
-      {r.alternatives.length > 1 ? (
-        <View style={{ gap: 6 }}>
-          <Muted>같은 영역의 다른 수업</Muted>
-          <Row>
-            {r.alternatives.map((c) => (
-              <Chip key={c} label={c} selected={cls === c} onPress={() => setCls(c)} />
-            ))}
-          </Row>
+      ) : null}
+      {/* 균형 점수·다른 수업·집에서 하기는 접어 둬요 */}
+      <Disclosure open={more} onPress={() => setMore(!more)} label={r.alternatives.length > 1 ? '다른 수업 · 집에서 하기 · 자세히' : '집에서 하기 · 자세히'} align="left" />
+      {more ? (
+        <View style={{ gap: 8 }}>
+          <Muted>{plan.good}</Muted>
+          {plan.slots.length ? (
+            <Text style={[type.body, { fontWeight: '700' }]}>
+              넣으면 균형 점수 {plan.scoreBefore} → <Text style={{ color: colors.primaryInk, fontWeight: '900' }}>{plan.scoreAfter}</Text>
+              {gain > 0 ? ` (+${gain})` : ''}
+            </Text>
+          ) : null}
+          {r.alternatives.length > 1 ? (
+            <View style={{ gap: 6 }}>
+              <Muted>같은 영역의 다른 수업</Muted>
+              <Row>
+                {r.alternatives.map((c) => (
+                  <Chip key={c} label={c} selected={cls === c} onPress={() => setCls(c)} />
+                ))}
+              </Row>
+            </View>
+          ) : null}
+          <Muted>학원 대신 집에서: {plan.atHome}</Muted>
         </View>
       ) : null}
-      <Muted>학원 대신 집에서: {plan.atHome}</Muted>
       <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, gap: 8 }}>
         <Text style={type.label}>
           {area ? `${area} ` : '우리 동네 '}{query}
@@ -799,7 +792,6 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
               </View>
             ))}
           </View>
-          {ex.feeByKind.length ? <Muted>{ex.feeByKind.map((f) => `${f.label} ${won(f.fee)}`).join(' · ')}</Muted> : null}
           {ex.feeByDomain.length ? (
             <Muted>
               분야별 비중: {ex.feeByDomain.map((f) => `${DOMAIN_INFO[f.domain].label} ${Math.round((f.fee / ex.fee) * 100)}%`).join(' · ')}
@@ -812,7 +804,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
           ) : null}
           {ex.like.length ? <Muted>좋아하는 학원: {ex.like.map((i) => i.title).join(', ')}</Muted> : null}
           <Muted>
-            {ex.feeMissing ? `학원 ${ex.feeMissing}곳의 학원비가 비어 있어요. ` : ''}유치원·학원·화상 수업 일정을 눌러 한 달 비용과 아이 반응을 넣으면 더 정확해져요.
+            {ex.feeMissing ? `학원 ${ex.feeMissing}곳의 학원비가 비어 있어요. ` : ''}일정에 학원비·아이 반응을 넣으면 더 정확해져요.
           </Muted>
         </Card>
 

@@ -301,7 +301,8 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
     if (changed || !existing) saveItem(next);
     router.back();
   };
-  const applyEdit = (scope: Scope) => {
+  const applyEdit = (scope: Scope, asked: Item | null = editAsk) => {
+    const editAsk = asked;
     if (!existing || !editAsk) return;
     const day = instanceDay(existing, on);
     const today = toDateKey(new Date());
@@ -468,7 +469,7 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
           day={instanceDay(existing, on)}
           one={!ruleChanged}
           onCancel={() => setEditAsk(null)}
-          onConfirm={applyEdit}
+          onConfirm={(scope) => applyEdit(scope)}
         />
       ) : null}
       {existing ? (
@@ -492,7 +493,7 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
   );
 }
 
-type Scope = 'one' | 'after' | 'all';
+export type Scope = 'one' | 'after' | 'all';
 /** 값 비교용: 키 순서·빈 값과 상관없이 같은 내용이면 같은 글자 */
 const same = (v: unknown): string =>
   JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).filter(([, y]) => y !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
@@ -514,7 +515,7 @@ function instanceDay(item: Item, on?: string): string {
 }
 
 /** 구글 달력처럼 '이 일정 · 이 일정 및 향후 일정 · 모든 일정'을 고르는 창 */
-function ScopeDialog({ title, day, one = true, removing, onCancel, onConfirm }: { title: string; day: string; one?: boolean; removing?: boolean; onCancel: () => void; onConfirm: (scope: Scope) => void }) {
+export function ScopeDialog({ title, day, one = true, removing, onCancel, onConfirm }: { title: string; day: string; one?: boolean; removing?: boolean; onCancel: () => void; onConfirm: (scope: Scope) => void }) {
   const [pick, setPick] = useState<Scope>(one ? 'one' : 'after');
   const options: [Scope, string, string][] = [
     ...(one ? [['one', '이 일정', dayName(day)] as [Scope, string, string]] : []),
@@ -555,7 +556,7 @@ function ScopeDialog({ title, day, one = true, removing, onCancel, onConfirm }: 
 function DeleteChoices({ item, on, open, onOpen, onCancel, onSave, onRemove }: { item: Item; on?: string; open: boolean; onOpen: () => void; onCancel: () => void; onSave: (next: Item) => void; onRemove: () => void }) {
   const today = toDateKey(new Date());
   const ending = item.until && item.until >= today ? item.until : undefined;
-  if (!isRepeating(item)) return <Button label="이 일정 지우기" variant="outline" onPress={onRemove} style={{ marginTop: 10 }} />;
+  if (!isRepeating(item)) return <Button label="삭제" variant="outline" onPress={onRemove} style={{ marginTop: 10 }} />;
   const day = instanceDay(item, on);
   const confirm = (pick: Scope) => {
     if (pick === 'one') onSave({ ...item, skip: [...(item.skip ?? []).filter((k) => k >= today && k !== day), day] });
@@ -570,7 +571,7 @@ function DeleteChoices({ item, on, open, onOpen, onCancel, onSave, onRemove }: {
           <Button label="끝내지 않고 계속하기" variant="outline" onPress={() => onSave({ ...item, until: undefined })} />
         </Card>
       ) : null}
-      <Button label="이 일정 지우기" variant="outline" onPress={onOpen} />
+      <Button label="삭제" variant="outline" onPress={onOpen} />
       {open ? <ScopeDialog title="반복 일정 삭제" day={day} removing onCancel={onCancel} onConfirm={confirm} /> : null}
     </View>
   );
