@@ -10,7 +10,11 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.woorizipstudio.schedule",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "ko",
+        "CFBundleLocalizations": [
+          "ko"
+        ]
       },
       "buildNumber": "1"
     },
