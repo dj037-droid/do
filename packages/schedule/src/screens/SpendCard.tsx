@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { wonBig } from '../insight';
 import { durationLabel, sinceLabel, spendLabel, spendOf, type SpendRow } from '../spend';
 import { won } from '../standards';
 import { useKids } from '../store';
-import { Button, Card, Chip, colors, Disclosure, Muted, Row, type, Text } from '../ui';
+import { Button, Card, Chip, colors, Disclosure, inputStyle, Muted, Row, type, Text } from '../ui';
 
 type View_ = 'year' | 'total';
 
@@ -103,11 +103,15 @@ function MonthColumns({ rows, byMonth, thisMonth, budget = 0 }: { rows: SpendRow
   const H = 110;
   return (
     <View style={{ gap: 6 }}>
+      {budget > 0 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }} accessible accessibilityLabel={`점선은 한 달 예산 ${wonBig(budget)}`}>
+          <View style={{ width: 18, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: colors.ink }} />
+          <Text style={[type.caption, { fontSize: 12, color: colors.text }]}>예산 {wonBig(budget)}</Text>
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: H, gap: 4 }}>
         {budget > 0 ? (
-          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: (budget / max) * H, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: colors.ink, zIndex: 2 }} accessible accessibilityLabel={`한 달 예산 ${wonBig(budget)}`}>
-            <Text style={[type.caption, { position: 'absolute', right: 0, top: 2, fontSize: 11, color: colors.text, backgroundColor: colors.card, paddingHorizontal: 4 }]}>예산 {wonBig(budget)}</Text>
-          </View>
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: (budget / max) * H, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: colors.ink, zIndex: 2 }} />
         ) : null}
         {byMonth.map((sum, m) => (
           <View key={m} style={{ flex: 1, height: (sum / max) * H, borderRadius: 4, overflow: 'hidden', opacity: m > thisMonth ? 0.4 : 1, flexDirection: 'column-reverse' }} accessible accessibilityLabel={`${m + 1}월 ${wonBig(sum)}`}>
@@ -158,7 +162,6 @@ export function perSession(it: { fee?: number; days: number[]; monthDays?: numbe
   return null;
 }
 
-const BUDGETS = [300000, 500000, 800000, 1000000, 1500000, 2000000, 3000000];
 
 /**
  * 우리 집 교육비 한눈에: 이번 달 교육비 · 한 달 예산 · 학원별 비율과 1회당 금액 · 이대로 계속하면.
@@ -169,7 +172,13 @@ export function FeeOverviewCard({ ageYears, future, fun }: { ageYears: number; f
   const sp = useMemo(() => spendOf(items), [items]);
   const budget = settings.feeBudget?.[activeId] ?? 0;
   const [pick, setPick] = useState(false);
+  const [draft, setDraft] = useState('');
   const [showFun, setShowFun] = useState(false);
+  const draftWon = Math.round(Number(draft.replace(/[^0-9.]/g, '')) * 10000) || 0;
+  const openPick = () => {
+    setDraft(budget ? String(budget / 10000) : '');
+    setPick(!pick);
+  };
   const setBudget = (n: number) => {
     const next = { ...(settings.feeBudget ?? {}) };
     if (n > 0) next[activeId] = n;
@@ -207,29 +216,41 @@ export function FeeOverviewCard({ ageYears, future, fun }: { ageYears: number; f
       {budget > 0 ? (
         <View style={{ gap: 6 }}>
           <View style={{ height: 12, borderRadius: 6, backgroundColor: colors.surface, overflow: 'hidden' }} accessible accessibilityLabel={`예산 ${wonBig(budget)} 중 ${wonBig(m)}`}>
-            <View style={{ width: `${Math.min(100, (m / budget) * 100)}%`, height: '100%', backgroundColor: over > 0 ? colors.warn : colors.ink, borderRadius: 6 }} />
+            <View style={{ width: `${Math.min(100, (m / budget) * 100)}%`, height: '100%', backgroundColor: over > 0 ? '#8A6512' : colors.ink, borderRadius: 6 }} />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={[type.caption, { flex: 1, color: over > 0 ? colors.warn : colors.text, fontWeight: '700' }]}>
+            <Text style={[type.caption, { flex: 1, color: over > 0 ? '#8A6512' : colors.text, fontWeight: '700' }]}>
               {over > 0 ? `예산 ${wonBig(budget)}보다 ${wonBig(over)} 많아요` : over === 0 ? `예산 ${wonBig(budget)}에 딱 맞아요` : `예산 ${wonBig(budget)}까지 ${wonBig(-over)} 남았어요`}
             </Text>
-            <Text onPress={() => setPick(!pick)} style={[type.caption, { color: colors.primaryInk, fontWeight: '800' }]} accessibilityRole="button">
+            <Text onPress={openPick} style={[type.caption, { color: colors.primaryInk, fontWeight: '800' }]} accessibilityRole="button">
               {pick ? '닫기' : '예산 바꾸기'}
             </Text>
           </View>
         </View>
       ) : (
-        <Text onPress={() => setPick(!pick)} style={[type.caption, { color: colors.primaryInk, fontWeight: '800' }]} accessibilityRole="button">
+        <Text onPress={openPick} style={[type.caption, { color: colors.primaryInk, fontWeight: '800' }]} accessibilityRole="button">
           {pick ? '닫기' : '+ 한 달 예산 정하기'}
         </Text>
       )}
       {pick ? (
-        <Row>
-          {BUDGETS.map((b) => (
-            <Chip key={b} label={wonBig(b)} selected={budget === b} onPress={() => setBudget(b)} />
-          ))}
-          {budget > 0 ? <Chip label="예산 없애기" onPress={() => setBudget(0)} /> : null}
-        </Row>
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <TextInput
+              value={draft}
+              onChangeText={(t) => setDraft(t.replace(/[^0-9.]/g, '').slice(0, 6))}
+              keyboardType="decimal-pad"
+              placeholder="예: 70"
+              placeholderTextColor={colors.placeholder}
+              accessibilityLabel="한 달 예산 (만 원)"
+              onSubmitEditing={() => draftWon > 0 && setBudget(draftWon)}
+              style={[inputStyle, { flex: 1, minWidth: 0, width: 0, fontSize: 18, fontWeight: '700' }]}
+            />
+            <Text style={type.label}>만 원</Text>
+            <Button label="정하기" onPress={() => setBudget(draftWon)} disabled={draftWon <= 0} style={{ minHeight: 48, paddingHorizontal: 18 }} />
+          </View>
+          {draftWon > 0 ? <Muted>한 달 {wonBig(draftWon)}으로 정해요.</Muted> : <Muted>한 달에 쓰고 싶은 교육비를 만 원 단위로 적어 주세요.</Muted>}
+          {budget > 0 ? <Text onPress={() => setBudget(0)} style={[type.caption, { color: colors.muted, fontWeight: '700' }]} accessibilityRole="button">예산 없애기</Text> : null}
+        </View>
       ) : null}
 
       {/* 학원별 비율 + 1회당 금액 */}
