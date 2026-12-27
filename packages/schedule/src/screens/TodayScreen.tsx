@@ -188,7 +188,7 @@ export function TodayScreen() {
       {/* 이모님·할머니·가족에게 일정 보내기 (셔틀은 고를 때만) */}
       {!starting ? (
         <>
-          <SectionTitle>이모님·가족에게 일정 보내기</SectionTitle>
+          <SectionTitle>일정 보내기</SectionTitle>
           <ScheduleShareCard hasShuttle={hasShuttle} onMake={(days, o) => setShareMsg(scheduleText(kids, days === -1 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : now, days === -1 ? 1 : days, o))} />
         </>
       ) : null}
