@@ -18,7 +18,7 @@
  * POST /account/signup   { email, password, familyId, token }  → 지금 들어가 있는 가족 공간에 계정을 묶어요
  * POST /account/login    { email, password }                   → 새 토큰 발급 (예전 휴대폰의 토큰은 더 못 써요)
  * POST /account/password { email, password, newPassword }      → 비밀번호 바꾸기
- * POST /account/delete   { email, password }                   → 계정 지우기 (가족 일정은 그대로)
+ * POST /account/delete   { email, password }                   → 계정 지우기 + 백업도 함께 (가족에서 빠지고, 혼자였으면 가족 공간까지 지워요)
  * POST /account/forgot   { email }                             → 비밀번호를 잊었을 때: 가입한 이메일로 6자리 인증번호를 보내요
  *                                                                 (가입 안 된 이메일이어도 똑같이 {ok:true} → 누가 가입했는지 알 수 없게)
  * POST /account/reset    { email, code, newPassword }          → 인증번호가 맞으면 새 비밀번호 + 바로 로그인
@@ -273,6 +273,18 @@ export class Family {
       return json({ ...this.view(meta, doc, members, me), token });
     }
 
+    // 계정 지우기 (Account 객체만 부르는 안쪽 길): 그 사람을 가족에서 빼고, 아무도 안 남으면 백업(가족 문서)까지 지워요
+    if (path === '/drop') {
+      members = members.filter((m) => m.id !== body.memberId);
+      if (!members.length) {
+        await this.env.CODE.get(this.env.CODE.idFromName(meta.code)).fetch('https://do/release', { method: 'POST' });
+        await this.storage.deleteAll();
+      } else {
+        await this.storage.put('members', members);
+      }
+      return json({ ok: true });
+    }
+
     const me = await this.who(req, members);
     if (!me) return fail(403, 'not_member');
 
@@ -484,6 +496,12 @@ export class Account {
     }
 
     if (path === '/delete') {
+      // 백업(가족 문서)도 한 번에: 가족에서 이 사람을 빼고, 혼자였으면 가족 공간까지 지워요. 실패하면 계정은 남겨 다시 시도하게 해요
+      if (acct.familyId && acct.memberId) {
+        const fam = this.env.FAMILY.get(this.env.FAMILY.idFromName(acct.familyId));
+        const r = await fam.fetch('https://do/drop', { method: 'POST', body: JSON.stringify({ memberId: acct.memberId }) });
+        if (!r.ok && r.status !== 404) return fail(502, 'backup_delete_failed');
+      }
       await this.storage.deleteAll();
       return json({ ok: true });
     }

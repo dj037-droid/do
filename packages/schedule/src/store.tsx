@@ -1,5 +1,6 @@
 import { FEATURES } from './features';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { cleanupCompare } from './compare';
 import { coinsEarned, EMPTY_BANK, type Bank } from './coins';
 import type { EduGoal } from './portfolio';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -316,6 +317,8 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {})
       .finally(() => setReady(true));
+    // 없앤 '또래와 비교'에 예전에 보탠 숫자가 있으면 서버에서 지워요 (한 번만)
+    cleanupCompare().catch(() => {});
   }, []);
 
   useEffect(() => {
