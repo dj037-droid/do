@@ -30,7 +30,7 @@ export function GrowthRuler({ months }: { months: ReturnType<typeof monthlyGrowt
         : '조금씩 쌓이고 있어요';
   return (
     <View style={{ ...card, gap: 14 }}>
-      <Text style={{ fontSize: 17, fontWeight: '800', color: colors.ink }}>📏 나의 성장 자</Text>
+      <Text style={{ fontSize: 17, fontWeight: '800', color: colors.ink }}>나의 성장 자</Text>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, height: BAR_H + 44 }}>
         {months.map((m, i) => {
           const last = i === months.length - 1;
@@ -69,7 +69,7 @@ const SOFT_TEXT = '#D5D8DE';
 export function Mountains({ list }: { list: ReturnType<typeof subjectMountains> }) {
   return (
     <View style={{ padding: 18, borderRadius: 22, backgroundColor: BG, gap: 18 }}>
-      <Text style={{ fontSize: 17, fontWeight: '800', color: '#fff' }}>🏔️ 과목별 산 오르기</Text>
+      <Text style={{ fontSize: 17, fontWeight: '800', color: '#fff' }}>과목별 산 오르기</Text>
       {list.length ? (
         list.map((s) => {
                     const pct = Math.max(3, Math.round(Math.min(1, s.hours / s.peak) * 100));
@@ -77,7 +77,7 @@ export function Mountains({ list }: { list: ReturnType<typeof subjectMountains> 
             <View key={s.title} style={{ gap: 6 }} accessible accessibilityLabel={`${s.title} ${hoursText(s.min)}, ${s.peak}시간 봉우리까지 ${hoursText(Math.ceil(s.left * 60))} 남았어요`}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
                 <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, fontWeight: '800', color: '#fff' }}>
-                  {s.icon} {s.title}
+                  {s.title}
                 </Text>
                 <Text style={{ fontSize: 16, fontWeight: '800', color: '#fff', fontVariant: ['tabular-nums'] }}>{hoursText(s.min)}</Text>
               </View>

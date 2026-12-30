@@ -153,7 +153,7 @@ export function WeekGauge({ done, total }: { done: number; total: number }) {
         </View>
       </View>
       <Text style={[type.caption, { color: colors.text, marginTop: 6 }]}>
-        이번 주 할 일 {total}개 중 {done}개 했어요{pct >= 100 ? ' 🎉' : ''}
+        이번 주 할 일 {total}개 중 {done}개 했어요
       </Text>
     </View>
   );

@@ -112,7 +112,7 @@ export function KidScreen() {
       {/* 엄마·아빠 한마디: 아이가 가장 먼저 보도록 맨 위에 */}
       <Card style={{ marginTop: 16, gap: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E3DB' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={[type.label, { color: '#2F5D8C' }]}>💌 엄마·아빠 한마디</Text>
+          <Text style={[type.label, { color: '#2F5D8C' }]}>엄마·아빠 한마디</Text>
           <Text onPress={() => setParentEdit(!parentEdit)} accessibilityRole="button" style={[type.caption, { color: '#2F5D8C', fontWeight: '800', paddingVertical: 6, paddingLeft: 8 }]}>
             {parentEdit ? '다 적었어요' : note.parent ? '고치기' : '엄마·아빠가 적기'}
           </Text>
@@ -167,7 +167,7 @@ export function KidScreen() {
           })}
           {all ? (
             <View style={{ alignItems: 'center', paddingVertical: 14, borderRadius: 16, backgroundColor: '#E6F6EC', marginTop: 4 }}>
-              <Text style={{ fontSize: 30 }}>🎉</Text>
+              <Icon name="checkmark-circle" size={32} color="#1F7A47" />
               <Text style={[type.label, { color: '#1F7A47', marginTop: 4 }]}>오늘 할 일을 다 했어요!</Text>
             </View>
           ) : null}
@@ -198,9 +198,9 @@ export function KidScreen() {
         })}
       </View>
 
-      <SectionTitle>✏️ 나의 한마디</SectionTitle>
+      <SectionTitle>나의 한마디</SectionTitle>
       <NoteInput value={note.kid} onSave={(kid) => setDayNote(today, { kid })} placeholder="오늘 있었던 일, 엄마·아빠에게 하고 싶은 말" label="나의 한마디" />
-      <Muted style={{ marginTop: 8, fontSize: 12 }}>🎤 글쓰기가 어려우면 키보드의 마이크 버튼을 눌러 말로 적어도 돼요.</Muted>
+      <Muted style={{ marginTop: 8, fontSize: 12 }}>글쓰기가 어려우면 키보드의 마이크 버튼을 눌러 말로 적어도 돼요.</Muted>
 
       {/* 나와의 기록: 친구와 비교하지 않고 어제·지난주의 나와 비교해요 */}
       {/* 아이가 스스로 넣는 학교 행사: 엄마·아빠 달력과 같은 일정 */}
@@ -212,7 +212,7 @@ export function KidScreen() {
         <WeekGauge done={rec.thisWeek} total={rec.weekAll} />
         <View style={{ height: 1, backgroundColor: '#E1E9DB' }} />
         <Text style={{ fontSize: 15, fontWeight: '700', color: '#B4483A', textAlign: 'center' }}>
-          {rec.streak ? `🔥 ${rec.streak}일 연속 다 했어요!` : '🔥 오늘 다 하면 1일 연속이에요'}
+          {rec.streak ? `${rec.streak}일 연속 다 했어요!` : '오늘 다 하면 1일 연속이에요'}
         </Text>
       </View>
 
@@ -230,7 +230,7 @@ export function KidScreen() {
         accessibilityLabel="우리의 교환일기 보기"
         style={({ pressed }) => ({ marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E3DB', opacity: pressed ? 0.8 : 1 })}
       >
-        <Text style={{ fontSize: 26 }}>📖</Text>
+        <Icon name="book-outline" size={24} color={colors.primary} />
         <View style={{ flex: 1 }}>
           <Text style={[type.label, { color: '#22252B' }]}>우리의 교환일기</Text>
           <Text style={[type.caption, { color: '#2F5D8C' }]}>엄마·아빠와 주고받은 한마디를 날짜별로 모아 봐요</Text>

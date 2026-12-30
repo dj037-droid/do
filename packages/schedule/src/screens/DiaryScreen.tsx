@@ -51,7 +51,7 @@ export function DiaryScreen() {
         <View style={{ flex: 1 }}>
           <Text style={type.caption}>엄마·아빠와 {child.name}의</Text>
           <Text style={[type.display, { marginTop: 2 }]} accessibilityRole="header">
-            📖 우리의 교환일기
+            우리의 교환일기
           </Text>
         </View>
       </View>
@@ -69,7 +69,7 @@ export function DiaryScreen() {
         </Card>
       ) : (
         <Card style={{ marginTop: 16, gap: 8, alignItems: 'center', paddingVertical: 28 }}>
-          <Text style={{ fontSize: 40 }}>💌</Text>
+          <Icon name="mail-outline" size={36} color={colors.primary} />
           <Text style={type.label}>아직 쓴 일기가 없어요</Text>
           <Muted style={{ textAlign: 'center' }}>아이 화면에서 엄마·아빠 한마디와 나의 한마디를 남기면{'\n'}여기에 날짜별로 차곡차곡 모여요.</Muted>
           <Pressable onPress={() => router.push('/kid' as never)} accessibilityRole="button" style={{ marginTop: 6, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 14, backgroundColor: colors.ink }}>
@@ -100,13 +100,13 @@ export function DiaryScreen() {
                   </View>
                   {n.parent?.trim() ? (
                     <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12, gap: 2 }}>
-                      <Text style={[type.caption, { color: '#2F5D8C', fontWeight: '700' }]}>💌 엄마·아빠</Text>
+                      <Text style={[type.caption, { color: '#2F5D8C', fontWeight: '700' }]}>엄마·아빠</Text>
                       <Text style={{ fontSize: 16, lineHeight: 24, color: colors.ink }}>{n.parent}</Text>
                     </View>
                   ) : null}
                   {n.kid?.trim() ? (
                     <View style={{ backgroundColor: '#E9EEF4', borderRadius: 14, padding: 12, gap: 2, marginLeft: n.parent?.trim() ? 24 : 0 }}>
-                      <Text style={[type.caption, { color: '#2850A8', fontWeight: '700' }]}>✏️ {child.name}</Text>
+                      <Text style={[type.caption, { color: '#2850A8', fontWeight: '700' }]}>{child.name}</Text>
                       <Text style={{ fontSize: 16, lineHeight: 24, color: colors.ink }}>{n.kid}</Text>
                     </View>
                   ) : null}
