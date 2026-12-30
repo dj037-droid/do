@@ -7,7 +7,7 @@ import type { Item } from './types';
  */
 export function myRecord(items: Item[], done: Record<string, string[]>, todayKey: string) {
   const dayInfo = (key: string) => {
-    const list = entriesOn(items, key).filter((e) => e.role === 'main');
+    const list = entriesOn(items, key).filter((e) => e.role === 'main' && !e.item.special);
     const checked = done[key] ?? [];
     const n = list.filter((e) => checked.includes(e.item.id)).length;
     return { total: list.length, n };

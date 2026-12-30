@@ -6,7 +6,6 @@ import { useKids } from '../store';
 import { addDays, dateLabel, entriesOn, fromDateKey, timeWords, toDateKey, WEEKDAY } from '../time';
 import type { Entry, Item, Kind } from '../types';
 import { EntryRow, KidSwitcher } from './parts';
-import { itemIcon } from '../icon';
 import { holidayName } from '../holidays';
 
 /** 달력 칸에 들어갈 짧은 공휴일 이름 ('대체공휴일(설날)' → '대체휴일') */
@@ -92,7 +91,7 @@ export function WeekScreen() {
           {list.map((e, i) => (
             <React.Fragment key={e.key}>
               {i > 0 ? <Divider /> : null}
-              <EntryRow leading={<Text style={{ fontSize: 22, width: 28, textAlign: 'center' }}>{itemIcon(e.item)}</Text>} entry={e} day={selected} onOpen={() => open(e.item, selected)} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(selected, e.item.id)} />
+              <EntryRow leading={<View style={{ width: 3, height: 22, borderRadius: 2, backgroundColor: e.item.special ? SPECIAL_DOT : KIND_TINT[e.item.kind][1] }} />} entry={e} day={selected} onOpen={() => open(e.item, selected)} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(selected, e.item.id)} />
             </React.Fragment>
           ))}
         </Card>
@@ -153,7 +152,8 @@ export function WeekScreen() {
             const d = fromDateKey(key);
             const wd = d.getDay();
             const isToday = key === today;
-            const list = entriesOn(items, key).filter((e) => e.role === 'main');
+            // 학교 행사(빨간 점)는 그날 맨 위에
+            const list = entriesOn(items, key).filter((e) => e.role === 'main').sort((a, b) => Number(!!b.item.special) - Number(!!a.item.special));
             const doneIds = done[key] ?? [];
             const hol = holidayName(key);
             return (
@@ -174,10 +174,10 @@ export function WeekScreen() {
                   {isSpecial(items, key) ? <View accessibilityLabel="행사 있는 날" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: SPECIAL_DOT, marginTop: 3 }} /> : null}
                 </Pressable>
                 {/* 일정: 시간 + 이름 그대로, 누르면 바로 고치기 */}
-                <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'flex-start', paddingTop: 4 }}>
+                <View style={{ flex: 1, gap: 2, paddingTop: 2 }}>
                   {list.length ? (
                     list.map((e) => {
-                      const [bg, ink] = KIND_TINT[e.item.kind];
+                      const ink = KIND_TINT[e.item.kind][1];
                       const ok = doneIds.includes(e.item.id);
                       return (
                         <Pressable
@@ -185,11 +185,12 @@ export function WeekScreen() {
                           onPress={() => open(e.item, key)}
                           accessibilityRole="button"
                           accessibilityLabel={`${e.time ? timeWords(e.time) + ' ' : ''}${e.item.title} 고치기`}
-                          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: bg, opacity: pressed ? 0.7 : 1 })}
+                          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28, opacity: pressed ? 0.6 : 1 })}
                         >
-                          {ok ? <Icon name="checkmark-circle" size={14} color="#1F7A47" /> : <Text style={{ fontSize: 14 }}>{itemIcon(e.item)}</Text>}
-                          {e.time ? <Text style={{ fontSize: 13, fontWeight: '700', color: ink, fontVariant: ['tabular-nums'] }}>{e.time}</Text> : null}
-                          <Text style={{ fontSize: 14, fontWeight: '600', color: colors.ink }}>{e.item.title}</Text>
+                          {/* 간결하게: 종류 색 가는 줄 + 시간 + 이름 한 줄 (다 한 일정은 줄 긋기) */}
+                          <View style={{ width: 3, height: 16, borderRadius: 2, backgroundColor: e.item.special ? SPECIAL_DOT : ink }} />
+                          <Text style={{ width: 42, fontSize: 13, fontWeight: '700', color: colors.muted, fontVariant: ['tabular-nums'] }}>{e.time || ''}</Text>
+                          <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: '600', color: ok ? colors.faint : e.item.special ? SPECIAL_DOT : colors.ink, textDecorationLine: ok ? 'line-through' : 'none' }}>{e.item.title}</Text>
                         </Pressable>
                       );
                     })
@@ -236,7 +237,8 @@ export function WeekScreen() {
             const on = key === selected;
             const list = entriesOn(items, key).filter((e) => e.role === 'main');
             const wd = new Date(y, m, day).getDay();
-            const doneAll = list.length > 0 && list.every((e) => (done[key] ?? []).includes(e.item.id));
+            const todo = list.filter((e) => !e.item.special);
+            const doneAll = todo.length > 0 && todo.every((e) => (done[key] ?? []).includes(e.item.id));
             const isToday = key === today;
             const hol = holidayName(key);
             return (
@@ -303,7 +305,7 @@ export function WeekScreen() {
                     accessibilityLabel={`${e.item.title} 고치기`}
                     style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? colors.surface : bg })}
                   >
-                    <Text style={{ fontSize: 22, width: 28, textAlign: 'center' }}>{itemIcon(e.item)}</Text>
+                    <View style={{ width: 3, height: 22, borderRadius: 2, backgroundColor: e.item.special ? SPECIAL_DOT : KIND_TINT[e.item.kind][1] }} />
                     <Text style={[type.num, { width: 56, color: ink, fontWeight: '700' }]}>{e.time || '시간 자유'}</Text>
                     <Text numberOfLines={1} style={[type.body, { flex: 1, color: colors.ink, fontWeight: '600' }]}>{e.item.title}</Text>
                     <Icon name="chevron-forward" size={18} color={ink} />

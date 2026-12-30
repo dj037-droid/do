@@ -174,7 +174,7 @@ export function TodayScreen() {
         <View>
           {entries.map((e) => (
             <View key={e.key} style={{ borderBottomWidth: 1, borderBottomColor: RULE }}>
-              <EntryRow entry={e} day={today} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(today, e.item.id)} />
+              <EntryRow entry={e} day={today} checked={checked.includes(e.item.id)} onToggle={e.item.special ? undefined : () => toggleDone(today, e.item.id)} />
             </View>
           ))}
         </View>

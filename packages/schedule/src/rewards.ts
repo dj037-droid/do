@@ -15,7 +15,8 @@ export interface Goals {
 export type DoneMap = Record<string, string[]>; // dateKey → 체크한 일정 id
 
 export function itemsToCheck(items: Item[], dateKey: string): Item[] {
-  return items.filter((i) => occursOn(i, dateKey));
+  // 학교 행사(빨간 점)는 체크할 할 일이 아니라 알림용이라 빼요
+  return items.filter((i) => occursOn(i, dateKey) && !i.special);
 }
 
 export function dayComplete(items: Item[], done: DoneMap, dateKey: string): boolean {

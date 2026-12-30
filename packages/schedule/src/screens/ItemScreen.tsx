@@ -5,6 +5,7 @@ import { Button, Card, Chip, colors, Disclosure, Icon, Muted, Row, Screen, Secti
 import { uid, useKids } from '../store';
 import { addDays, dateLabel, entriesOn, occursOn, fromDateKey, KIND_LABEL, monthDaysLabel, readTime, timeWords, toDateKey, WEEKDAY } from '../time';
 import { DatePicker, MonthDayPicker } from './DatePicker';
+import { KINDER_EVENTS, SCHOOL_EVENTS } from './KidEvent';
 import type { Item, Kind, Shuttle } from '../types';
 import { REACTION_LABEL } from '../standards';
 
@@ -345,7 +346,7 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
   return (
     <Screen noTabs footer={<Button label="저장" icon="checkmark" onPress={save} />}>
       <Stack.Screen options={{ title: existing ? existing.title : '새 일정', headerTitle: '', headerShadowVisible: false }} />
-      <Title sub={kids.length > 1 ? `${child.avatar ?? '🧒'} ${child.name}의 일정이에요` : undefined}>{existing ? '일정 고치기' : '새 일정'}</Title>
+      <Title sub={it.byKid ? `${child.name}이(가) 스스로 넣은 일정이에요` : kids.length > 1 ? `${child.avatar ?? '🧒'} ${child.name}의 일정이에요` : undefined}>{existing ? '일정 고치기' : '새 일정'}</Title>
 
       {ended ? (
         <Card style={{ gap: 10, marginBottom: 12, backgroundColor: colors.surface }}>
@@ -398,6 +399,13 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
           <View style={{ gap: 6 }}>
             <Text style={[type.label, { color: it.date ? colors.text : colors.muted }]}>{it.date ? dateLabel(it.date) : '날짜를 골라 주세요'}</Text>
             <DatePicker value={it.date} onPick={(date) => set({ date })} />
+            {/* 행사 빠르게 고르기: 누르면 이름이 채워지고 빨간 점 표시가 켜져요 (초등 이상은 시험·현장 체험학습) */}
+            <Text style={[type.caption, { marginTop: 6 }]}>학교·유치원 행사라면 눌러서 고르기</Text>
+            <Row>
+              {(child.ageYears >= 7 ? SCHOOL_EVENTS : KINDER_EVENTS).map((t) => (
+                <Chip key={t} label={t} selected={it.special === true && it.title.trim() === t} onPress={() => set({ title: t, special: true })} />
+              ))}
+            </Row>
             {/* 학교·유치원 행사: 달력 날짜 아래 빨간 점 */}
             <Pressable
               onPress={() => set({ special: !it.special })}
@@ -411,7 +419,7 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: SPECIAL_DOT }} />
               <View style={{ flex: 1 }}>
                 <Text style={type.label}>학교·유치원 행사</Text>
-                <Text style={type.caption}>운동회·소풍·공개수업처럼 특별한 날은 달력에 빨간 점이 찍혀요</Text>
+                <Text style={type.caption}>{child.ageYears >= 7 ? '시험·소풍·견학' : '소풍·견학·운동회'}처럼 특별한 날은 달력에 빨간 점이 찍혀요</Text>
               </View>
             </Pressable>
           </View>

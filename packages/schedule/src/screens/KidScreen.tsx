@@ -2,6 +2,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { WeekGauge } from './TimeViz';
 import { GrowthRuler, Mountains } from './GrowthViz';
+import { KidEventAdd } from './KidEvent';
 import { monthlyGrowth, subjectMountains } from '../growth';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
@@ -75,7 +76,7 @@ export function KidScreen() {
   const { child, items, allItems, done, toggleDone, diary, setDayNote, account } = useKids();
   const now = new Date();
   const today = toDateKey(now);
-  const list = entriesOn(items, today).filter((e) => e.role === 'main');
+  const list = entriesOn(items, today).filter((e) => e.role === 'main' && !e.item.special);
   const checked = done[today] ?? [];
   const doneCount = list.filter((e) => checked.includes(e.item.id)).length;
   const all = list.length > 0 && doneCount === list.length;
@@ -202,6 +203,10 @@ export function KidScreen() {
       <Muted style={{ marginTop: 8, fontSize: 12 }}>🎤 글쓰기가 어려우면 키보드의 마이크 버튼을 눌러 말로 적어도 돼요.</Muted>
 
       {/* 나와의 기록: 친구와 비교하지 않고 어제·지난주의 나와 비교해요 */}
+      {/* 아이가 스스로 넣는 학교 행사: 엄마·아빠 달력과 같은 일정 */}
+      <SectionTitle>학교 행사 넣기</SectionTitle>
+      <KidEventAdd />
+
       <SectionTitle>나의 성장</SectionTitle>
       <View style={{ paddingVertical: 16, paddingHorizontal: 18, borderRadius: 20, backgroundColor: '#F3F7F0', gap: 10 }}>
         <WeekGauge done={rec.thisWeek} total={rec.weekAll} />

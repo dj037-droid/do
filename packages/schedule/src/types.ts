@@ -54,6 +54,8 @@ export interface Item {
   travelMins?: number;
   /** 학교·유치원 행사 같은 특별한 날 (하루만 일정): 달력에 빨간 점 */
   special?: boolean;
+  /** 아이가 아이 화면에서 스스로 넣은 일정 */
+  byKid?: boolean;
 }
 
 export type Reaction = 'like' | 'ok' | 'hard';
