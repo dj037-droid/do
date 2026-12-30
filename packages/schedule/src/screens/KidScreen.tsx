@@ -1,11 +1,13 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { WeekGauge } from './TimeViz';
+import { GrowthRuler, Mountains } from './GrowthViz';
+import { monthlyGrowth, subjectMountains } from '../growth';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { Avatar, Card, colors, Icon, Muted, Screen, SectionTitle, type, Text } from '../ui';
+import { Avatar, Card, colors, Disclosure, Icon, Muted, Screen, SectionTitle, type, Text } from '../ui';
 import { useKids } from '../store';
-import { BADGES, myRecord } from '../record';
+import { myRecord } from '../record';
 import { entriesOn, timeWords, toDateKey, WEEKDAY } from '../time';
 
 /** 종이와 같은 기분 4개 */
@@ -79,6 +81,7 @@ export function KidScreen() {
   const all = list.length > 0 && doneCount === list.length;
   const note = diary[today] ?? {};
   const [parentEdit, setParentEdit] = useState(false);
+  const [moreGrowth, setMoreGrowth] = useState(false); // 달마다 성장 자는 접어 둬요
   const rec = myRecord(allItems, done, today);
 
   return (
@@ -174,33 +177,6 @@ export function KidScreen() {
         </Card>
       )}
 
-      {/* 나와의 기록: 친구와 비교하지 않고 어제·지난주의 나와 비교해요 */}
-      <SectionTitle>나의 기록</SectionTitle>
-      <View style={{ padding: 18, borderRadius: 20, backgroundColor: '#F3F7F0', gap: 12 }}>
-        <WeekGauge done={rec.thisWeek} total={rec.weekAll} />
-        <View style={{ height: 1, backgroundColor: '#E1E9DB' }} />
-        <Text style={{ fontSize: 15, fontWeight: '700', color: '#B4483A', textAlign: 'center' }}>
-          {rec.streak ? `🔥 ${rec.streak}일 연속 다 했어요!` : '🔥 오늘 다 하면 1일 연속이에요'}
-        </Text>
-      </View>
-
-      {/* 배지 모으기 */}
-      <SectionTitle right={<Text style={[type.caption, { fontWeight: '800', color: colors.text }]}>{BADGES.filter((b) => b.got(rec)).length} / {BADGES.length}</Text>}>내 배지</SectionTitle>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
-        {BADGES.map((b) => {
-          const on = b.got(rec);
-          return (
-            <View key={b.name} style={{ width: '25%', padding: 4 }} accessible accessibilityLabel={on ? `${b.name} 배지 받았어요` : `${b.name} 배지: ${b.how}`}>
-              <View style={{ alignItems: 'center', paddingVertical: 10, borderRadius: 16, backgroundColor: on ? '#FFF8E7' : colors.surface, borderWidth: 1, borderColor: on ? '#F5E3B5' : colors.line, gap: 2 }}>
-                <Text style={{ fontSize: 30, opacity: on ? 1 : 0.25 }}>{b.emoji}</Text>
-                <Text style={{ fontSize: 12, fontWeight: '800', color: on ? '#8A5A00' : colors.muted }}>{b.name}</Text>
-                {on ? null : <Text style={{ fontSize: 10.5, color: colors.muted, textAlign: 'center' }} numberOfLines={2}>{b.how}</Text>}
-              </View>
-            </View>
-          );
-        })}
-      </View>
-
       <SectionTitle>오늘 기분</SectionTitle>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {MOODS.map((m, i) => {
@@ -224,6 +200,23 @@ export function KidScreen() {
       <SectionTitle>✏️ 나의 한마디</SectionTitle>
       <NoteInput value={note.kid} onSave={(kid) => setDayNote(today, { kid })} placeholder="오늘 있었던 일, 엄마·아빠에게 하고 싶은 말" label="나의 한마디" />
       <Muted style={{ marginTop: 8, fontSize: 12 }}>🎤 글쓰기가 어려우면 키보드의 마이크 버튼을 눌러 말로 적어도 돼요.</Muted>
+
+      {/* 나와의 기록: 친구와 비교하지 않고 어제·지난주의 나와 비교해요 */}
+      <SectionTitle>나의 성장</SectionTitle>
+      <View style={{ paddingVertical: 16, paddingHorizontal: 18, borderRadius: 20, backgroundColor: '#F3F7F0', gap: 10 }}>
+        <WeekGauge done={rec.thisWeek} total={rec.weekAll} />
+        <View style={{ height: 1, backgroundColor: '#E1E9DB' }} />
+        <Text style={{ fontSize: 15, fontWeight: '700', color: '#B4483A', textAlign: 'center' }}>
+          {rec.streak ? `🔥 ${rec.streak}일 연속 다 했어요!` : '🔥 오늘 다 하면 1일 연속이에요'}
+        </Text>
+      </View>
+
+      {/* 미래의 나: 과목별 산 오르기. 달마다 성장 자는 '더 보기' 안 (비교는 예전의 나와만) */}
+      <View style={{ marginTop: 12 }}>
+        <Mountains list={subjectMountains(allItems, done, today)} />
+      </View>
+      <Disclosure open={moreGrowth} onPress={() => setMoreGrowth((v) => !v)} label="달마다 자란 나 보기" />
+      {moreGrowth ? <GrowthRuler months={monthlyGrowth(allItems, done, today)} /> : null}
 
       {/* 지난 한마디를 날짜별로 모아 보는 교환일기 */}
       <Pressable

@@ -125,9 +125,9 @@ export function DayTimeline({ entries, checked, now, onPick }: { entries: Entry[
 
 /* ---------- 이번 주 반원 게이지 ---------- */
 
-const GW = 220;
-const GR = 92;
-const GS = 18; // 두께
+const GW = 190;
+const GR = 78;
+const GS = 16; // 두께
 function half(p: number) {
   const a = Math.PI * (1 - p); // 왼쪽(π)에서 오른쪽(0)으로
   const cx = GW / 2;
@@ -149,7 +149,7 @@ export function WeekGauge({ done, total }: { done: number; total: number }) {
           {p > 0 ? <Path d={half(Math.max(p, 0.02))} stroke="#5F8A4B" strokeWidth={GS} strokeLinecap="round" fill="none" /> : null}
         </Svg>
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 2, alignItems: 'center' }}>
-          <Text style={{ fontSize: 36, lineHeight: 42, fontWeight: '800', color: '#3F5E31', fontVariant: ['tabular-nums'] }}>{pct}%</Text>
+          <Text style={{ fontSize: 32, lineHeight: 38, fontWeight: '800', color: '#3F5E31', fontVariant: ['tabular-nums'] }}>{pct}%</Text>
         </View>
       </View>
       <Text style={[type.caption, { color: colors.text, marginTop: 6 }]}>
