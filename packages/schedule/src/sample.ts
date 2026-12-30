@@ -9,6 +9,19 @@ export const SAMPLE_CHILD: Child = { name: '하린', ageYears: 5, avatar: '🐰'
 
 export const SAMPLE_ITEMS: Item[] = [
   {
+    id: 's-event',
+    kind: 'kinder',
+    title: '유치원 재롱잔치',
+    days: [],
+    date: toDateKey(addDays(new Date(), 1)),
+    special: true,
+    start: '10:00',
+    end: '12:00',
+    place: '햇살 유치원 강당',
+    remindMins: 60,
+    alarm: true,
+  },
+  {
     id: 's-kinder',
     kind: 'kinder',
     title: '유치원',

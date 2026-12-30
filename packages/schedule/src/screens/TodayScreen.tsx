@@ -8,12 +8,34 @@ import { dateLabel, entriesOn, leftLabel, nextShuttle, toDateKey, WEEKDAY } from
 import { dayComplete, itemsToCheck } from '../rewards';
 import { describe } from '../parse';
 import type { Item } from '../types';
-import { EntryRow, SharePreview, QuickAddPanel, KidSwitcher, ScheduleShareCard } from './parts';
+import { EntryRow, PEN, RULE, SharePreview, QuickAddPanel, KidSwitcher, ScheduleShareCard } from './parts';
 import { PrintCard } from './PrintCard';
 import { isQuiet } from '../quiet';
 import { DayTimeline } from './TimeViz';
 
 /** 30초마다 화면 시계를 갱신 (다음 셔틀 남은 시간) */
+/** 공책 스타일 제목 줄: 굵은 글씨 + 아래 진한 선 (상자 카드 대신) */
+function NoteTitle({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 30, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.ink }}>
+      <Text style={{ fontSize: 15, fontWeight: '800', color: colors.ink }} accessibilityRole="header">
+        {children}
+      </Text>
+      {right}
+    </View>
+  );
+}
+
+/** 공책 스타일 한 줄 버튼: 테두리 상자 + 파란 펜 글씨 */
+function NoteButton({ label, action, onPress }: { label: string; action: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label} ${action}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', marginTop: 14, paddingHorizontal: 16, height: 52, borderWidth: 1.5, borderColor: colors.ink, borderRadius: 10, backgroundColor: pressed ? '#F1EFEA' : 'transparent' })}>
+      <Text style={{ flex: 1, fontSize: 15, fontWeight: '800', color: colors.ink }}>{label}</Text>
+      <Text style={{ fontSize: 15, fontWeight: '800', color: PEN }}>{action} →</Text>
+    </Pressable>
+  );
+}
+
 function useNow() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -43,7 +65,7 @@ export function TodayScreen() {
   const starting = !isSample && items.length === 0;
   const hasShuttle = items.some((i) => i.shuttle);
   const hasStudy = items.some((i) => i.kind === 'study');
-  const status = complete ? '오늘 일정을 모두 마쳤어요' : left ? `남은 일정 ${left}개` : '오늘은 쉬는 날이에요';
+  const status = complete ? '오늘, 다 했어요' : left ? `오늘, ${left}개 남았어요` : '오늘은 쉬는 날이에요';
 
   return (
     <Screen
@@ -62,63 +84,50 @@ export function TodayScreen() {
       }
     >
       <KidSwitcher style={{ marginTop: 4 }} showAdd />
-      {/* 머리: 이름과 날짜, 오른쪽에 작은 아바타 */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Text style={[type.caption, type.num]}>
-            {Number(today.slice(5, 7))}월 {Number(today.slice(8))}일 {WEEKDAY[now.getDay()]}요일 · 만 {child.ageYears}세
-          </Text>
-          <Text style={[type.display, { marginTop: 2 }]} accessibilityRole="header">
-            {child.name}의 오늘
-          </Text>
-        </View>
-        <Avatar emoji={child.avatar ?? '🐰'} size={48} />
+      {/* 머리: 날짜 · 아이 한 줄, 그 아래 크게 '오늘, N개 남았어요' (공책 첫 줄처럼) */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 }}>
+        <Text style={[type.caption, type.num]}>
+          {Number(today.slice(5, 7))}.{Number(today.slice(8))} {WEEKDAY[now.getDay()]}요일
+        </Text>
+        <Text style={type.caption}>
+          {child.name} · 만 {child.ageYears}세
+        </Text>
       </View>
-      <Text style={[type.body, { color: complete ? colors.primaryInk : colors.muted, marginTop: 2 }]}>{status}</Text>
+      <Text style={{ fontSize: 28, lineHeight: 36, fontWeight: '800', letterSpacing: -0.8, color: colors.ink, marginTop: 6 }} accessibilityRole="header">
+        {status}
+      </Text>
 
       {isSample ? (
-        <Pressable
-          onPress={() => router.push('/welcome?step=1' as never)}
-          accessibilityRole="button"
-          style={({ pressed }) => [{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: colors.primarySoft }, pressed && { opacity: 0.8 }]}
-        >
-          <Icon name="sparkles-outline" size={20} color={colors.primaryInk} />
-          <View style={{ flex: 1 }}>
-            <Text style={[type.label, { color: colors.primaryInk }]}>지금은 샘플 일정이에요</Text>
-            <Text style={[type.caption, { color: colors.primaryInk }]}>눌러서 우리 아이로 시작하기</Text>
-          </View>
-          <Icon name="chevron-forward" size={18} color={colors.primaryInk} />
+        <Pressable onPress={() => router.push('/welcome?step=1' as never)} accessibilityRole="button" style={({ pressed }) => ({ marginTop: 8, opacity: pressed ? 0.6 : 1 })}>
+          <Text style={{ fontSize: 14, color: colors.muted }}>
+            지금은 샘플 일정이에요 · <Text style={{ fontSize: 14, fontWeight: '800', color: PEN }}>우리 아이로 시작하기 →</Text>
+          </Text>
         </Pressable>
       ) : null}
 
       {/* 다음 셔틀: 가장 놓치기 쉬운 것 */}
       {next ? (
-        <Glow style={{ marginTop: 18, gap: 4 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon name="bus-outline" size={16} color={colors.muted} />
-            <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600' }}>
-              다음 셔틀 · {next.dateKey === today ? leftLabel(next.minutesLeft) : dateLabel(next.dateKey)}
-            </Text>
-          </View>
+        <View style={{ marginTop: 18, paddingVertical: 12, borderTopWidth: 2, borderTopColor: colors.ink, borderBottomWidth: 1, borderBottomColor: RULE, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-            <Text style={[{ fontFamily: FONT.bold, fontSize: 40, lineHeight: 48, letterSpacing: -1, color: colors.ink }, type.num]}>{next.entry.time}</Text>
-            <Text style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.ink, flexShrink: 1 }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: colors.muted }}>다음 셔틀</Text>
+            <Text style={[{ fontFamily: FONT.bold, fontSize: 32, lineHeight: 40, letterSpacing: -1, color: colors.ink }, type.num]}>{next.entry.time}</Text>
+            <Text style={{ fontSize: 15, lineHeight: 22, fontWeight: '700', color: colors.ink, flexShrink: 1 }}>
               {next.entry.item.title} {next.entry.role === 'pickup' ? '승차' : '하차'}
             </Text>
           </View>
-          <Text style={{ fontSize: 14, lineHeight: 20, color: colors.muted }}>
+          <Text style={{ fontSize: 13, lineHeight: 19, color: colors.muted }}>
+            {next.dateKey === today ? leftLabel(next.minutesLeft) : dateLabel(next.dateKey)} ·{' '}
             {(next.entry.role === 'pickup' ? next.entry.item.shuttle?.pickupPlace : next.entry.item.shuttle?.dropPlace) ?? '장소 미정'}
             {next.entry.item.shuttle?.bus ? ` · ${next.entry.item.shuttle.bus}` : ''}
-            {next.entry.item.shuttle?.phone ? ` · ${next.entry.item.shuttle.phone}` : ''}
           </Text>
-        </Glow>
+        </View>
       ) : null}
 
       {starting ? (
         <>
       {/* 처음 쓰는 사람: 3단계만 크게 보여요 */}
-      <Card style={{ marginTop: 18, gap: 14, backgroundColor: '#FFF8E7', borderWidth: 1, borderColor: '#F5E3B5' }}>
-        <Text style={[type.title, { color: '#5C3B00' }]}>이렇게 시작해요</Text>
+      <Card style={{ marginTop: 18, gap: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E3DB' }}>
+        <Text style={[type.title, { color: '#22252B' }]}>이렇게 시작해요</Text>
         {[
           ['1', '일정 넣기', '“월수금 3시 태권도” 한 줄이면 돼요'],
           ['2', '종이 뽑기', '아이가 연필로 ✓'],
@@ -126,11 +135,11 @@ export function TodayScreen() {
         ].map(([n, t, d]) => (
           <View key={n} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
             <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: n === '1' ? colors.ink : '#E9D9AE', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: n === '1' ? '#fff' : '#5C3B00', fontWeight: '800' }}>{n}</Text>
+              <Text style={{ color: n === '1' ? '#fff' : '#22252B', fontWeight: '800' }}>{n}</Text>
             </View>
             <View style={{ flex: 1, gap: 1 }}>
               <Text style={[type.label, { color: '#3E2A00' }]}>{t}</Text>
-              <Text style={[type.caption, { color: '#8A5A00' }]}>{d}</Text>
+              <Text style={[type.caption, { color: '#2F5D8C' }]}>{d}</Text>
             </View>
           </View>
         ))}
@@ -141,33 +150,36 @@ export function TodayScreen() {
       ) : (
         <>
       {/* 첫 화면은 3가지만: ① 오늘 일정 ② 종이 체크리스트 ③ 아이와 한마디. 나머지는 '더 보기' */}
-      <SectionTitle right={toCheck.length ? <Pill tone={complete ? 'gold' : 'dark'}>{toCheck.length - left}/{toCheck.length} 완료</Pill> : null}>① 오늘 일정</SectionTitle>
-      {entries.length ? (
-        <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 12, padding: 3, marginBottom: 8 }}>
-          {(['list', 'clock'] as const).map((v) => (
-            <Pressable key={v} onPress={() => setLook(v)} accessibilityRole="tab" accessibilityState={{ selected: look === v }} style={{ flex: 1, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: look === v ? colors.card : 'transparent' }}>
-              <Text style={[type.caption, { fontWeight: '700', color: look === v ? colors.ink : colors.muted }]}>{v === 'list' ? '목록' : '시간표'}</Text>
-            </Pressable>
+      <NoteTitle
+        right={
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            {entries.length
+              ? (['list', 'clock'] as const).map((v) => (
+                  <Pressable key={v} onPress={() => setLook(v)} accessibilityRole="tab" accessibilityState={{ selected: look === v }} hitSlop={8}>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: look === v ? PEN : colors.faint, textDecorationLine: look === v ? 'underline' : 'none' }}>{v === 'list' ? '목록' : '시간표'}</Text>
+                  </Pressable>
+                ))
+              : null}
+            {toCheck.length ? <Text style={[{ fontSize: 13, fontWeight: '700', color: colors.muted }, type.num]}>{toCheck.length - left} / {toCheck.length}</Text> : null}
+          </View>
+        }
+      >
+        오늘 일정
+      </NoteTitle>
+      {entries.length && look === 'clock' ? (
+        <View style={{ paddingTop: 14, paddingRight: 4 }}>
+          <DayTimeline entries={entries} checked={checked} now={now} onPick={(e) => router.push(`/item/${e.item.id}` as never)} />
+        </View>
+      ) : entries.length ? (
+        <View>
+          {entries.map((e) => (
+            <View key={e.key} style={{ borderBottomWidth: 1, borderBottomColor: RULE }}>
+              <EntryRow entry={e} day={today} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(today, e.item.id)} />
+            </View>
           ))}
         </View>
-      ) : null}
-      {entries.length && look === 'clock' ? (
-        <Card style={{ paddingVertical: 18, paddingRight: 14, paddingLeft: 4 }}>
-          <DayTimeline entries={entries} checked={checked} now={now} onPick={(e) => router.push(`/item/${e.item.id}` as never)} />
-        </Card>
-      ) : entries.length ? (
-        <Card style={{ paddingVertical: 4 }}>
-          {entries.map((e, i) => (
-            <React.Fragment key={e.key}>
-              {i > 0 ? <Divider /> : null}
-              <EntryRow entry={e} day={today} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(today, e.item.id)} />
-            </React.Fragment>
-          ))}
-        </Card>
       ) : (
-        <Card>
-          <Muted>오늘은 정해진 일정이 없어요.</Muted>
-        </Card>
+        <Muted style={{ paddingVertical: 14 }}>오늘은 정해진 일정이 없어요.</Muted>
       )}
       {adding ? (
         <View style={{ marginTop: 10, gap: 8 }}>
@@ -178,23 +190,14 @@ export function TodayScreen() {
       )}
 
       {/* 아이에게 줄 종이 체크리스트: 이 앱의 핵심 */}
-      <SectionTitle>② 종이 체크리스트</SectionTitle>
+      <NoteTitle>종이 체크리스트</NoteTitle>
+      <View style={{ height: 12 }} />
       <PrintCard />
 
       {/* 아이 화면: 앱으로 체크·기분·엄마·아빠와 한마디 */}
-      <SectionTitle>③ 아이와 한마디</SectionTitle>
-      <PressableScale onPress={() => router.push('/kid' as never)} accessibilityRole="button" accessibilityLabel="아이 화면 열기">
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="chatbubble-ellipses-outline" size={20} color={colors.primaryInk} />
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={type.label}>아이 화면 열기</Text>
-            <Text style={type.caption}>엄마·아빠 한마디 · 아이 기분과 한마디 · 앱으로 체크</Text>
-          </View>
-          <Icon name="chevron-forward" size={18} color={colors.muted} />
-        </Card>
-      </PressableScale>
+      <NoteTitle>아이와 한마디</NoteTitle>
+      <NoteButton label="아이 화면" action="열기" onPress={() => router.push('/kid' as never)} />
+      <Muted style={{ marginTop: 8 }}>엄마·아빠 한마디 · 아이 기분과 한마디 · 앱으로 체크</Muted>
 
       {/* 나머지는 접어 둬요 */}
       <Disclosure open={more} onPress={() => setMore((v) => !v)} label={hasStudy ? '더 보기 (일정 보내기 · 공부 분석)' : '더 보기 (일정 보내기)'} style={{ marginTop: 22 }} />

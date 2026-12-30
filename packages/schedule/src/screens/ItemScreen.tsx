@@ -1,7 +1,7 @@
 import { router, Stack } from 'expo-router';
 import React, { useState } from 'react';
 import { Linking, Modal, Pressable, TextInput, View } from 'react-native';
-import { Button, Card, Chip, colors, Disclosure, Icon, Muted, Row, Screen, SectionTitle, Title, type, Text } from '../ui';
+import { Button, Card, Chip, colors, Disclosure, Icon, Muted, Row, Screen, SectionTitle, SPECIAL_DOT, Title, type, Text } from '../ui';
 import { uid, useKids } from '../store';
 import { addDays, dateLabel, entriesOn, occursOn, fromDateKey, KIND_LABEL, monthDaysLabel, readTime, timeWords, toDateKey, WEEKDAY } from '../time';
 import { DatePicker, MonthDayPicker } from './DatePicker';
@@ -306,7 +306,7 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
     const norm = (v?: string) => (v?.trim() ? readTime(v) ?? undefined : undefined);
     const clean = Object.fromEntries(Object.entries({ ...s, pickupTime: norm(s.pickupTime), dropTime: norm(s.dropTime) }).filter(([, v]) => v)) as Shuttle;
     const bring = bringText.split(/[,，、\n]/).map((x) => x.trim()).filter(Boolean);
-    const next: Item = { ...it, bring: bring.length && it.kind !== 'study' ? bring : undefined, id: it.id || uid(), title: it.title.trim(), days: repeat === 'week' ? it.days : [], monthDays: repeat === 'month' ? it.monthDays : undefined, date: repeat === 'once' ? it.date : undefined, shuttle: Object.keys(clean).length ? clean : undefined, start: norm(it.start) ?? '', end: norm(it.start) ? norm(it.end) : undefined, fee: it.kind === 'other' ? undefined : it.fee };
+    const next: Item = { ...it, bring: bring.length && it.kind !== 'study' ? bring : undefined, id: it.id || uid(), title: it.title.trim(), days: repeat === 'week' ? it.days : [], monthDays: repeat === 'month' ? it.monthDays : undefined, date: repeat === 'once' ? it.date : undefined, special: repeat === 'once' && it.special ? true : undefined, shuttle: Object.keys(clean).length ? clean : undefined, start: norm(it.start) ?? '', end: norm(it.start) ? norm(it.end) : undefined, fee: it.kind === 'other' ? undefined : it.fee };
     // 반복 일정을 고쳤으면 구글 달력처럼 '이 일정 · 이 일정 및 향후 일정 · 모든 일정' 중에서 골라요
     const changed = !!existing && same(next) !== same(existing);
     if (existing && changed && isRepeating(existing) && isRepeating(next)) {
@@ -398,6 +398,22 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
           <View style={{ gap: 6 }}>
             <Text style={[type.label, { color: it.date ? colors.text : colors.muted }]}>{it.date ? dateLabel(it.date) : '날짜를 골라 주세요'}</Text>
             <DatePicker value={it.date} onPick={(date) => set({ date })} />
+            {/* 학교·유치원 행사: 달력 날짜 아래 빨간 점 */}
+            <Pressable
+              onPress={() => set({ special: !it.special })}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: !!it.special }}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, opacity: pressed ? 0.6 : 1 })}
+            >
+              <View style={{ width: 24, height: 24, borderRadius: 5, borderWidth: 1.8, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+                {it.special ? <Icon name="checkmark-sharp" size={18} color={colors.primary} /> : null}
+              </View>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: SPECIAL_DOT }} />
+              <View style={{ flex: 1 }}>
+                <Text style={type.label}>학교·유치원 행사</Text>
+                <Text style={type.caption}>운동회·소풍·공개수업처럼 특별한 날은 달력에 빨간 점이 찍혀요</Text>
+              </View>
+            </Pressable>
           </View>
         )}
         <AlreadyThere it={it} repeat={repeat} items={items} startOpen={!existing} />

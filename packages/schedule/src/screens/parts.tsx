@@ -10,6 +10,11 @@ import type { Entry, Item } from '../types';
 import { shareText, type ScheduleOpts } from '../share';
 
 /** 타임라인 한 줄: 시간 · 내용 · 체크 */
+/** 공책 스타일: 파란 볼펜 색 (체크·강조 한 곳에만) */
+export const PEN = '#2F5D8C';
+/** 공책 줄 색 */
+export const RULE = '#E7E3DB';
+
 export function EntryRow({
   entry,
   checked,
@@ -52,8 +57,8 @@ export function EntryRow({
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           {isShuttle ? <Icon name="bus-outline" size={15} color={colors.muted} /> : null}
-          <Text style={[type.label, isShuttle && { fontWeight: '500', color: colors.muted }]}>{title}</Text>
-          {!isShuttle ? <Badge label={KIND_LABEL[item.kind]} tone={item.kind === 'study' ? 'green' : 'neutral'} /> : null}
+          <Text style={[type.label, isShuttle && { fontWeight: '500', color: colors.muted }, checked && role === 'main' && { textDecorationLine: 'line-through', color: colors.faint }]}>{title}</Text>
+          {!isShuttle ? <Text style={{ fontSize: 12, color: colors.faint }}>{KIND_LABEL[item.kind]}</Text> : null}
         </View>
         {sub ? (
           <Muted numberOfLines={1}>
@@ -81,18 +86,19 @@ export function EntryRow({
           accessibilityRole="checkbox"
           accessibilityState={{ checked: !!checked }}
           accessibilityLabel={`${item.title} 완료`}
+          hitSlop={8}
           style={{
-            width: 28,
-            height: 28,
-            borderRadius: 14,
-            borderWidth: 1.5,
-            borderColor: checked ? colors.primary : '#CDD0D5',
-            backgroundColor: checked ? colors.primary : 'transparent',
+            width: 26,
+            height: 26,
+            borderRadius: 5,
+            borderWidth: 1.8,
+            borderColor: colors.ink,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          {checked ? <Icon name="checkmark" size={17} color="#fff" /> : null}
+          {/* 공책에 파란 펜으로 그은 ✓ */}
+          {checked ? <View style={{ position: 'absolute', left: 2, top: -8 }}><Icon name="checkmark-sharp" size={28} color={PEN} /></View> : null}
         </Pressable>
       ) : (
         <View style={{ width: 28 }} />

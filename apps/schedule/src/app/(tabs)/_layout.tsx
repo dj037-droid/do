@@ -9,7 +9,7 @@ const icon =
   (on: IconName, off: IconName) =>
   ({ focused, color }: { focused: boolean; color: unknown }) => <KidsIcon name={focused ? on : off} size={21} color={String(color)} />;
 
-/** 화면 위에 떠 있는 둥근 흰 탭 막대. 아이콘 아래에 짧은 영어 이름(Day·Week…)을 붙여 어른도 한눈에 알아봐요 */
+/** 바닥에 붙은 평평한 탭 막대. 아이콘 아래에 짧은 영어 이름(Day·Week…)을 붙여 어른도 한눈에 알아봐요 */
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -23,22 +23,23 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.bg },
-        tabBarActiveTintColor: colors.ink,
+        tabBarActiveTintColor: colors.primary,
         tabBarShowLabel: true,
         tabBarInactiveTintColor: colors.faint,
+        // 공책 스타일: 떠 있는 둥근 막대 대신 바닥에 붙은 평평한 막대 + 위쪽 가는 줄
         tabBarStyle: {
           position: 'absolute',
-          left: side,
-          right: side,
-          bottom: Math.max(insets.bottom, 14),
-          height: 64,
-          paddingTop: 8,
-          paddingBottom: 8,
-          borderRadius: 32,
-          borderTopWidth: 0,
-          backgroundColor: 'rgba(255,255,255,0.96)',
-          elevation: 6,
-          boxShadow: '0 8px 28px rgba(30, 35, 60, 0.12)',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 60 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: Math.max(insets.bottom, 8),
+          paddingHorizontal: side - 16,
+          borderTopWidth: 1,
+          borderTopColor: colors.line,
+          backgroundColor: colors.bg,
+          elevation: 0,
         },
         tabBarLabelStyle: { fontSize: 12, fontFamily: KIDS_FONT.semibold, letterSpacing: 0.2, flexShrink: 0, marginTop: 2 },
         tabBarIconStyle: { marginBottom: 0 },

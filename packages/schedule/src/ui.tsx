@@ -13,7 +13,6 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon as BaseIcon, PressableScale, useReducedMotion, type IconName } from '@woorizip/ui';
 
@@ -28,27 +27,31 @@ export { PressableScale, useReducedMotion, type IconName };
  * - 예전 화면 코드가 그대로 돌도록 lime·pink·gold 같은 옛 이름도 새 색으로 이어 둡니다.
  */
 export const colors = {
-  bg: '#F8F7F4',
-  glowTop: '#F8F7F4',
+  // 공책 스타일 (D): 밝은 종이 + 먹색 글씨 + 파란 볼펜 하나
+  bg: '#FBFAF7',
+  glowTop: '#FBFAF7',
   card: '#FFFFFF',
-  surface: '#F3F2EF',
-  line: '#E7E5E0',
-  primary: '#3A6DD8',
-  primarySoft: '#EDF2FE',
-  primaryInk: '#2457C5',
-  lime: '#2F6BEA',
-  pink: '#2F6BEA',
-  cyan: '#2F6BEA',
-  gold: '#EDF2FE',
-  mint: '#2F6BEA',
-  ink: '#2A2C31',
-  text: '#2A2C31',
+  surface: '#F2F0EB',
+  line: '#E7E3DB',
+  primary: '#2F5D8C',
+  primarySoft: '#E9EEF4',
+  primaryInk: '#2F5D8C',
+  lime: '#2F5D8C',
+  pink: '#2F5D8C',
+  cyan: '#2F5D8C',
+  gold: '#E9EEF4',
+  mint: '#2F5D8C',
+  ink: '#22252B',
+  text: '#22252B',
   muted: '#65686F',
   faint: '#83868D',
   warn: '#C4473F',
   warnSoft: '#FDECEC',
   placeholder: '#A6A9AF',
 };
+
+/** 학교·유치원 행사 날 달력의 빨간 점 */
+export const SPECIAL_DOT = '#D8453A';
 
 /** 글꼴 이름 (앱이 처음 켜질 때 불러옵니다) */
 export const FONT = {
@@ -132,8 +135,7 @@ export function Screen({
 function Aurora() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 380 }}>
-      <LinearGradient colors={['#EAF1F4', '#EEEEF6', '#F5EFEA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.7 }} style={StyleSheet.absoluteFill} />
-      <LinearGradient colors={['rgba(248,247,244,0.2)', 'rgba(248,247,244,0.75)', colors.bg]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
+      {/* 공책 스타일: 무지개빛 대신 평평한 종이 */}
     </View>
   );
 }
@@ -188,8 +190,8 @@ export function Title({ children, sub }: { children: React.ReactNode; sub?: stri
 
 export function SectionTitle({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 30, marginBottom: 10, minHeight: 26, paddingHorizontal: 4 }}>
-      <Text style={[type.section, { flexShrink: 1 }]} accessibilityRole="header">
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 30, marginBottom: 12, minHeight: 26, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.ink }}>
+      <Text style={{ fontSize: 15, lineHeight: 22, fontWeight: '800', color: colors.ink, flexShrink: 1 }} accessibilityRole="header">
         {children}
       </Text>
       {right}
@@ -218,9 +220,10 @@ export function Glow({
   tone?: keyof typeof PANELS;
 }) {
   return (
-    <LinearGradient colors={PANELS[tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: 24, padding: 20 }, style]}>
+    // 공책 스타일: 그라데이션 판 대신 굵은 윗줄 + 가는 아랫줄
+    <View style={[{ paddingVertical: 14, borderTopWidth: 2, borderTopColor: colors.ink, borderBottomWidth: 1, borderBottomColor: colors.line }, style]}>
       {children}
-    </LinearGradient>
+    </View>
   );
 }
 /** 예전 이름 호환 */
@@ -243,9 +246,9 @@ export function Gem({ size = 120, dim = false }: { size?: number; dim?: boolean;
 export function Avatar({ emoji, size = 76, online = false }: { emoji: string; size?: number; online?: boolean }) {
   return (
     <View style={{ width: size, height: size }}>
-      <LinearGradient colors={['#BFEBDD', '#D5D3FA', '#FAD4C0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}>
         <RNText style={{ fontSize: size * 0.48, lineHeight: size * 0.6 }}>{emoji}</RNText>
-      </LinearGradient>
+      </View>
       {online ? (
         <View style={{ position: 'absolute', right: 1, bottom: 1, width: size * 0.22, height: size * 0.22, borderRadius: size, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.card }} />
       ) : null}
@@ -257,8 +260,8 @@ export function Avatar({ emoji, size = 76, online = false }: { emoji: string; si
 export function Pill({ children, tone = 'dark' }: { children: React.ReactNode; tone?: 'dark' | 'light' | 'gold' }) {
   const [bg, fg] = { dark: [colors.surface, colors.text], light: ['rgba(255,255,255,0.6)', colors.text], gold: [colors.primarySoft, colors.primaryInk] }[tone];
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-      <Text style={[{ color: fg, fontSize: 13, fontWeight: '600' }, NUM]}>{children}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <Text style={[{ color: tone === 'gold' ? fg : colors.muted, fontSize: 13, fontWeight: '700' }, NUM]}>{children}</Text>
     </View>
   );
 }
@@ -271,8 +274,9 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neut
     warn: [colors.warn, colors.warnSoft],
   }[tone];
   return (
-    <View style={{ borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3, backgroundColor: bg }}>
-      <Text style={{ color: fg, fontSize: 12, lineHeight: 16, fontWeight: '600' }}>{label}</Text>
+    // 공책 스타일: 색 상자 없이 작은 글씨 (경고·강조만 색)
+    <View style={tone === 'brand' ? { borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: bg } : null}>
+      <Text style={{ color: tone === 'brand' ? fg : tone === 'neutral' ? colors.faint : fg, fontSize: 12, lineHeight: 16, fontWeight: tone === 'neutral' ? '500' : '700' }}>{label}</Text>
     </View>
   );
 }
@@ -325,7 +329,7 @@ export function Button({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      style={[styles.button, { backgroundColor: bg }, variant === 'outline' && { borderWidth: 1, borderColor: colors.line }, style]}
+      style={[styles.button, { backgroundColor: bg }, (variant === 'outline' || variant === 'light') && { borderWidth: 1.5, borderColor: colors.ink, backgroundColor: 'transparent' }, style]}
     >
       {icon ? <Icon name={icon} size={18} color={fg} /> : null}
       <Text style={{ fontSize: 16, fontWeight: '600', color: fg, letterSpacing: -0.2 }}>{label}</Text>
@@ -367,7 +371,7 @@ export const inputStyle = {
   minHeight: 50,
   borderWidth: 1,
   borderColor: colors.line,
-  borderRadius: 16,
+  borderRadius: 10,
   paddingHorizontal: 16,
   fontSize: 16,
   fontFamily: FONT.regular,
@@ -404,7 +408,7 @@ export function DateStrip({
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${d.day}일 ${d.weekday}요일${d.isToday ? ', 오늘' : ''}`}
             style={({ pressed }) => [
-              { width: 44, minHeight: 64, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 2 },
+              { width: 44, minHeight: 64, borderRadius: 8, alignItems: 'center', justifyContent: 'center', gap: 2 },
               on && { backgroundColor: colors.ink },
               pressed && !on && { backgroundColor: colors.surface },
               hoverKey === d.key && { borderWidth: 2, borderColor: colors.primary, borderStyle: 'dashed', backgroundColor: on ? colors.ink : colors.primarySoft },
@@ -508,14 +512,14 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 120, maxWidth: 640, width: '100%', alignSelf: 'center' },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 18,
+    borderRadius: 10,
     padding: 18,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: colors.line,
   },
-  chip: { paddingHorizontal: 14, minHeight: 36, borderRadius: 999, borderWidth: 1, justifyContent: 'center' },
-  button: { minHeight: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 18 },
+  chip: { paddingHorizontal: 14, minHeight: 36, borderRadius: 8, borderWidth: 1, justifyContent: 'center' },
+  button: { minHeight: 54, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 18 },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 96 },
   footerInner: { maxWidth: 640, width: '100%', alignSelf: 'center', paddingHorizontal: 16 },
   snackbar: {
@@ -523,7 +527,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     backgroundColor: colors.ink,
-    borderRadius: 18,
+    borderRadius: 10,
     paddingLeft: 16,
     paddingRight: 8,
     minHeight: 54,

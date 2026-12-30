@@ -35,8 +35,8 @@ function Progress({ value, max }: { value: number; max: number }) {
 
 /** 월급을 나누는 세 칸. 아이가 읽기 쉬운 말로만 씁니다 */
 export const JARS = [
-  { key: 'save', emoji: '🐷', name: '모으기', say: '저금통에 쏙', bg: '#FFF4D1' },
-  { key: 'spend', emoji: '🍭', name: '쓰기', say: '사고 싶은 것', bg: '#FFE9F4' },
+  { key: 'save', emoji: '🐷', name: '모으기', say: '저금통에 쏙', bg: '#E9EEF4' },
+  { key: 'spend', emoji: '🍭', name: '쓰기', say: '사고 싶은 것', bg: '#F2F0EB' },
   { key: 'invest', emoji: '🌱', name: '투자해 보기', say: '회사 공부하기', bg: '#E3F6EC' },
 ] as const;
 
@@ -170,8 +170,8 @@ function WishPlan({
               pressed && { backgroundColor: 'rgba(255,255,255,0.3)' },
             ]}
           >
-            <Text style={{ color: chosen === w ? '#4B39E0' : '#fff', fontSize: 14 }}>{chosen === w ? '✓' : '✦'}</Text>
-            <Text style={{ color: chosen === w ? '#4B39E0' : '#fff', fontSize: 14, fontWeight: chosen === w ? '800' : '500', flex: 1 }}>{w}</Text>
+            <Text style={{ color: chosen === w ? '#2F5D8C' : '#fff', fontSize: 14 }}>{chosen === w ? '✓' : '✦'}</Text>
+            <Text style={{ color: chosen === w ? '#2F5D8C' : '#fff', fontSize: 14, fontWeight: chosen === w ? '800' : '500', flex: 1 }}>{w}</Text>
           </Pressable>
         ))}
       </View>
@@ -267,7 +267,7 @@ export function StickerScreen() {
                     paddingHorizontal: 16,
                     borderRadius: 20,
                     borderWidth: on ? 2 : 1,
-                    borderColor: on ? '#9C8FFF' : colors.line,
+                    borderColor: on ? '#9DB3CB' : colors.line,
                     backgroundColor: on ? colors.primary : colors.card,
                     transform: [{ scale: pressed ? 0.98 : 1 }],
                   })}
@@ -302,7 +302,7 @@ export function StickerScreen() {
                     borderRadius: 20,
                     borderWidth: 2,
                     borderColor: star ? colors.gold : k === today ? colors.primary : colors.line,
-                    backgroundColor: star ? '#FFF4D1' : colors.surface,
+                    backgroundColor: star ? '#E9EEF4' : colors.surface,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
@@ -355,7 +355,7 @@ export function StickerScreen() {
             return (
               <View
                 key={w}
-                style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, backgroundColor: got ? '#FFF4D1' : colors.card, borderWidth: 1, borderColor: got ? colors.gold : colors.line }}
+                style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, backgroundColor: got ? '#E9EEF4' : colors.card, borderWidth: 1, borderColor: got ? colors.gold : colors.line }}
               >
                 <Text style={{ fontSize: 22, opacity: got ? 1 : 0.3 }}>🏅</Text>
                 <Text style={type.caption}>{i + 1}주</Text>
@@ -441,7 +441,7 @@ export function StickerScreen() {
                   accessibilityState={{ selected: real === o.on }}
                   style={{ flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: real === o.on ? '#fff' : 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' }}
                 >
-                  <Text style={{ fontSize: 14, fontWeight: '800', color: real === o.on ? '#4B39E0' : '#fff', textAlign: 'center' }}>{o.label}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: real === o.on ? '#2F5D8C' : '#fff', textAlign: 'center' }}>{o.label}</Text>
                 </Pressable>
               ))}
             </View>

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
-import { Button, Card, colors, Divider, Icon, IconButton, Muted, Screen, Title, type, Text } from '../ui';
+import { Button, Card, colors, Divider, Icon, IconButton, Muted, Screen, Title, type, Text, SPECIAL_DOT } from '../ui';
 import { useKids } from '../store';
 import { addDays, dateLabel, entriesOn, fromDateKey, timeWords, toDateKey, WEEKDAY } from '../time';
 import type { Entry, Item, Kind } from '../types';
@@ -36,6 +36,9 @@ export const KIND_TINT: Record<Kind, [string, string]> = {
  * 일정을 누르면 바로 고치고, '이 날에 일정 넣기'로 새 일정을 넣어요.
  * 날짜를 길게 누르면 바로 고치기: 일정이 하나면 그 일정, 여러 개면 고를 목록, 없으면 새 일정.
  */
+/** 이 날에 학교·유치원 행사(특별한 날)가 있나요? */
+const isSpecial = (items: Item[], key: string) => items.some((it) => it.special && it.date === key);
+
 export function WeekScreen() {
   // 끝난 일정도 지난 날짜에는 그대로 보여요 (occursOn이 끝난 날 뒤는 빼 줘요)
   const { allItems: items, done, toggleDone, kids, child } = useKids();
@@ -115,16 +118,16 @@ export function WeekScreen() {
       <KidSwitcher style={{ marginTop: 4 }} />
       <Title sub={view === 'week' ? '일정을 누르면 바로 고칠 수 있어요' : '날짜를 길게 누르면 그날 일정이 나와요'}>{kids.length > 1 ? `${child.name}의 달력` : '달력'}</Title>
 
-      <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, padding: 4, marginTop: 4 }}>
+      <View style={{ flexDirection: 'row', marginTop: 4, borderBottomWidth: 1, borderBottomColor: colors.line }}>
         {(['week', 'month'] as const).map((v) => (
           <Pressable
             key={v}
             onPress={() => setView(v)}
             accessibilityRole="tab"
             accessibilityState={{ selected: view === v }}
-            style={{ flex: 1, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: view === v ? colors.card : 'transparent' }}
+            style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: -1, borderBottomWidth: 2, borderBottomColor: view === v ? colors.primary : 'transparent' }}
           >
-            <Text style={[type.body, { fontWeight: '700', color: view === v ? colors.ink : colors.muted }]}>{v === 'week' ? '이번 주' : '한 달'}</Text>
+            <Text style={[type.body, { fontWeight: '800', color: view === v ? colors.primary : colors.muted }]}>{v === 'week' ? '이번 주' : '한 달'}</Text>
           </Pressable>
         ))}
       </View>
@@ -167,6 +170,8 @@ export function WeekScreen() {
                     <Text style={[type.num, { fontSize: 16, fontWeight: '700', color: isToday ? '#fff' : hol ? colors.warn : colors.ink }]}>{d.getDate()}</Text>
                   </View>
                   {hol ? <Text numberOfLines={1} style={{ fontSize: 10, lineHeight: 13, fontWeight: '700', color: colors.warn, letterSpacing: -0.4 }}>{shortHoliday(hol)}</Text> : null}
+                  {/* 학교·유치원 행사가 있는 날: 빨간 점 */}
+                  {isSpecial(items, key) ? <View accessibilityLabel="행사 있는 날" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: SPECIAL_DOT, marginTop: 3 }} /> : null}
                 </Pressable>
                 {/* 일정: 시간 + 이름 그대로, 누르면 바로 고치기 */}
                 <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'flex-start', paddingTop: 4 }}>
@@ -243,7 +248,7 @@ export function WeekScreen() {
                 accessibilityHint="길게 누르면 이 날 일정이 떠요"
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`${m + 1}월 ${day}일${hol ? ` ${hol}` : ''}, 일정 ${list.length}개${doneAll ? ', 다 했어요' : ''}`}
+                accessibilityLabel={`${m + 1}월 ${day}일${hol ? ` ${hol}` : ''}${isSpecial(items, key) ? ', 행사 있는 날' : ''}, 일정 ${list.length}개${doneAll ? ', 다 했어요' : ''}`}
                 style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, overflow: 'hidden', height: CELL, paddingTop: 4, borderTopWidth: 1, borderColor: colors.line, backgroundColor: on ? colors.primarySoft : j % 2 ? STRIPE : 'transparent' }}
               >
                 <View style={{ alignItems: 'center', paddingTop: 3 }}>
@@ -252,6 +257,8 @@ export function WeekScreen() {
                     </View>
                     {/* 공휴일 이름 (작게, 빨강) */}
                     {hol ? <Text numberOfLines={1} style={{ fontSize: 10, lineHeight: 13, fontWeight: '700', color: colors.warn, letterSpacing: -0.4 }}>{shortHoliday(hol)}</Text> : null}
+                    {/* 학교·유치원 행사가 있는 날: 빨간 점 */}
+                    {isSpecial(items, key) ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: SPECIAL_DOT, marginTop: 2 }} /> : null}
                     {/* 할 일을 다 한 날만 초록 체크 (안 한 날은 아무 표시 없음) */}
                     {doneAll ? <View style={{ marginTop: 2 }}><Icon name="checkmark-circle" size={16} color="#3E7A55" /></View> : null}
                 </View>

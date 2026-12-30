@@ -109,10 +109,10 @@ export function KidScreen() {
       </View>
 
       {/* 엄마·아빠 한마디: 아이가 가장 먼저 보도록 맨 위에 */}
-      <Card style={{ marginTop: 16, gap: 8, backgroundColor: '#FFF8E7', borderWidth: 1, borderColor: '#F5E3B5' }}>
+      <Card style={{ marginTop: 16, gap: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E3DB' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={[type.label, { color: '#8A5A00' }]}>💌 엄마·아빠 한마디</Text>
-          <Text onPress={() => setParentEdit(!parentEdit)} accessibilityRole="button" style={[type.caption, { color: '#8A5A00', fontWeight: '800', paddingVertical: 6, paddingLeft: 8 }]}>
+          <Text style={[type.label, { color: '#2F5D8C' }]}>💌 엄마·아빠 한마디</Text>
+          <Text onPress={() => setParentEdit(!parentEdit)} accessibilityRole="button" style={[type.caption, { color: '#2F5D8C', fontWeight: '800', paddingVertical: 6, paddingLeft: 8 }]}>
             {parentEdit ? '다 적었어요' : note.parent ? '고치기' : '엄마·아빠가 적기'}
           </Text>
         </View>
@@ -223,14 +223,14 @@ export function KidScreen() {
         onPress={() => router.push('/diary' as never)}
         accessibilityRole="button"
         accessibilityLabel="우리의 교환일기 보기"
-        style={({ pressed }) => ({ marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, backgroundColor: '#FFF8E7', borderWidth: 1, borderColor: '#F5E3B5', opacity: pressed ? 0.8 : 1 })}
+        style={({ pressed }) => ({ marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E3DB', opacity: pressed ? 0.8 : 1 })}
       >
         <Text style={{ fontSize: 26 }}>📖</Text>
         <View style={{ flex: 1 }}>
-          <Text style={[type.label, { color: '#5C3B00' }]}>우리의 교환일기</Text>
-          <Text style={[type.caption, { color: '#8A5A00' }]}>엄마·아빠와 주고받은 한마디를 날짜별로 모아 봐요</Text>
+          <Text style={[type.label, { color: '#22252B' }]}>우리의 교환일기</Text>
+          <Text style={[type.caption, { color: '#2F5D8C' }]}>엄마·아빠와 주고받은 한마디를 날짜별로 모아 봐요</Text>
         </View>
-        <Icon name="chevron-forward" size={18} color="#8A5A00" />
+        <Icon name="chevron-forward" size={18} color="#2F5D8C" />
       </Pressable>
       <Muted style={{ marginTop: 8, fontSize: 12 }}>
         {account ? '체크한 것은 공부 분석에 들어가요. 기분과 한마디도 계정에 함께 백업돼요.' : '체크한 것은 공부 분석에 들어가요. 기분과 한마디는 이 휴대폰에만 저장돼요. 설정에서 계정을 만들면 백업돼요.'}

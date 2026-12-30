@@ -52,6 +52,8 @@ export interface Item {
   reaction?: Reaction;
   /** 셔틀이 없을 때 편도 이동 시간 (분) */
   travelMins?: number;
+  /** 학교·유치원 행사 같은 특별한 날 (하루만 일정): 달력에 빨간 점 */
+  special?: boolean;
 }
 
 export type Reaction = 'like' | 'ok' | 'hard';

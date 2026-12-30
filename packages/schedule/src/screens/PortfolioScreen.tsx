@@ -160,7 +160,7 @@ function SegmentBar({ value, onChange }: { value: Seg; onChange: (s: Seg) => voi
   return (
     <View
       accessibilityRole="tablist"
-      style={{ flexDirection: 'row', marginTop: 16, padding: 4, gap: 4, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}
+      style={{ flexDirection: 'row', marginTop: 16, borderBottomWidth: 1, borderBottomColor: colors.line }}
     >
       {SEGS.map((t) => {
         const on = t.id === value;
@@ -171,13 +171,12 @@ function SegmentBar({ value, onChange }: { value: Seg; onChange: (s: Seg) => voi
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             style={({ pressed }) => [
-              { flex: 1, minHeight: 44, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-              on && { backgroundColor: colors.card, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+              { flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: -1, borderBottomWidth: 2, borderBottomColor: on ? colors.primary : 'transparent' },
               pressed && !on && { opacity: 0.7 },
             ]}
           >
-            <Icon name={t.icon} size={17} color={on ? colors.ink : colors.muted} />
-            <Text style={{ fontSize: 15, fontWeight: on ? '800' : '600', color: on ? colors.ink : colors.muted }}>{t.label}</Text>
+            <Icon name={t.icon} size={17} color={on ? colors.primary : colors.muted} />
+            <Text style={{ fontSize: 15, fontWeight: on ? '800' : '600', color: on ? colors.primary : colors.muted }}>{t.label}</Text>
           </Pressable>
         );
       })}

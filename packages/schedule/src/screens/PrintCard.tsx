@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { printChecklist, printMonth, sheetCount } from '../printsheet';
 import { useKids } from '../store';
 import { addDays, toDateKey, WEEKDAY } from '../time';
-import { Button, Card, Chip, colors, Disclosure, Icon, Muted, Row, type, Text } from '../ui';
+import { Chip, colors, Disclosure, Muted, Row, type, Text } from '../ui';
+import { PEN } from './parts';
 
 type Range = 'today' | 'tomorrow' | 'week' | 'days' | 'month';
 const RANGES: { id: Range; label: string }[] = [
@@ -49,16 +50,8 @@ export function PrintCard() {
   const web = Platform.OS === 'web';
 
   return (
-    <Card style={{ gap: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="print-outline" size={20} color={colors.text} />
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={type.label}>아이에게 줄 공부 체크리스트</Text>
-          <Text style={type.caption}>학습 일정만 하루 한 장 A4로 뽑아요. 학원·셔틀은 빠져요</Text>
-        </View>
-      </View>
+    <View style={{ gap: 12 }}>
+      <Text style={type.caption}>학습 일정만 하루 한 장 A4로 뽑아요. 학원·셔틀은 빠져요</Text>
       {more ? (
         <Row>
           {RANGES.map((r) => (
@@ -87,10 +80,9 @@ export function PrintCard() {
           ))}
         </Row>
       ) : null}
-      <Button
-        label={empty ? '요일을 골라 주세요' : busy ? (web ? '인쇄 창을 여는 중…' : 'PDF 만드는 중… 잠시만요') : web ? `인쇄하기 · A4 ${Math.max(1, count)}장` : `카톡으로 보내기 · A4 ${Math.max(1, count)}장`}
-        icon={busy ? 'hourglass-outline' : web ? 'print-outline' : 'chatbubble-outline'}
+      <Pressable
         disabled={empty || busy}
+        accessibilityRole="button"
         onPress={async () => {
           if (busy) return;
           setBusy(true);
@@ -102,7 +94,11 @@ export function PrintCard() {
             setBusy(false);
           }
         }}
-      />
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 52, borderWidth: 1.5, borderColor: colors.ink, borderRadius: 10, opacity: empty ? 0.4 : 1, backgroundColor: pressed ? '#F1EFEA' : 'transparent' })}
+      >
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: '800', color: colors.ink }}>공부 체크리스트</Text>
+        <Text style={{ fontSize: 15, fontWeight: '800', color: PEN }}>{empty ? '요일을 골라 주세요' : busy ? (web ? '인쇄 창을 여는 중…' : 'PDF 만드는 중… 잠시만요') : web ? `인쇄하기 · A4 ${Math.max(1, count)}장` : `카톡으로 보내기 · A4 ${Math.max(1, count)}장`}{busy ? '' : ' →'}</Text>
+      </Pressable>
       {!more ? (
         <Disclosure open={false} onPress={() => setMore(true)} label="내일 · 일주일 · 한 달 달력 뽑기" />
       ) : null}
@@ -115,6 +111,6 @@ export function PrintCard() {
           : "PDF 파일이 만들어져요. 공유 창에서 카카오톡을 누르고, 아래 채팅방 목록에서 '나와의 채팅'을 골라 보내세요(맨 위 '나에게' 버튼은 안 눌릴 때가 있어요). PC 카톡에서 열어 출력하세요."}
       </Muted>
       {failed ? <Text style={{ color: colors.warn, fontWeight: '600' }}>{web ? '인쇄 창을' : '공유 창을'} 열지 못했어요. 잠시 뒤 다시 눌러 주세요.</Text> : null}
-    </Card>
+    </View>
   );
 }

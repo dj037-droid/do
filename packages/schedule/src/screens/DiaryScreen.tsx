@@ -57,14 +57,14 @@ export function DiaryScreen() {
       </View>
 
       {days.length ? (
-        <Card style={{ marginTop: 16, flexDirection: 'row', gap: 10, backgroundColor: '#FFF8E7', borderWidth: 1, borderColor: '#F5E3B5' }}>
+        <Card style={{ marginTop: 16, flexDirection: 'row', gap: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E3DB' }}>
           <View style={{ flex: 1 }}>
-            <Text style={[type.caption, { color: '#8A5A00' }]}>함께 남긴 날</Text>
-            <Text style={[type.display, type.num, { color: "#5C3B00" }]}>{days.length}일</Text>
+            <Text style={[type.caption, { color: '#2F5D8C' }]}>함께 남긴 날</Text>
+            <Text style={[type.display, type.num, { color: "#22252B" }]}>{days.length}일</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[type.caption, { color: '#8A5A00' }]}>서로 주고받은 날</Text>
-            <Text style={[type.display, type.num, { color: "#5C3B00" }]}>{both}일</Text>
+            <Text style={[type.caption, { color: '#2F5D8C' }]}>서로 주고받은 날</Text>
+            <Text style={[type.display, type.num, { color: "#22252B" }]}>{both}일</Text>
           </View>
         </Card>
       ) : (
@@ -99,13 +99,13 @@ export function DiaryScreen() {
                     ) : null}
                   </View>
                   {n.parent?.trim() ? (
-                    <View style={{ backgroundColor: '#FFF8E7', borderRadius: 14, padding: 12, gap: 2 }}>
-                      <Text style={[type.caption, { color: '#8A5A00', fontWeight: '700' }]}>💌 엄마·아빠</Text>
+                    <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12, gap: 2 }}>
+                      <Text style={[type.caption, { color: '#2F5D8C', fontWeight: '700' }]}>💌 엄마·아빠</Text>
                       <Text style={{ fontSize: 16, lineHeight: 24, color: colors.ink }}>{n.parent}</Text>
                     </View>
                   ) : null}
                   {n.kid?.trim() ? (
-                    <View style={{ backgroundColor: '#EAF2FF', borderRadius: 14, padding: 12, gap: 2, marginLeft: n.parent?.trim() ? 24 : 0 }}>
+                    <View style={{ backgroundColor: '#E9EEF4', borderRadius: 14, padding: 12, gap: 2, marginLeft: n.parent?.trim() ? 24 : 0 }}>
                       <Text style={[type.caption, { color: '#2850A8', fontWeight: '700' }]}>✏️ {child.name}</Text>
                       <Text style={{ fontSize: 16, lineHeight: 24, color: colors.ink }}>{n.kid}</Text>
                     </View>
