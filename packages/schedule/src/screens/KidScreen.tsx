@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { Avatar, Card, colors, Icon, Muted, Screen, SectionTitle, type, Text } from '../ui';
 import { useKids } from '../store';
+import { myRecord } from '../record';
 import { entriesOn, timeWords, toDateKey, WEEKDAY } from '../time';
 
 /** 종이와 같은 기분 4개 */
@@ -68,7 +69,7 @@ function NoteInput({ value, onSave, placeholder, label }: { value?: string; onSa
 export function KidScreen() {
   // 아이 화면이 열려 있는 동안은 화면이 꺼지지 않게 해요 (패드·폰을 체크리스트처럼 세워 둘 때)
   useKeepAwake();
-  const { child, items, done, toggleDone, diary, setDayNote, account } = useKids();
+  const { child, items, allItems, done, toggleDone, diary, setDayNote, account } = useKids();
   const now = new Date();
   const today = toDateKey(now);
   const list = entriesOn(items, today).filter((e) => e.role === 'main');
@@ -77,6 +78,7 @@ export function KidScreen() {
   const all = list.length > 0 && doneCount === list.length;
   const note = diary[today] ?? {};
   const [parentEdit, setParentEdit] = useState(false);
+  const rec = myRecord(allItems, done, today);
 
   return (
     <Screen noTabs>
@@ -170,6 +172,32 @@ export function KidScreen() {
           <Muted>오늘은 정해진 할 일이 없어요. 신나게 놀아요!</Muted>
         </Card>
       )}
+
+      {/* 나와의 기록: 친구와 비교하지 않고 어제·지난주의 나와 비교해요 */}
+      <SectionTitle>나의 기록</SectionTitle>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1, padding: 14, borderRadius: 18, backgroundColor: '#FFF1E6', gap: 4 }}>
+          <Text style={{ fontSize: 28 }}>🔥</Text>
+          {rec.streak ? (
+            <>
+              <Text style={{ fontSize: 22, fontWeight: '800', color: '#B4483A' }}>{rec.streak}일 연속</Text>
+              <Text style={[type.caption, { color: colors.text }]}>할 일을 다 했어요!</Text>
+            </>
+          ) : (
+            <>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: '#B4483A' }}>오늘 시작!</Text>
+              <Text style={[type.caption, { color: colors.text }]}>오늘 다 하면 1일 연속이에요</Text>
+            </>
+          )}
+        </View>
+        <View style={{ flex: 1, padding: 14, borderRadius: 18, backgroundColor: '#E8EFE3', gap: 4 }}>
+          <Text style={{ fontSize: 28 }}>⭐</Text>
+          <Text style={{ fontSize: 22, fontWeight: '800', color: '#4A6B3A' }}>이번 주 {rec.thisWeek}개</Text>
+          <Text style={[type.caption, { color: colors.text }]}>
+            {rec.thisWeek > rec.lastWeek ? `지난주보다 ${rec.thisWeek - rec.lastWeek}개 더!` : rec.thisWeek === rec.lastWeek ? '지난주만큼 했어요' : `지난주 이맘때는 ${rec.lastWeek}개`}
+          </Text>
+        </View>
+      </View>
 
       <SectionTitle>오늘 기분</SectionTitle>
       <View style={{ flexDirection: 'row', gap: 8 }}>

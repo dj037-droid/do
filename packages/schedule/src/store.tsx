@@ -122,6 +122,8 @@ export interface FamilyTypes {
 /** 화면에서 쓰는 값: 지금 고른 아이의 정보를 예전처럼 child·items·done… 로 바로 꺼내 씁니다 */
 interface Store extends Omit<KidData, 'id' | 'type'> {
   ready: boolean;
+  /** 끝난 일정까지 모두 (달력의 지난 날짜·일정 고치기에서 써요) */
+  allItems: Item[];
   kids: KidData[];
   activeId: string;
   settings: Settings;
@@ -656,6 +658,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     () => ({
       child: active.child,
       items: active.items.filter((i) => !isEnded(i, today)),
+      allItems: active.items,
       done: active.done,
       wishes: active.wishes,
       coupons: active.coupons,

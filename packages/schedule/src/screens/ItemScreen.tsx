@@ -253,8 +253,9 @@ function AlreadyThere({ it, repeat, items, startOpen }: { it: Item; repeat: 'wee
 }
 
 export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item>; on?: string }) {
-  const { items, saveItem, removeItem, kids, child } = useKids();
-  const existing = items.find((i) => i.id === id);
+  const { items, allItems, saveItem, removeItem, kids, child } = useKids();
+  // 끝난 일정도 달력의 지난 날짜에서 열 수 있어요
+  const existing = allItems.find((i) => i.id === id);
   const [it, setIt] = useState<Item>(
     existing ?? { id: '', kind: 'academy', title: '', days: [], date: toDateKey(new Date()), start: '', remindMins: 10, alarm: true, ...draft },
   );
@@ -265,6 +266,8 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
   const [more, setMore] = useState(!!(existing?.phone || existing?.bring?.length));
   const [showFee, setShowFee] = useState(!!(existing?.fee || existing?.reaction || existing?.travelMins));
   const [showShuttle, setShowShuttle] = useState(!!(existing?.shuttle && Object.values(existing.shuttle).some(Boolean)));
+  // 장소·메모·연락처·학원비·셔틀은 '더 적기' 하나로 접어 둬요 (적어 둔 게 있으면 펼쳐요)
+  const [extra, setExtra] = useState(!!(existing?.place || existing?.memo || existing?.phone || existing?.bring?.length || existing?.fee || existing?.reaction || existing?.travelMins || (existing?.shuttle && Object.values(existing.shuttle).some(Boolean))));
   const [bringText, setBringText] = useState((existing?.bring ?? []).join(', '));
   const set = (p: Partial<Item>) => setIt((x) => ({ ...x, ...p }));
   // 반복: 매주(요일) · 매달(날짜) · 하루만(달력)
@@ -321,10 +324,33 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
   // 요일·날짜 규칙을 바꿨으면 '이 일정'만 고르기는 빼요 (구글 달력과 같아요)
   const ruleChanged = !!editAsk && !!existing && (same(editAsk.days) !== same(existing.days) || same(editAsk.monthDays ?? []) !== same(existing.monthDays ?? []));
 
+  const todayKey = toDateKey(new Date());
+  const ended = existing?.until && existing.until < todayKey ? existing.until : undefined;
+  // '이 일정 및 향후 일정'으로 고친 일정이면 이어지는 새 일정이 있어요 → 되살리면 두 번 생기니 버튼을 안 보여요
+  const nextDay = ended ? toDateKey(addDays(fromDateKey(ended), 1)) : '';
+  const continued = !!ended && allItems.some((i) => i.id !== existing!.id && i.from === nextDay);
+
   return (
-    <Screen>
+    <Screen noTabs footer={<Button label="저장" icon="checkmark" onPress={save} />}>
       <Stack.Screen options={{ title: existing ? existing.title : '새 일정', headerTitle: '', headerShadowVisible: false }} />
       <Title sub={kids.length > 1 ? `${child.avatar ?? '🧒'} ${child.name}의 일정이에요` : undefined}>{existing ? '일정 고치기' : '새 일정'}</Title>
+
+      {ended ? (
+        <Card style={{ gap: 10, marginBottom: 12, backgroundColor: colors.surface }}>
+          <Text style={[type.body, { fontWeight: '700', color: colors.ink }]}>{dayName(ended)}에 끝난 일정이에요</Text>
+          <Muted>{continued ? `${dayName(nextDay)}부터는 고친 일정으로 이어져요.` : '지난 기록은 그대로 남아 있어요.'}</Muted>
+          {continued ? null : (
+            <Button
+              label="다시 이어서 하기"
+              icon="refresh"
+              onPress={() => {
+                saveItem({ ...existing!, until: undefined });
+                router.back();
+              }}
+            />
+          )}
+        </Card>
+      ) : null}
 
       <Card style={{ gap: 12 }}>
         <Row>
@@ -367,9 +393,26 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
           <TimeField label="시작 (없어도 돼요)" value={it.start} onChange={(start) => set({ start })} error={tried && badTime(it.start)} optional />
           {it.start ? <TimeField label="끝 (없어도 돼요)" value={it.end} onChange={(end) => set({ end })} error={tried && badTime(it.end)} optional fallback={shift(readTime(it.start), 60)} /> : null}
         </View>
+      </Card>
+
+      <SectionTitle>알림</SectionTitle>
+      <Row>
+        <Chip label="알림 끄기" selected={!it.alarm} onPress={() => set({ alarm: !it.alarm })} />
+        {[0, 5, 10, 20, 30].map((m) => (
+          <Chip key={m} label={m ? `${m}분 전` : '정각'} selected={it.alarm && it.remindMins === m} onPress={() => set({ remindMins: m, alarm: true })} />
+        ))}
+      </Row>
+      {it.alarm ? <Muted style={{ marginTop: 8 }}>확인할 때까지 1분마다 다시 울려요(최대 10분). 휴대폰이 무음·진동 모드면 진동만 울려요.</Muted> : null}
+
+      {extra ? null : (
+        <Disclosure open={false} onPress={() => setExtra(true)} label={it.kind === 'study' ? '더 적기 (공부 내용·장소·연락처·비용)' : '더 적기 (장소·메모·학원비·셔틀)'} align="left" icon="add" style={{ marginTop: 14 }} />
+      )}
+      {extra ? (
+        <>
+      <SectionTitle>더 적기</SectionTitle>
+      <Card style={{ gap: 12 }}>
         <Field label="장소 · 학원 이름" value={it.place} onChange={(place) => set({ place })} />
         <Field label={it.kind === 'study' ? '공부 내용' : '메모'} value={it.memo} onChange={(memo) => set({ memo })} placeholder={it.kind === 'study' ? '예: 학습지 1장' : '예: 2층 201호'} />
-        {/* 자주 안 쓰는 칸은 접어 둬요 (적어 둔 게 있으면 펼쳐서 보여요) */}
         {more ? (
           <>
             <Field label="연락처" value={it.phone} onChange={(phone) => set({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />
@@ -444,14 +487,8 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
         </>
       ) : null}
 
-      <SectionTitle>알림</SectionTitle>
-      <Row>
-        <Chip label="알림 끄기" selected={!it.alarm} onPress={() => set({ alarm: !it.alarm })} />
-        {[0, 5, 10, 20, 30].map((m) => (
-          <Chip key={m} label={m ? `${m}분 전` : '정각'} selected={it.alarm && it.remindMins === m} onPress={() => set({ remindMins: m, alarm: true })} />
-        ))}
-      </Row>
-      {it.alarm ? <Muted style={{ marginTop: 8 }}>확인할 때까지 1분마다 다시 울려요(최대 10분). 휴대폰이 무음·진동 모드면 진동만 울려요.</Muted> : null}
+        </>
+      ) : null}
 
       {tried && errors.length ? (
         <View style={{ marginTop: 14, gap: 2 }}>
@@ -462,7 +499,6 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
           ))}
         </View>
       ) : null}
-      <Button label="저장" icon="checkmark" onPress={save} style={{ marginTop: 18 }} />
       {existing && editAsk ? (
         <ScopeDialog
           title="반복 일정 수정"

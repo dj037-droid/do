@@ -1,14 +1,20 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
-import { Button, Card, colors, Divider, Icon, IconButton, Muted, Screen, Snackbar, Title, type, Text } from '../ui';
+import { Button, Card, colors, Divider, Icon, IconButton, Muted, Screen, Title, type, Text } from '../ui';
 import { useKids } from '../store';
-import { dateLabel, entriesOn, fromDateKey, toDateKey, WEEKDAY } from '../time';
+import { addDays, dateLabel, entriesOn, fromDateKey, timeWords, toDateKey, WEEKDAY } from '../time';
 import type { Entry, Item, Kind } from '../types';
 import { EntryRow, KidSwitcher } from './parts';
-import { ScopeDialog, type Scope } from './ItemScreen';
 
 const ORDER = [0, 1, 2, 3, 4, 5, 6]; // 보통 달력처럼 일요일부터
+const CELL = 84; // 날짜 칸 높이: 숫자 + 학원 이름 2줄 + '+N'
+const KIND_RANK: Record<Kind, number> = { academy: 0, other: 1, study: 2, kinder: 3 };
+/** 그 주 일요일 (달력처럼 일요일부터) */
+const startOfWeek = (key: string) => {
+  const d = fromDateKey(key);
+  return toDateKey(addDays(d, -d.getDay()));
+};
 
 /** 일정 종류마다 달력 칸 색 (배경, 글자) */
 export const KIND_TINT: Record<Kind, [string, string]> = {
@@ -25,30 +31,10 @@ export const KIND_TINT: Record<Kind, [string, string]> = {
  * 날짜를 길게 누르면 바로 고치기: 일정이 하나면 그 일정, 여러 개면 고를 목록, 없으면 새 일정.
  */
 export function WeekScreen() {
-  const { items, done, toggleDone, kids, child, saveItem, removeItem, restoreItem } = useKids();
-  // 달력에서 일정을 누르면: 이 날만 고치기 · 이 날만 빼기 · 전체 고치기 (구글 캘린더처럼 그날 기준)
-  const [act, setAct] = useState<{ item: Item; day: string } | null>(null);
-  const [undo, setUndo] = useState<{ msg: string; run: () => void } | null>(null);
-  // 구글 캘린더처럼: 반복 일정을 지우면 '이 일정 · 이 일정 및 향후 일정 · 모든 일정'을 물어봐요
-  const [askDel, setAskDel] = useState<{ item: Item; day: string } | null>(null);
-  const del = (item: Item, day: string) => {
-    if (item.days.length > 0 || !!item.monthDays?.length) return setAskDel({ item, day });
-    const removed = removeItem(item.id);
-    if (removed) setUndo({ msg: '일정을 삭제했어요', run: () => restoreItem(removed) });
-  };
-  const confirmDel = (scope: Scope) => {
-    if (!askDel) return;
-    const { item, day } = askDel;
-    setAskDel(null);
-    if (scope === 'all') {
-      const removed = removeItem(item.id);
-      if (removed) setUndo({ msg: '반복 일정을 모두 삭제했어요', run: () => restoreItem(removed) });
-      return;
-    }
-    if (scope === 'one') saveItem({ ...item, skip: [...(item.skip ?? []).filter((k) => k >= today && k !== day), day] });
-    else saveItem({ ...item, until: toDateKey(new Date(fromDateKey(day).getTime() - 86400000)) });
-    setUndo({ msg: scope === 'one' ? '이 일정을 삭제했어요' : '이 일정 및 향후 일정을 삭제했어요', run: () => saveItem(item) });
-  };
+  // 끝난 일정도 지난 날짜에는 그대로 보여요 (occursOn이 끝난 날 뒤는 빼 줘요)
+  const { allItems: items, done, toggleDone, kids, child } = useKids();
+  // 일정을 누르면 바로 고치기 화면으로 가요 (삭제도 그 화면 맨 아래에서)
+  const open = (item: Item, day: string) => router.push(`/item/${item.id}?on=${day}` as never);
 
   const today = toDateKey(new Date());
   const [selected, setSelected] = useState(today);
@@ -73,16 +59,24 @@ export function WeekScreen() {
     setSelected(key);
     const list = entriesOn(items, key).filter((e) => e.role === 'main');
     if (list.length === 0) router.push(`/item/new?on=${key}` as never);
-    else if (list.length === 1) setAct({ item: list[0].item, day: key });
+    else if (list.length === 1) open(list[0].item, key);
     else setQuick(key);
   };
   const quickList = quick ? entriesOn(items, quick).filter((e) => e.role === 'main') : [];
   const quickDay = quick ? fromDateKey(quick) : null;
 
+  // 기본은 '이번 주': 하루 한 줄, 일정 이름이 잘리지 않게 다 보여요. 한 달 달력은 버튼으로
+  const [view, setView] = useState<'week' | 'month'>('week');
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(today));
+  const weekDays = Array.from({ length: 7 }, (_, i) => toDateKey(addDays(fromDateKey(weekStart), i)));
+  const wFirst = fromDateKey(weekDays[0]);
+  const wLast = fromDateKey(weekDays[6]);
+
   const goMonth = (d: Date) => setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
   const goToday = () => {
     setSelected(today);
     goMonth(new Date());
+    setWeekStart(startOfWeek(today));
   };
 
   const block = (list: Entry[]) =>
@@ -92,7 +86,7 @@ export function WeekScreen() {
           {list.map((e, i) => (
             <React.Fragment key={e.key}>
               {i > 0 ? <Divider /> : null}
-              <EntryRow entry={e} day={selected} onOpen={() => setAct({ item: e.item, day: selected })} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(selected, e.item.id)} />
+              <EntryRow entry={e} day={selected} onOpen={() => open(e.item, selected)} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(selected, e.item.id)} />
             </React.Fragment>
           ))}
         </Card>
@@ -116,8 +110,89 @@ export function WeekScreen() {
       }
     >
       <KidSwitcher style={{ marginTop: 4 }} />
-      <Title sub="날짜를 누르면 아래에 그날 일정이 나와요">{kids.length > 1 ? `${child.name}의 달력` : '달력'}</Title>
+      <Title sub={view === 'week' ? '일정을 누르면 바로 고칠 수 있어요' : '날짜를 누르면 아래에 그날 일정이 나와요'}>{kids.length > 1 ? `${child.name}의 달력` : '달력'}</Title>
 
+      <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, padding: 4, marginTop: 4 }}>
+        {(['week', 'month'] as const).map((v) => (
+          <Pressable
+            key={v}
+            onPress={() => setView(v)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: view === v }}
+            style={{ flex: 1, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: view === v ? colors.card : 'transparent' }}
+          >
+            <Text style={[type.body, { fontWeight: '700', color: view === v ? colors.ink : colors.muted }]}>{v === 'week' ? '이번 주' : '한 달'}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {view === 'week' ? (
+        <View style={{ backgroundColor: colors.card, borderRadius: 20, paddingVertical: 8, borderWidth: 1, borderColor: colors.line, marginTop: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 2, gap: 2 }}>
+            <Text style={[type.title, { flex: 1, fontSize: 18 }]}>
+              {wFirst.getMonth() + 1}월 {wFirst.getDate()}일 ~ {wLast.getMonth() !== wFirst.getMonth() ? `${wLast.getMonth() + 1}월 ` : ''}{wLast.getDate()}일
+            </Text>
+            <Pressable
+              onPress={goToday}
+              accessibilityRole="button"
+              accessibilityLabel="이번 주로 가기"
+              style={({ pressed }) => ({ height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.line, justifyContent: 'center', backgroundColor: pressed ? colors.surface : colors.card, marginRight: 2 })}
+            >
+              <Text style={[type.caption, { color: colors.ink, fontWeight: '700' }]}>오늘</Text>
+            </Pressable>
+            <IconButton name="chevron-back" label="지난주" color={colors.ink} onPress={() => setWeekStart(toDateKey(addDays(wFirst, -7)))} />
+            <IconButton name="chevron-forward" label="다음 주" color={colors.ink} onPress={() => setWeekStart(toDateKey(addDays(wFirst, 7)))} />
+          </View>
+          {weekDays.map((key, i) => {
+            const d = fromDateKey(key);
+            const wd = d.getDay();
+            const isToday = key === today;
+            const list = entriesOn(items, key).filter((e) => e.role === 'main');
+            const doneIds = done[key] ?? [];
+            return (
+              <View key={key} style={{ flexDirection: 'row', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line, backgroundColor: isToday ? colors.primarySoft : 'transparent' }}>
+                {/* 요일·날짜: 누르면 이 날에 새 일정 */}
+                <Pressable
+                  onPress={() => router.push(`/item/new?on=${key}` as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${d.getMonth() + 1}월 ${d.getDate()}일에 새 일정 넣기`}
+                  style={{ width: 44, alignItems: 'center', paddingTop: 2 }}
+                >
+                  <Text style={[type.caption, { fontWeight: '700', color: wd === 0 ? colors.warn : wd === 6 ? colors.primary : colors.muted }]}>{WEEKDAY[wd]}</Text>
+                  <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? colors.ink : 'transparent' }}>
+                    <Text style={[type.num, { fontSize: 16, fontWeight: '700', color: isToday ? '#fff' : colors.ink }]}>{d.getDate()}</Text>
+                  </View>
+                </Pressable>
+                {/* 일정: 시간 + 이름 그대로, 누르면 바로 고치기 */}
+                <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'flex-start', paddingTop: 4 }}>
+                  {list.length ? (
+                    list.map((e) => {
+                      const [bg, ink] = KIND_TINT[e.item.kind];
+                      const ok = doneIds.includes(e.item.id);
+                      return (
+                        <Pressable
+                          key={e.key}
+                          onPress={() => open(e.item, key)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${e.time ? timeWords(e.time) + ' ' : ''}${e.item.title} 고치기`}
+                          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: bg, opacity: pressed ? 0.7 : 1 })}
+                        >
+                          {ok ? <Icon name="checkmark-circle" size={14} color="#1F7A47" /> : null}
+                          {e.time ? <Text style={{ fontSize: 13, fontWeight: '700', color: ink, fontVariant: ['tabular-nums'] }}>{e.time}</Text> : null}
+                          <Text style={{ fontSize: 14, fontWeight: '600', color: colors.ink }}>{e.item.title}</Text>
+                        </Pressable>
+                      );
+                    })
+                  ) : (
+                    <Text style={[type.caption, { paddingVertical: 6 }]}>일정 없음</Text>
+                  )}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      ) : (
+        <>
       <View style={{ backgroundColor: colors.card, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 4, borderWidth: 1, borderColor: colors.line, marginTop: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 12, paddingRight: 2, gap: 2 }}>
           <Text style={[type.title, { flex: 1, fontSize: 20 }]}>
@@ -146,12 +221,13 @@ export function WeekScreen() {
           <View key={`w${w}`} style={{ flexDirection: 'row' }}>
           {cells.slice(w * 7, w * 7 + 7).map((day, j) => {
             const i = w * 7 + j;
-            if (!day) return <View key={`e${i}`} style={{ flex: 1, height: 84 }} />;
+            if (!day) return <View key={`e${i}`} style={{ flex: 1, height: CELL }} />;
             const key = toDateKey(new Date(y, m, day));
             const on = key === selected;
             const list = entriesOn(items, key).filter((e) => e.role === 'main');
             const wd = new Date(y, m, day).getDay();
             const doneAll = list.length > 0 && list.every((e) => (done[key] ?? []).includes(e.item.id));
+            const isToday = key === today;
             return (
               <Pressable
                 key={key}
@@ -162,27 +238,31 @@ export function WeekScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`${m + 1}월 ${day}일, 일정 ${list.length}개`}
-                style={{ flex: 1, height: 84, padding: 1.5 }}
+                style={{ flex: 1, height: CELL, alignItems: 'center', paddingTop: 4 }}
               >
-                <View style={{ flex: 1, borderRadius: 10, paddingTop: 3, paddingHorizontal: 2, backgroundColor: on ? colors.primarySoft : 'transparent', borderWidth: on ? 1.5 : 0, borderColor: colors.primary, overflow: 'hidden' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-                    <View style={{ minWidth: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: key === today ? colors.ink : 'transparent' }}>
-                      <Text style={[type.num, { fontSize: 12, fontWeight: '700', color: key === today ? '#fff' : wd === 0 ? colors.warn : wd === 6 ? colors.primary : colors.text }]}>{day}</Text>
-                    </View>
-                    {doneAll ? <Icon name="checkmark-circle" size={11} color="#1F7A47" /> : null}
-                  </View>
-                  {list.slice(0, 3).map((e) => {
-                    const [bg, ink] = KIND_TINT[e.item.kind];
-                    return (
-                      <View key={e.key} style={{ backgroundColor: bg, borderRadius: 4, paddingHorizontal: 2, marginTop: 2 }}>
-                        <Text numberOfLines={1} style={{ fontSize: 9.5, lineHeight: 13, color: ink, fontWeight: '600', letterSpacing: -0.4 }}>
-                          {e.item.title}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                  {list.length > 3 ? <Text style={{ fontSize: 9.5, lineHeight: 12, color: colors.muted, textAlign: 'center' }}>+{list.length - 3}</Text> : null}
+                {/* 날짜 동그라미: 오늘은 검정, 고른 날은 파란 테두리 */}
+                <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? colors.ink : on ? colors.primarySoft : 'transparent', borderWidth: on && !isToday ? 1.5 : 0, borderColor: colors.primary }}>
+                  <Text style={[type.num, { fontSize: 15, fontWeight: '700', color: isToday ? '#fff' : wd === 0 ? colors.warn : wd === 6 ? colors.primary : colors.text }]}>{day}</Text>
                 </View>
+                {/* 학원·일정 이름 2개까지 (매일 하는 학습·유치원은 아래 목록에서) · 다 하면 초록 체크 */}
+                {(() => {
+                  const main = [...list].sort((p, q) => KIND_RANK[p.item.kind] - KIND_RANK[q.item.kind]);
+                  const shown = main.filter((e) => e.item.kind === 'academy' || e.item.kind === 'other').slice(0, 2);
+                  const rest = list.length - shown.length;
+                  return (
+                    <View style={{ alignSelf: 'stretch', gap: 2, marginTop: 2, paddingHorizontal: 1 }}>
+                      {shown.map((e) => {
+                        const [bg, ink] = KIND_TINT[e.item.kind];
+                        return (
+                          <Text key={e.key} numberOfLines={1} style={{ fontSize: 11, lineHeight: 15, fontWeight: '700', color: ink, backgroundColor: bg, borderRadius: 4, paddingHorizontal: 2, textAlign: 'center', letterSpacing: -0.5, overflow: 'hidden' }}>
+                            {e.item.title}
+                          </Text>
+                        );
+                      })}
+                      {rest > 0 ? <Text style={{ fontSize: 11, lineHeight: 14, color: colors.muted, textAlign: 'center' }}>{doneAll ? '✓ ' : ''}+{rest}</Text> : doneAll ? <View style={{ alignSelf: 'center' }}><Icon name="checkmark-circle" size={11} color="#1F7A47" /></View> : null}
+                    </View>
+                  );
+                })()}
               </Pressable>
             );
           })}
@@ -192,7 +272,7 @@ export function WeekScreen() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', paddingTop: 6, paddingBottom: 2 }}>
           {(['kinder', 'academy', 'study', 'other'] as Kind[]).map((k) => (
             <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: KIND_TINT[k][0], borderWidth: 1, borderColor: KIND_TINT[k][1] }} />
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: KIND_TINT[k][1] }} />
               <Text style={[type.caption, { fontSize: 11 }]}>{k === 'kinder' ? '유치원' : k === 'academy' ? '학원' : k === 'study' ? '학습' : '일정'}</Text>
             </View>
           ))}
@@ -208,21 +288,24 @@ export function WeekScreen() {
           <Button label="이 날에 일정 넣기" icon="add" variant="outline" onPress={() => router.push(`/item/new?on=${selected}` as never)} style={{ marginTop: 12 }} />
         </>
       )}
+        </>
+      )}
       {/* + 버튼이 마지막 일정을 가리지 않게 */}
       <View style={{ height: 72 }} />
 
       <Modal visible={!!quick} transparent animationType="fade" onRequestClose={() => setQuick(null)}>
         <Pressable onPress={() => setQuick(null)} accessibilityLabel="닫기" style={{ flex: 1, backgroundColor: 'rgba(17,19,22,0.45)', justifyContent: 'flex-end' }}>
           <Pressable onPress={() => {}} style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 10, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-            <Text style={type.title}>{quickDay ? `${quickDay.getMonth() + 1}월 ${quickDay.getDate()}일(${WEEKDAY[quickDay.getDay()]})` : ''} 어떤 일정을 수정하거나 삭제할까요?</Text>
+            <Text style={type.title}>{quickDay ? `${quickDay.getMonth() + 1}월 ${quickDay.getDate()}일(${WEEKDAY[quickDay.getDay()]})` : ''} 어떤 일정을 고칠까요?</Text>
             {quickList.map((e) => {
               const [bg, ink] = KIND_TINT[e.item.kind];
               return (
                 <View key={e.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Pressable
                     onPress={() => {
+                      const k = quick!;
                       setQuick(null);
-                      setAct({ item: e.item, day: quick! });
+                      open(e.item, k);
                     }}
                     accessibilityRole="button"
                     accessibilityLabel={`${e.item.title} 고치기`}
@@ -230,20 +313,7 @@ export function WeekScreen() {
                   >
                     <Text style={[type.num, { width: 64, color: ink, fontWeight: '700' }]}>{e.time || '시간 자유'}</Text>
                     <Text numberOfLines={1} style={[type.body, { flex: 1, color: colors.ink, fontWeight: '600' }]}>{e.item.title}</Text>
-                    <Icon name="create-outline" size={18} color={ink} />
-                  </Pressable>
-                  {/* 바로 삭제 (반복 일정이면 구글 캘린더처럼 범위를 물어봐요) */}
-                  <Pressable
-                    onPress={() => {
-                      const k = quick!;
-                      setQuick(null);
-                      del(e.item, k);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${e.item.title} 삭제`}
-                    style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line, backgroundColor: pressed ? colors.surface : colors.card })}
-                  >
-                    <Icon name="trash-outline" size={20} color={colors.warn} />
+                    <Icon name="chevron-forward" size={18} color={ink} />
                   </Pressable>
                 </View>
               );
@@ -263,53 +333,6 @@ export function WeekScreen() {
         </Pressable>
       </Modal>
 
-      {/* 일정을 누르면 뜨는 창: 그날 하나만 바로 고치거나 뺄 수 있어요 */}
-      <Modal visible={!!act} transparent animationType="fade" onRequestClose={() => setAct(null)}>
-        <Pressable onPress={() => setAct(null)} accessibilityLabel="닫기" style={{ flex: 1, backgroundColor: 'rgba(17,19,22,0.45)', justifyContent: 'flex-end' }}>
-          {act ? (() => {
-            const { item, day } = act;
-            const d = fromDateKey(day);
-            const dayName = `${d.getMonth() + 1}월 ${d.getDate()}일(${WEEKDAY[d.getDay()]})`;
-            const repeating = item.days.length > 0 || !!item.monthDays?.length;
-            const close = () => setAct(null);
-            const row = (icon: React.ComponentProps<typeof Icon>['name'], label: string, sub: string, onPress: () => void, danger?: boolean) => (
-              <Pressable
-                onPress={onPress}
-                accessibilityRole="button"
-                accessibilityLabel={label}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? colors.surface : 'transparent' })}
-              >
-                <Icon name={icon} size={20} color={danger ? colors.warn : colors.text} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[type.body, { fontWeight: '600', color: danger ? colors.warn : colors.ink }]}>{label}</Text>
-                  {sub ? <Text style={type.caption}>{sub}</Text> : null}
-                </View>
-              </Pressable>
-            );
-            return (
-              <Pressable onPress={() => {}} style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 4, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-                <Text style={type.title}>{item.title}</Text>
-                <Muted style={{ marginBottom: 8 }}>{dayName}{item.start ? ` · ${item.start}` : ''}</Muted>
-                {row('create-outline', '수정', repeating ? '저장할 때 이 일정만·향후·모두 중에서 골라요' : '', () => {
-                  close();
-                  router.push(`/item/${item.id}?on=${day}` as never);
-                })}
-                {row('trash-outline', '삭제', repeating ? '이 일정만·향후·모두 중에서 골라요' : '', () => {
-                  close();
-                  del(item, day);
-                }, true)}
-                {row('add-circle-outline', '이 날에 새 일정 넣기', '', () => {
-                  close();
-                  router.push(`/item/new?on=${day}` as never);
-                })}
-                <Button label="닫기" variant="outline" onPress={close} style={{ marginTop: 8 }} />
-              </Pressable>
-            );
-          })() : null}
-        </Pressable>
-      </Modal>
-      {askDel ? <ScopeDialog title="반복 일정 삭제" day={askDel.day} removing onCancel={() => setAskDel(null)} onConfirm={confirmDel} /> : null}
-      {undo ? <Snackbar message={undo.msg} actionLabel="되돌리기" onAction={() => { undo.run(); setUndo(null); }} onTimeout={() => setUndo(null)} /> : null}
     </Screen>
   );
 }
