@@ -11,6 +11,7 @@ import type { Item } from '../types';
 import { EntryRow, SharePreview, QuickAddPanel, KidSwitcher, ScheduleShareCard } from './parts';
 import { PrintCard } from './PrintCard';
 import { isQuiet } from '../quiet';
+import { DayTimeline } from './TimeViz';
 
 /** 30초마다 화면 시계를 갱신 (다음 셔틀 남은 시간) */
 function useNow() {
@@ -36,6 +37,7 @@ export function TodayScreen() {
   const [saved, setSaved] = useState<Item | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [adding, setAdding] = useState(false); // 일정 추가 칸 펼치기
+  const [look, setLook] = useState<'list' | 'clock'>('list'); // 목록 / 시간표(위에서 아래로 흐르는 시간 띠)
   const [more, setMore] = useState(false); // 더 보기 (일정 보내기·공부 분석)
   /** 일정이 하나도 없으면 '3단계 시작 안내'만 보여 줘요 (처음 쓰는 사람이 헷갈리지 않게) */
   const starting = !isSample && items.length === 0;
@@ -141,6 +143,19 @@ export function TodayScreen() {
       {/* 첫 화면은 3가지만: ① 오늘 일정 ② 종이 체크리스트 ③ 아이와 한마디. 나머지는 '더 보기' */}
       <SectionTitle right={toCheck.length ? <Pill tone={complete ? 'gold' : 'dark'}>{toCheck.length - left}/{toCheck.length} 완료</Pill> : null}>① 오늘 일정</SectionTitle>
       {entries.length ? (
+        <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 12, padding: 3, marginBottom: 8 }}>
+          {(['list', 'clock'] as const).map((v) => (
+            <Pressable key={v} onPress={() => setLook(v)} accessibilityRole="tab" accessibilityState={{ selected: look === v }} style={{ flex: 1, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: look === v ? colors.card : 'transparent' }}>
+              <Text style={[type.caption, { fontWeight: '700', color: look === v ? colors.ink : colors.muted }]}>{v === 'list' ? '목록' : '시간표'}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {entries.length && look === 'clock' ? (
+        <Card style={{ paddingVertical: 18, paddingRight: 14, paddingLeft: 4 }}>
+          <DayTimeline entries={entries} checked={checked} now={now} onPick={(e) => router.push(`/item/${e.item.id}` as never)} />
+        </Card>
+      ) : entries.length ? (
         <Card style={{ paddingVertical: 4 }}>
           {entries.map((e, i) => (
             <React.Fragment key={e.key}>

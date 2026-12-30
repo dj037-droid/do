@@ -1,5 +1,6 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
+import { WeekGauge } from './TimeViz';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { Avatar, Card, colors, Icon, Muted, Screen, SectionTitle, type, Text } from '../ui';
@@ -175,28 +176,12 @@ export function KidScreen() {
 
       {/* 나와의 기록: 친구와 비교하지 않고 어제·지난주의 나와 비교해요 */}
       <SectionTitle>나의 기록</SectionTitle>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1, padding: 14, borderRadius: 18, backgroundColor: '#FFF1E6', gap: 4 }}>
-          <Text style={{ fontSize: 28 }}>🔥</Text>
-          {rec.streak ? (
-            <>
-              <Text style={{ fontSize: 22, fontWeight: '800', color: '#B4483A' }}>{rec.streak}일 연속</Text>
-              <Text style={[type.caption, { color: colors.text }]}>할 일을 다 했어요!</Text>
-            </>
-          ) : (
-            <>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: '#B4483A' }}>오늘 시작!</Text>
-              <Text style={[type.caption, { color: colors.text }]}>오늘 다 하면 1일 연속이에요</Text>
-            </>
-          )}
-        </View>
-        <View style={{ flex: 1, padding: 14, borderRadius: 18, backgroundColor: '#E8EFE3', gap: 4 }}>
-          <Text style={{ fontSize: 28 }}>⭐</Text>
-          <Text style={{ fontSize: 22, fontWeight: '800', color: '#4A6B3A' }}>이번 주 {rec.thisWeek}개</Text>
-          <Text style={[type.caption, { color: colors.text }]}>
-            {rec.thisWeek > rec.lastWeek ? `지난주보다 ${rec.thisWeek - rec.lastWeek}개 더!` : rec.thisWeek === rec.lastWeek ? '지난주만큼 했어요' : `지난주 이맘때는 ${rec.lastWeek}개`}
-          </Text>
-        </View>
+      <View style={{ padding: 18, borderRadius: 20, backgroundColor: '#F3F7F0', gap: 12 }}>
+        <WeekGauge done={rec.thisWeek} total={rec.weekAll} />
+        <View style={{ height: 1, backgroundColor: '#E1E9DB' }} />
+        <Text style={{ fontSize: 15, fontWeight: '700', color: '#B4483A', textAlign: 'center' }}>
+          {rec.streak ? `🔥 ${rec.streak}일 연속 다 했어요!` : '🔥 오늘 다 하면 1일 연속이에요'}
+        </Text>
       </View>
 
       {/* 배지 모으기 */}
