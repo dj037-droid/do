@@ -139,7 +139,6 @@ function half(p: number) {
 
 export function WeekGauge({ done, total, ink = '#2F5D8C', soft = '#E9EEF4' }: { done: number; total: number; ink?: string; soft?: string }) {
   const p = total ? Math.min(1, done / total) : 0;
-  const pct = Math.round(p * 100);
   const h = GR + GS + 4;
   return (
     <View style={{ alignItems: 'center' }}>
@@ -149,11 +148,12 @@ export function WeekGauge({ done, total, ink = '#2F5D8C', soft = '#E9EEF4' }: { 
           {p > 0 ? <Path d={half(Math.max(p, 0.02))} stroke={ink} strokeWidth={GS} strokeLinecap="round" fill="none" /> : null}
         </Svg>
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 2, alignItems: 'center' }}>
-          <Text style={{ fontSize: 32, lineHeight: 38, fontWeight: '800', color: '#22252B', fontVariant: ['tabular-nums'] }}>{pct}%</Text>
+          <Text style={{ fontSize: 32, lineHeight: 38, fontWeight: '800', color: '#22252B', fontVariant: ['tabular-nums'] }}>{done}개</Text>
         </View>
       </View>
-      <Text style={[type.caption, { color: colors.text, marginTop: 6 }]}>
-        이번 주 할 일 {total}개 중 {done}개 했어요
+      {/* 퍼센트·남은 개수 대신 해낸 것을 칭찬해요 */}
+      <Text style={{ fontSize: 17, lineHeight: 24, fontWeight: '800', color: ink, marginTop: 8, textAlign: 'center' }}>
+        {done ? `이번 주 ${done}가지나 해냈어요!` : '오늘 하나 해 볼까요?'}
       </Text>
     </View>
   );

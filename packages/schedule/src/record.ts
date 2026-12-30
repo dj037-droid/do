@@ -31,6 +31,12 @@ export function myRecord(items: Item[], done: Record<string, string[]>, todayKey
   // 이번 주(일~토) 할 일 전체 개수: 반원 게이지 '이번 주 N%'
   let weekAll = 0;
   for (let i = 0; i < 7; i++) weekAll += dayInfo(toDateKey(addDays(today, i - wd))).total;
+  // 이번 달 다 한 날 (1일부터 오늘까지): 하루 쉬어도 줄어들지 않아요
+  let monthDays = 0;
+  for (let i = 0; i < today.getDate(); i++) {
+    const { total, n } = dayInfo(toDateKey(addDays(today, -i)));
+    if (total && n === total) monthDays++;
+  }
   // 배지용: 가장 길었던 연속, 다 한 날 수, 지금까지 체크 수 (최근 400일)
   let best = 0;
   let run = 0;
@@ -46,7 +52,7 @@ export function myRecord(items: Item[], done: Record<string, string[]>, todayKey
       best = Math.max(best, run);
     } else if (i > 0) run = 0;
   }
-  return { streak, thisWeek, lastWeek, weekAll, best, allDays, checks };
+  return { streak, thisWeek, lastWeek, weekAll, monthDays, best, allDays, checks };
 }
 
 /** 배지: 하나씩 모아요 (얻은 것만 색, 아직은 흐리게 + 어떻게 얻는지) */

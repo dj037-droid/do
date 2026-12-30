@@ -1,6 +1,7 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { WeekGauge } from './TimeViz';
+import { itemIcon } from '../icon';
 import { GrowthRuler, Mountains } from './GrowthViz';
 import { KidEventAdd } from './KidEvent';
 import { monthlyGrowth, subjectMountains } from '../growth';
@@ -75,6 +76,8 @@ export function KidScreen() {
   useKeepAwake();
   const { child, items, allItems, done, toggleDone, diary, setDayNote, setPen, account } = useKids();
   const pen = penOf(child.pen);
+  /** 만 7세 이하는 크게 보기 (큰 글씨·큰 체크 칸·할 일 그림) */
+  const big = child.ageYears <= 7;
   const now = new Date();
   const today = toDateKey(now);
   const list = entriesOn(items, today).filter((e) => e.role === 'main' && !e.item.special);
@@ -143,18 +146,20 @@ export function KidScreen() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 14,
-                  minHeight: 64,
+                  minHeight: big ? 80 : 64,
                   borderBottomWidth: 1,
                   borderBottomColor: colors.line,
                   opacity: pressed ? 0.6 : 1,
                 })}
               >
                 {/* 공책 네모 칸 + 파란 펜 ✓ */}
-                <View style={{ width: 30, height: 30, borderRadius: 6, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-                  {on ? <View style={{ position: 'absolute', left: 2, top: -10 }}><Icon name="checkmark-sharp" size={34} color={pen.ink} /></View> : null}
+                <View style={{ width: big ? 40 : 30, height: big ? 40 : 30, borderRadius: big ? 8 : 6, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+                  {on ? <View style={{ position: 'absolute', left: 2, top: big ? -14 : -10 }}><Icon name="checkmark-sharp" size={big ? 46 : 34} color={pen.ink} /></View> : null}
                 </View>
+                {/* 만 7세 이하: 글을 다 못 읽어도 그림으로 알아봐요 */}
+                {big ? <Text style={{ fontSize: 30, lineHeight: 38 }}>{itemIcon(e.item)}</Text> : null}
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 18, lineHeight: 25, fontWeight: '700', color: on ? colors.faint : colors.ink, textDecorationLine: on ? 'line-through' : 'none' }}>{e.item.title}</Text>
+                  <Text style={{ fontSize: big ? 22 : 18, lineHeight: big ? 30 : 25, fontWeight: '700', color: on ? colors.faint : colors.ink, textDecorationLine: on ? 'line-through' : 'none' }}>{e.item.title}</Text>
                   <Text style={[type.caption, type.num]}>{e.time ? timeWords(e.time) : '시간 자유'}</Text>
                 </View>
               </Pressable>
@@ -186,8 +191,8 @@ export function KidScreen() {
               accessibilityLabel={m.label}
               style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 10, borderWidth: on ? 2 : 1, borderColor: on ? pen.ink : colors.line, backgroundColor: on ? pen.soft : 'transparent' }}
             >
-              <Text style={{ fontSize: 32, lineHeight: 40 }}>{m.emoji}</Text>
-              <Text style={[type.caption, { fontSize: 11, color: on ? pen.ink : colors.muted, fontWeight: on ? '800' : '500' }]}>{m.label}</Text>
+              <Text style={{ fontSize: big ? 38 : 32, lineHeight: big ? 46 : 40 }}>{m.emoji}</Text>
+              <Text style={[type.caption, { fontSize: big ? 13 : 11, color: on ? pen.ink : colors.muted, fontWeight: on ? '800' : '500' }]}>{m.label}</Text>
             </Pressable>
           );
         })}
@@ -206,8 +211,8 @@ export function KidScreen() {
       <View style={{ paddingVertical: 8, gap: 10 }}>
         <WeekGauge done={rec.thisWeek} total={rec.weekAll} ink={pen.ink} soft={pen.soft} />
         <View style={{ height: 1, backgroundColor: colors.line }} />
-        <Text style={{ fontSize: 15, fontWeight: '800', color: pen.ink, textAlign: 'center' }}>
-          {rec.streak ? `${rec.streak}일 연속 다 했어요!` : '오늘 다 하면 1일 연속이에요'}
+        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text, textAlign: 'center' }}>
+          {rec.monthDays ? `이번 달 다 한 날 ${rec.monthDays}일` : '오늘 다 하면 이번 달 첫날이에요'}
         </Text>
       </View>
 
