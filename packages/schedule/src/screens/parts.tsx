@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Badge, Button, Card, Chip, colors, Icon, inputStyle, Muted, Row, type, Text } from '../ui';
 import { parseSchedule } from '../parse';
 import { useKids } from '../store';
@@ -38,6 +38,8 @@ export function EntryRow({
         ? [s?.dropPlace, s?.bus].filter(Boolean).join(' · ')
         : [item.end ? `~${item.end}` : '', item.place, item.memo].filter(Boolean).join(' · ');
   const isShuttle = role !== 'main';
+  // 연락처를 누르면 바로 전화 (학원은 학원 번호, 셔틀 줄은 기사님 번호)
+  const phone = (isShuttle ? s?.phone : item.phone)?.replace(/[^0-9+]/g, '');
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8 }}>
       {leading}
@@ -62,6 +64,17 @@ export function EntryRow({
           <Muted numberOfLines={1}>챙길 것: {item.bring.join(', ')}</Muted>
         ) : null}
       </Pressable>
+      {phone ? (
+        <Pressable
+          onPress={() => Linking.openURL(`tel:${phone}`)}
+          accessibilityRole="button"
+          accessibilityLabel={`${title} 전화 걸기`}
+          hitSlop={6}
+          style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.primarySoft : colors.surface })}
+        >
+          <Icon name="call" size={17} color={colors.primary} />
+        </Pressable>
+      ) : null}
       {onToggle && role === 'main' ? (
         <Pressable
           onPress={onToggle}

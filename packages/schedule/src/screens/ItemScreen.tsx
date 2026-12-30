@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import React, { useState } from 'react';
-import { Modal, Pressable, TextInput, View } from 'react-native';
+import { Linking, Modal, Pressable, TextInput, View } from 'react-native';
 import { Button, Card, Chip, colors, Disclosure, Icon, Muted, Row, Screen, SectionTitle, Title, type, Text } from '../ui';
 import { uid, useKids } from '../store';
 import { addDays, dateLabel, entriesOn, occursOn, fromDateKey, KIND_LABEL, monthDaysLabel, readTime, timeWords, toDateKey, WEEKDAY } from '../time';
@@ -53,6 +53,18 @@ function Field({
         }}
       />
     </View>
+  );
+}
+
+/** 적어 둔 번호로 바로 전화 걸기 */
+function CallLink({ phone }: { phone?: string }) {
+  const num = phone?.replace(/[^0-9+]/g, '');
+  if (!num || num.length < 3) return null;
+  return (
+    <Pressable onPress={() => Linking.openURL(`tel:${num}`)} accessibilityRole="button" accessibilityLabel={`${phone} 전화 걸기`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 36 }}>
+      <Icon name="call" size={16} color={colors.primary} />
+      <Text style={[type.caption, { color: colors.primary, fontWeight: '700' }]}>전화 걸기</Text>
+    </Pressable>
   );
 }
 
@@ -416,6 +428,7 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
         {more ? (
           <>
             <Field label="연락처" value={it.phone} onChange={(phone) => set({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />
+            <CallLink phone={it.phone} />
             {it.kind !== 'study' ? (
               <>
                 <Field label="챙길 것 (쉼표로 나눠 적기)" value={bringText} onChange={setBringText} placeholder="예: 도복, 띠, 물병" />
@@ -480,7 +493,10 @@ export function ItemScreen({ id, draft, on }: { id: string; draft?: Partial<Item
         </View>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           <Field label="차량" value={s.bus} onChange={(bus) => setS({ bus })} placeholder="노란 버스 3호차" />
-          <Field label="기사님 연락처" value={s.phone} onChange={(phone) => setS({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />
+          <View style={{ flex: 1, minWidth: 140, gap: 4 }}>
+            <Field label="기사님 연락처" value={s.phone} onChange={(phone) => setS({ phone })} placeholder="010-0000-0000" keyboard="phone-pad" />
+            <CallLink phone={s.phone} />
+          </View>
         </View>
         <Muted>셔틀이 없으면 비워 두세요. 승차 시간이 있으면 그 전에 알려 드려요.</Muted>
       </Card>

@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { Avatar, Card, colors, Icon, Muted, Screen, SectionTitle, type, Text } from '../ui';
 import { useKids } from '../store';
-import { myRecord } from '../record';
+import { BADGES, myRecord } from '../record';
 import { entriesOn, timeWords, toDateKey, WEEKDAY } from '../time';
 
 /** 종이와 같은 기분 4개 */
@@ -197,6 +197,23 @@ export function KidScreen() {
             {rec.thisWeek > rec.lastWeek ? `지난주보다 ${rec.thisWeek - rec.lastWeek}개 더!` : rec.thisWeek === rec.lastWeek ? '지난주만큼 했어요' : `지난주 이맘때는 ${rec.lastWeek}개`}
           </Text>
         </View>
+      </View>
+
+      {/* 배지 모으기 */}
+      <SectionTitle right={<Text style={[type.caption, { fontWeight: '800', color: colors.text }]}>{BADGES.filter((b) => b.got(rec)).length} / {BADGES.length}</Text>}>내 배지</SectionTitle>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
+        {BADGES.map((b) => {
+          const on = b.got(rec);
+          return (
+            <View key={b.name} style={{ width: '25%', padding: 4 }} accessible accessibilityLabel={on ? `${b.name} 배지 받았어요` : `${b.name} 배지: ${b.how}`}>
+              <View style={{ alignItems: 'center', paddingVertical: 10, borderRadius: 16, backgroundColor: on ? '#FFF8E7' : colors.surface, borderWidth: 1, borderColor: on ? '#F5E3B5' : colors.line, gap: 2 }}>
+                <Text style={{ fontSize: 30, opacity: on ? 1 : 0.25 }}>{b.emoji}</Text>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: on ? '#8A5A00' : colors.muted }}>{b.name}</Text>
+                {on ? null : <Text style={{ fontSize: 10.5, color: colors.muted, textAlign: 'center' }} numberOfLines={2}>{b.how}</Text>}
+              </View>
+            </View>
+          );
+        })}
       </View>
 
       <SectionTitle>오늘 기분</SectionTitle>

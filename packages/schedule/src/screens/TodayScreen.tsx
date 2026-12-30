@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { scheduleText } from '../share';
-import { Avatar, Button, Card, colors, FONT, Divider, Glow, Icon, Muted, Pill, PressableScale, Screen, SectionTitle, Snackbar, type, Text } from '../ui';
+import { Avatar, Button, Card, colors, Disclosure, FONT, Divider, Glow, Icon, Muted, Pill, PressableScale, Screen, SectionTitle, Snackbar, type, Text } from '../ui';
 import { useKids } from '../store';
 import { dateLabel, entriesOn, leftLabel, nextShuttle, toDateKey, WEEKDAY } from '../time';
 import { dayComplete, itemsToCheck } from '../rewards';
@@ -35,6 +35,8 @@ export function TodayScreen() {
   const left = toCheck.filter((i) => !checked.includes(i.id)).length;
   const [saved, setSaved] = useState<Item | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false); // 일정 추가 칸 펼치기
+  const [more, setMore] = useState(false); // 더 보기 (일정 보내기·공부 분석)
   /** 일정이 하나도 없으면 '3단계 시작 안내'만 보여 줘요 (처음 쓰는 사람이 헷갈리지 않게) */
   const starting = !isSample && items.length === 0;
   const hasShuttle = items.some((i) => i.shuttle);
@@ -87,24 +89,6 @@ export function TodayScreen() {
         </Pressable>
       ) : null}
 
-      {starting ? null : (
-        <>
-      {/* 아이가 앱으로 바로 체크하도록 맨 위에 둬요 (스크롤 없이) */}
-      <PressableScale onPress={() => router.push('/kid' as never)} accessibilityRole="button" accessibilityLabel="아이 화면 열기" style={{ marginTop: 14 }}>
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="phone-portrait-outline" size={20} color={colors.primaryInk} />
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={type.label}>앱으로 직접 체크하기</Text>
-            <Text style={type.caption}>프린터가 없을 때·초등 고학년·중학생은 휴대폰으로 체크·기분·한마디</Text>
-          </View>
-          <Icon name="chevron-forward" size={18} color={colors.muted} />
-        </Card>
-      </PressableScale>
-        </>
-      )}
-
       {/* 다음 셔틀: 가장 놓치기 쉬운 것 */}
       {next ? (
         <Glow style={{ marginTop: 18, gap: 4 }}>
@@ -154,7 +138,8 @@ export function TodayScreen() {
         </>
       ) : (
         <>
-      <SectionTitle right={toCheck.length ? <Pill tone={complete ? 'gold' : 'dark'}>{toCheck.length - left}/{toCheck.length} 완료</Pill> : null}>오늘 일정</SectionTitle>
+      {/* 첫 화면은 3가지만: ① 오늘 일정 ② 종이 체크리스트 ③ 아이와 한마디. 나머지는 '더 보기' */}
+      <SectionTitle right={toCheck.length ? <Pill tone={complete ? 'gold' : 'dark'}>{toCheck.length - left}/{toCheck.length} 완료</Pill> : null}>① 오늘 일정</SectionTitle>
       {entries.length ? (
         <Card style={{ paddingVertical: 4 }}>
           {entries.map((e, i) => (
@@ -166,52 +151,61 @@ export function TodayScreen() {
         </Card>
       ) : (
         <Card>
-          <Muted>오늘은 정해진 일정이 없어요. 아래에서 한 줄로 추가해 보세요.</Muted>
+          <Muted>오늘은 정해진 일정이 없어요.</Muted>
         </Card>
       )}
-      {entries.length ? (
-        <>
-          <Muted style={{ marginTop: 2 }}>동그라미를 누르면 완료로 표시돼요.</Muted>
-        </>
-      ) : null}
+      {adding ? (
+        <View style={{ marginTop: 10, gap: 8 }}>
+          <QuickAddPanel onSaved={(it) => { setSaved(it); setAdding(false); }} />
+        </View>
+      ) : (
+        <Disclosure open={false} onPress={() => setAdding(true)} label="일정 추가하기" align="left" icon="add" style={{ marginTop: 6 }} />
+      )}
 
-      {/* 아이에게 줄 종이 체크리스트: 이 앱의 핵심이라 오늘 일정 바로 아래 */}
-      <SectionTitle>종이 체크리스트</SectionTitle>
+      {/* 아이에게 줄 종이 체크리스트: 이 앱의 핵심 */}
+      <SectionTitle>② 종이 체크리스트</SectionTitle>
       <PrintCard />
 
-      {/* 일정 추가하기: 오늘 일정 바로 아래 */}
-      <View style={{ marginTop: 18, gap: 8 }}>
-        <Text style={[type.caption, { fontWeight: '700', color: colors.text }]}>일정 추가하기</Text>
-        <QuickAddPanel onSaved={setSaved} />
-      </View>
-
-      {/* 이모님·할머니·가족에게 일정 보내기 (셔틀은 고를 때만) */}
-      {!starting ? (
-        <>
-          <SectionTitle>일정 보내기</SectionTitle>
-          <ScheduleShareCard hasShuttle={hasShuttle} onMake={(days, o) => setShareMsg(scheduleText(kids, days === -1 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : now, days === -1 ? 1 : days, o))} />
-        </>
-      ) : null}
-
-
-      {hasStudy ? (
-        <>
-      <SectionTitle>공부 분석</SectionTitle>
-      <PressableScale onPress={() => router.push('/study' as never)} accessibilityRole="button" accessibilityLabel="공부 분석 보기">
+      {/* 아이 화면: 앱으로 체크·기분·엄마·아빠와 한마디 */}
+      <SectionTitle>③ 아이와 한마디</SectionTitle>
+      <PressableScale onPress={() => router.push('/kid' as never)} accessibilityRole="button" accessibilityLabel="아이 화면 열기">
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="bar-chart-outline" size={20} color={colors.text} />
+          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="chatbubble-ellipses-outline" size={20} color={colors.primaryInk} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={type.label}>우리 아이 공부 통계</Text>
-            <Text style={type.caption}>과목별·요일별 그래프, 실천률, AI 상담 질문</Text>
+            <Text style={type.label}>아이 화면 열기</Text>
+            <Text style={type.caption}>엄마·아빠 한마디 · 아이 기분과 한마디 · 앱으로 체크</Text>
           </View>
           <Icon name="chevron-forward" size={18} color={colors.muted} />
         </Card>
       </PressableScale>
+
+      {/* 나머지는 접어 둬요 */}
+      <Disclosure open={more} onPress={() => setMore((v) => !v)} label={hasStudy ? '더 보기 (일정 보내기 · 공부 분석)' : '더 보기 (일정 보내기)'} style={{ marginTop: 22 }} />
+      {more ? (
+        <>
+          <SectionTitle>일정 보내기</SectionTitle>
+          <ScheduleShareCard hasShuttle={hasShuttle} onMake={(days, o) => setShareMsg(scheduleText(kids, days === -1 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) : now, days === -1 ? 1 : days, o))} />
+          {hasStudy ? (
+            <>
+              <SectionTitle>공부 분석</SectionTitle>
+              <PressableScale onPress={() => router.push('/study' as never)} accessibilityRole="button" accessibilityLabel="공부 분석 보기">
+                <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name="bar-chart-outline" size={20} color={colors.text} />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={type.label}>우리 아이 공부 통계</Text>
+                    <Text style={type.caption}>과목별·요일별 그래프, 실천률, AI 상담 질문</Text>
+                  </View>
+                  <Icon name="chevron-forward" size={18} color={colors.muted} />
+                </Card>
+              </PressableScale>
+            </>
+          ) : null}
         </>
       ) : null}
-
         </>
       )}
       <SharePreview text={shareMsg} title="일정 보내기" onClose={() => setShareMsg(null)} />

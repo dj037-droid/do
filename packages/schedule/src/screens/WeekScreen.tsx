@@ -6,10 +6,16 @@ import { useKids } from '../store';
 import { addDays, dateLabel, entriesOn, fromDateKey, timeWords, toDateKey, WEEKDAY } from '../time';
 import type { Entry, Item, Kind } from '../types';
 import { EntryRow, KidSwitcher } from './parts';
+import { itemIcon } from '../icon';
+import { holidayName } from '../holidays';
+
+/** 달력 칸에 들어갈 짧은 공휴일 이름 ('대체공휴일(설날)' → '대체휴일') */
+const shortHoliday = (n?: string) => (n ? (n.startsWith('대체') ? '대체휴일' : n.split('·')[0]) : undefined);
 
 const ORDER = [0, 1, 2, 3, 4, 5, 6]; // 보통 달력처럼 일요일부터
-const CELL = 84; // 날짜 칸 높이: 숫자 + 학원 이름 2줄 + '+N'
-const KIND_RANK: Record<Kind, number> = { academy: 0, other: 1, study: 2, kinder: 3 };
+const STRIPE = '#FAFAF8'; // 하루 걸러 옅은 줄
+const CELL = 74; // 한 달 날짜 칸 높이 (날짜 + 공휴일 이름 + 다 한 날 체크)
+
 /** 그 주 일요일 (달력처럼 일요일부터) */
 const startOfWeek = (key: string) => {
   const d = fromDateKey(key);
@@ -57,10 +63,7 @@ export function WeekScreen() {
 
   const longPress = (key: string) => {
     setSelected(key);
-    const list = entriesOn(items, key).filter((e) => e.role === 'main');
-    if (list.length === 0) router.push(`/item/new?on=${key}` as never);
-    else if (list.length === 1) open(list[0].item, key);
-    else setQuick(key);
+    setQuick(key); // 길게 누르면 그날 일정이 아래에서 떠요 (없는 날도 '새 일정 넣기')
   };
   const quickList = quick ? entriesOn(items, quick).filter((e) => e.role === 'main') : [];
   const quickDay = quick ? fromDateKey(quick) : null;
@@ -86,7 +89,7 @@ export function WeekScreen() {
           {list.map((e, i) => (
             <React.Fragment key={e.key}>
               {i > 0 ? <Divider /> : null}
-              <EntryRow entry={e} day={selected} onOpen={() => open(e.item, selected)} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(selected, e.item.id)} />
+              <EntryRow leading={<Text style={{ fontSize: 22, width: 28, textAlign: 'center' }}>{itemIcon(e.item)}</Text>} entry={e} day={selected} onOpen={() => open(e.item, selected)} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(selected, e.item.id)} />
             </React.Fragment>
           ))}
         </Card>
@@ -110,7 +113,7 @@ export function WeekScreen() {
       }
     >
       <KidSwitcher style={{ marginTop: 4 }} />
-      <Title sub={view === 'week' ? '일정을 누르면 바로 고칠 수 있어요' : '날짜를 누르면 아래에 그날 일정이 나와요'}>{kids.length > 1 ? `${child.name}의 달력` : '달력'}</Title>
+      <Title sub={view === 'week' ? '일정을 누르면 바로 고칠 수 있어요' : '날짜를 길게 누르면 그날 일정이 나와요'}>{kids.length > 1 ? `${child.name}의 달력` : '달력'}</Title>
 
       <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, padding: 4, marginTop: 4 }}>
         {(['week', 'month'] as const).map((v) => (
@@ -149,6 +152,7 @@ export function WeekScreen() {
             const isToday = key === today;
             const list = entriesOn(items, key).filter((e) => e.role === 'main');
             const doneIds = done[key] ?? [];
+            const hol = holidayName(key);
             return (
               <View key={key} style={{ flexDirection: 'row', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line, backgroundColor: isToday ? colors.primarySoft : 'transparent' }}>
                 {/* 요일·날짜: 누르면 이 날에 새 일정 */}
@@ -158,10 +162,11 @@ export function WeekScreen() {
                   accessibilityLabel={`${d.getMonth() + 1}월 ${d.getDate()}일에 새 일정 넣기`}
                   style={{ width: 44, alignItems: 'center', paddingTop: 2 }}
                 >
-                  <Text style={[type.caption, { fontWeight: '700', color: wd === 0 ? colors.warn : wd === 6 ? colors.primary : colors.muted }]}>{WEEKDAY[wd]}</Text>
+                  <Text style={[type.caption, { fontWeight: '700', color: wd === 0 || hol ? colors.warn : wd === 6 ? colors.primary : colors.muted }]}>{WEEKDAY[wd]}</Text>
                   <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? colors.ink : 'transparent' }}>
-                    <Text style={[type.num, { fontSize: 16, fontWeight: '700', color: isToday ? '#fff' : colors.ink }]}>{d.getDate()}</Text>
+                    <Text style={[type.num, { fontSize: 16, fontWeight: '700', color: isToday ? '#fff' : hol ? colors.warn : colors.ink }]}>{d.getDate()}</Text>
                   </View>
+                  {hol ? <Text numberOfLines={1} style={{ fontSize: 10, lineHeight: 13, fontWeight: '700', color: colors.warn, letterSpacing: -0.4 }}>{shortHoliday(hol)}</Text> : null}
                 </Pressable>
                 {/* 일정: 시간 + 이름 그대로, 누르면 바로 고치기 */}
                 <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'flex-start', paddingTop: 4 }}>
@@ -177,7 +182,7 @@ export function WeekScreen() {
                           accessibilityLabel={`${e.time ? timeWords(e.time) + ' ' : ''}${e.item.title} 고치기`}
                           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: bg, opacity: pressed ? 0.7 : 1 })}
                         >
-                          {ok ? <Icon name="checkmark-circle" size={14} color="#1F7A47" /> : null}
+                          {ok ? <Icon name="checkmark-circle" size={14} color="#1F7A47" /> : <Text style={{ fontSize: 14 }}>{itemIcon(e.item)}</Text>}
                           {e.time ? <Text style={{ fontSize: 13, fontWeight: '700', color: ink, fontVariant: ['tabular-nums'] }}>{e.time}</Text> : null}
                           <Text style={{ fontSize: 14, fontWeight: '600', color: colors.ink }}>{e.item.title}</Text>
                         </Pressable>
@@ -209,9 +214,9 @@ export function WeekScreen() {
           <IconButton name="chevron-back" label="지난달" color={colors.ink} onPress={() => goMonth(new Date(y, m - 1, 1))} />
           <IconButton name="chevron-forward" label="다음 달" color={colors.ink} onPress={() => goMonth(new Date(y, m + 1, 1))} />
         </View>
-        <View style={{ flexDirection: 'row', marginTop: 2 }}>
+        <View style={{ flexDirection: 'row', marginTop: 6, backgroundColor: '#33363D', borderTopLeftRadius: 12, borderTopRightRadius: 12, paddingVertical: 9 }}>
           {ORDER.map((d) => (
-            <Text key={d} style={[type.caption, { flex: 1, textAlign: 'center', color: d === 0 ? colors.warn : d === 6 ? colors.primary : colors.muted }]}>
+            <Text key={d} style={{ flex: 1, textAlign: 'center', fontSize: 13, fontWeight: '800', color: d === 0 ? '#F2A99C' : d === 6 ? '#9CC3DE' : 'rgba(255,255,255,0.88)', letterSpacing: 0.5 }}>
               {WEEKDAY[d]}
             </Text>
           ))}
@@ -221,60 +226,39 @@ export function WeekScreen() {
           <View key={`w${w}`} style={{ flexDirection: 'row' }}>
           {cells.slice(w * 7, w * 7 + 7).map((day, j) => {
             const i = w * 7 + j;
-            if (!day) return <View key={`e${i}`} style={{ flex: 1, height: CELL }} />;
+            if (!day) return <View key={`e${i}`} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, height: CELL, borderTopWidth: 1, borderColor: colors.line, backgroundColor: j % 2 ? STRIPE : 'transparent' }} />;
             const key = toDateKey(new Date(y, m, day));
             const on = key === selected;
             const list = entriesOn(items, key).filter((e) => e.role === 'main');
             const wd = new Date(y, m, day).getDay();
             const doneAll = list.length > 0 && list.every((e) => (done[key] ?? []).includes(e.item.id));
             const isToday = key === today;
+            const hol = holidayName(key);
             return (
               <Pressable
                 key={key}
                 onPress={() => setSelected(key)}
                 onLongPress={() => longPress(key)}
                 delayLongPress={400}
-                accessibilityHint="길게 누르면 이 날 일정을 바로 고쳐요"
+                accessibilityHint="길게 누르면 이 날 일정이 떠요"
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`${m + 1}월 ${day}일, 일정 ${list.length}개`}
-                style={{ flex: 1, height: CELL, alignItems: 'center', paddingTop: 4 }}
+                accessibilityLabel={`${m + 1}월 ${day}일${hol ? ` ${hol}` : ''}, 일정 ${list.length}개${doneAll ? ', 다 했어요' : ''}`}
+                style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, overflow: 'hidden', height: CELL, paddingTop: 4, borderTopWidth: 1, borderColor: colors.line, backgroundColor: on ? colors.primarySoft : j % 2 ? STRIPE : 'transparent' }}
               >
-                {/* 날짜 동그라미: 오늘은 검정, 고른 날은 파란 테두리 */}
-                <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? colors.ink : on ? colors.primarySoft : 'transparent', borderWidth: on && !isToday ? 1.5 : 0, borderColor: colors.primary }}>
-                  <Text style={[type.num, { fontSize: 15, fontWeight: '700', color: isToday ? '#fff' : wd === 0 ? colors.warn : wd === 6 ? colors.primary : colors.text }]}>{day}</Text>
-                </View>
-                {/* 학원·일정 이름 2개까지 (매일 하는 학습·유치원은 아래 목록에서) · 다 하면 초록 체크 */}
-                {(() => {
-                  const main = [...list].sort((p, q) => KIND_RANK[p.item.kind] - KIND_RANK[q.item.kind]);
-                  const shown = main.filter((e) => e.item.kind === 'academy' || e.item.kind === 'other').slice(0, 2);
-                  const rest = list.length - shown.length;
-                  return (
-                    <View style={{ alignSelf: 'stretch', gap: 2, marginTop: 2, paddingHorizontal: 1 }}>
-                      {shown.map((e) => {
-                        const [bg, ink] = KIND_TINT[e.item.kind];
-                        return (
-                          <Text key={e.key} numberOfLines={1} style={{ fontSize: 11, lineHeight: 15, fontWeight: '700', color: ink, backgroundColor: bg, borderRadius: 4, paddingHorizontal: 2, textAlign: 'center', letterSpacing: -0.5, overflow: 'hidden' }}>
-                            {e.item.title}
-                          </Text>
-                        );
-                      })}
-                      {rest > 0 ? <Text style={{ fontSize: 11, lineHeight: 14, color: colors.muted, textAlign: 'center' }}>{doneAll ? '✓ ' : ''}+{rest}</Text> : doneAll ? <View style={{ alignSelf: 'center' }}><Icon name="checkmark-circle" size={11} color="#1F7A47" /></View> : null}
+                <View style={{ alignItems: 'center', paddingTop: 3 }}>
+                    <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? colors.primary : 'transparent' }}>
+                      <Text style={[type.num, { fontSize: 17, fontWeight: '800', color: isToday ? '#fff' : wd === 0 || hol ? colors.warn : wd === 6 ? colors.primary : colors.text }]}>{day}</Text>
                     </View>
-                  );
-                })()}
+                    {/* 공휴일 이름 (작게, 빨강) */}
+                    {hol ? <Text numberOfLines={1} style={{ fontSize: 10, lineHeight: 13, fontWeight: '700', color: colors.warn, letterSpacing: -0.4 }}>{shortHoliday(hol)}</Text> : null}
+                    {/* 할 일을 다 한 날만 초록 체크 (안 한 날은 아무 표시 없음) */}
+                    {doneAll ? <View style={{ marginTop: 2 }}><Icon name="checkmark-circle" size={16} color="#3E7A55" /></View> : null}
+                </View>
               </Pressable>
             );
           })}
           </View>
-          ))}
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', paddingTop: 6, paddingBottom: 2 }}>
-          {(['kinder', 'academy', 'study', 'other'] as Kind[]).map((k) => (
-            <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: KIND_TINT[k][1] }} />
-              <Text style={[type.caption, { fontSize: 11 }]}>{k === 'kinder' ? '유치원' : k === 'academy' ? '학원' : k === 'study' ? '학습' : '일정'}</Text>
-            </View>
           ))}
         </View>
       </View>
@@ -296,7 +280,8 @@ export function WeekScreen() {
       <Modal visible={!!quick} transparent animationType="fade" onRequestClose={() => setQuick(null)}>
         <Pressable onPress={() => setQuick(null)} accessibilityLabel="닫기" style={{ flex: 1, backgroundColor: 'rgba(17,19,22,0.45)', justifyContent: 'flex-end' }}>
           <Pressable onPress={() => {}} style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 10, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-            <Text style={type.title}>{quickDay ? `${quickDay.getMonth() + 1}월 ${quickDay.getDate()}일(${WEEKDAY[quickDay.getDay()]})` : ''} 어떤 일정을 고칠까요?</Text>
+            <Text style={type.title}>{quickDay ? `${quickDay.getMonth() + 1}월 ${quickDay.getDate()}일(${WEEKDAY[quickDay.getDay()]})${holidayName(quick!) ? ` ${holidayName(quick!)}` : ''}` : ''} 일정</Text>
+            <Muted>{quickList.length ? '누르면 바로 고칠 수 있어요' : '이 날은 일정이 없어요'}</Muted>
             {quickList.map((e) => {
               const [bg, ink] = KIND_TINT[e.item.kind];
               return (
@@ -311,7 +296,8 @@ export function WeekScreen() {
                     accessibilityLabel={`${e.item.title} 고치기`}
                     style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? colors.surface : bg })}
                   >
-                    <Text style={[type.num, { width: 64, color: ink, fontWeight: '700' }]}>{e.time || '시간 자유'}</Text>
+                    <Text style={{ fontSize: 22, width: 28, textAlign: 'center' }}>{itemIcon(e.item)}</Text>
+                    <Text style={[type.num, { width: 56, color: ink, fontWeight: '700' }]}>{e.time || '시간 자유'}</Text>
                     <Text numberOfLines={1} style={[type.body, { flex: 1, color: colors.ink, fontWeight: '600' }]}>{e.item.title}</Text>
                     <Icon name="chevron-forward" size={18} color={ink} />
                   </Pressable>
