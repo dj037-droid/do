@@ -65,6 +65,8 @@ export interface Child {
   ageYears: number;
   /** 프로필 그림 (이모지) */
   avatar?: string;
+  /** 아이가 고른 펜 색 (ui.tsx PENS key). 없으면 파랑 */
+  pen?: string;
   /** 부모님이 바라는 방향 (학원 추천 기준). 없으면 골고루 */
   goal?: import('./portfolio').EduGoal;
   /** 잠드는 시간·일어나는 시간 'HH:MM' (수면 점검용) */

@@ -6,7 +6,7 @@ import { KidEventAdd } from './KidEvent';
 import { monthlyGrowth, subjectMountains } from '../growth';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { Avatar, Card, colors, Disclosure, Icon, Muted, Screen, SectionTitle, type, Text } from '../ui';
+import { Avatar, Card, colors, Disclosure, Icon, Muted, PENS, penOf, Screen, SectionTitle, type, Text } from '../ui';
 import { useKids } from '../store';
 import { myRecord } from '../record';
 import { entriesOn, timeWords, toDateKey, WEEKDAY } from '../time';
@@ -73,7 +73,8 @@ function NoteInput({ value, onSave, placeholder, label }: { value?: string; onSa
 export function KidScreen() {
   // 아이 화면이 열려 있는 동안은 화면이 꺼지지 않게 해요 (패드·폰을 체크리스트처럼 세워 둘 때)
   useKeepAwake();
-  const { child, items, allItems, done, toggleDone, diary, setDayNote, account } = useKids();
+  const { child, items, allItems, done, toggleDone, diary, setDayNote, setPen, account } = useKids();
+  const pen = penOf(child.pen);
   const now = new Date();
   const today = toDateKey(now);
   const list = entriesOn(items, today).filter((e) => e.role === 'main' && !e.item.special);
@@ -110,10 +111,10 @@ export function KidScreen() {
       </View>
 
       {/* 엄마·아빠 한마디: 아이가 가장 먼저 보도록 맨 위에 */}
-      <View style={{ marginTop: 20, gap: 8, paddingLeft: 14, paddingVertical: 4, borderLeftWidth: 3, borderLeftColor: colors.primary }}>
+      <View style={{ marginTop: 20, gap: 8, paddingLeft: 14, paddingVertical: 4, borderLeftWidth: 3, borderLeftColor: pen.ink }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={[type.label, { color: '#2F5D8C' }]}>엄마·아빠 한마디</Text>
-          <Text onPress={() => setParentEdit(!parentEdit)} accessibilityRole="button" style={[type.caption, { color: '#2F5D8C', fontWeight: '800', paddingVertical: 6, paddingLeft: 8 }]}>
+          <Text style={[type.label, { color: pen.ink }]}>엄마·아빠 한마디</Text>
+          <Text onPress={() => setParentEdit(!parentEdit)} accessibilityRole="button" style={[type.caption, { color: pen.ink, fontWeight: '800', paddingVertical: 6, paddingLeft: 8 }]}>
             {parentEdit ? '다 적었어요' : note.parent ? '고치기' : '엄마·아빠가 적기'}
           </Text>
         </View>
@@ -126,7 +127,7 @@ export function KidScreen() {
         )}
       </View>
 
-      <SectionTitle right={list.length ? <Text style={[type.caption, { fontWeight: '800', color: all ? colors.primary : colors.muted }]}>{list.length}개 중 {doneCount}개 했어요</Text> : null}>오늘 할 일</SectionTitle>
+      <SectionTitle right={list.length ? <Text style={[type.caption, { fontWeight: '800', color: all ? pen.ink : colors.muted }]}>{list.length}개 중 {doneCount}개 했어요</Text> : null}>오늘 할 일</SectionTitle>
       {list.length ? (
         <View>
           {list.map((e) => {
@@ -150,7 +151,7 @@ export function KidScreen() {
               >
                 {/* 공책 네모 칸 + 파란 펜 ✓ */}
                 <View style={{ width: 30, height: 30, borderRadius: 6, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-                  {on ? <View style={{ position: 'absolute', left: 2, top: -10 }}><Icon name="checkmark-sharp" size={34} color={colors.primary} /></View> : null}
+                  {on ? <View style={{ position: 'absolute', left: 2, top: -10 }}><Icon name="checkmark-sharp" size={34} color={pen.ink} /></View> : null}
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 18, lineHeight: 25, fontWeight: '700', color: on ? colors.faint : colors.ink, textDecorationLine: on ? 'line-through' : 'none' }}>{e.item.title}</Text>
@@ -161,8 +162,8 @@ export function KidScreen() {
           })}
           {all ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14 }}>
-              <Icon name="checkmark-circle" size={24} color={colors.primary} />
-              <Text style={[type.label, { color: colors.primary }]}>오늘 할 일을 다 했어요!</Text>
+              <Icon name="checkmark-circle" size={24} color={pen.ink} />
+              <Text style={[type.label, { color: pen.ink }]}>오늘 할 일을 다 했어요!</Text>
             </View>
           ) : null}
         </View>
@@ -183,10 +184,10 @@ export function KidScreen() {
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
               accessibilityLabel={m.label}
-              style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 10, borderWidth: on ? 2 : 1, borderColor: on ? colors.primary : colors.line, backgroundColor: on ? colors.primarySoft : 'transparent' }}
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 10, borderWidth: on ? 2 : 1, borderColor: on ? pen.ink : colors.line, backgroundColor: on ? pen.soft : 'transparent' }}
             >
               <Text style={{ fontSize: 32, lineHeight: 40 }}>{m.emoji}</Text>
-              <Text style={[type.caption, { fontSize: 11, color: on ? colors.primary : colors.muted, fontWeight: on ? '800' : '500' }]}>{m.label}</Text>
+              <Text style={[type.caption, { fontSize: 11, color: on ? pen.ink : colors.muted, fontWeight: on ? '800' : '500' }]}>{m.label}</Text>
             </Pressable>
           );
         })}
@@ -203,9 +204,9 @@ export function KidScreen() {
 
       <SectionTitle>나의 성장</SectionTitle>
       <View style={{ paddingVertical: 8, gap: 10 }}>
-        <WeekGauge done={rec.thisWeek} total={rec.weekAll} />
+        <WeekGauge done={rec.thisWeek} total={rec.weekAll} ink={pen.ink} soft={pen.soft} />
         <View style={{ height: 1, backgroundColor: colors.line }} />
-        <Text style={{ fontSize: 15, fontWeight: '800', color: colors.primary, textAlign: 'center' }}>
+        <Text style={{ fontSize: 15, fontWeight: '800', color: pen.ink, textAlign: 'center' }}>
           {rec.streak ? `${rec.streak}일 연속 다 했어요!` : '오늘 다 하면 1일 연속이에요'}
         </Text>
       </View>
@@ -231,7 +232,29 @@ export function KidScreen() {
         </View>
         <Icon name="chevron-forward" size={18} color="#2F5D8C" />
       </Pressable>
-      <Muted style={{ marginTop: 8, fontSize: 12 }}>
+      {/* 내 펜 색: 아이가 직접 골라요 (체크·밑줄·게이지 색) */}
+      <SectionTitle>내 펜 색</SectionTitle>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessibilityRole="radiogroup">
+        {PENS.map((p) => {
+          const on = p.key === pen.key;
+          return (
+            <Pressable
+              key={p.key}
+              onPress={() => setPen(p.key)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${p.name} 펜`}
+              style={{ alignItems: 'center', gap: 6, minWidth: 52 }}
+            >
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: p.ink, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 3 : 0, borderColor: colors.bg }}>
+                {on ? <Icon name="checkmark" size={22} color="#fff" /> : null}
+              </View>
+              <Text style={[type.caption, { fontSize: 12, color: on ? p.ink : colors.muted, fontWeight: on ? '800' : '500' }]}>{p.name}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Muted style={{ marginTop: 20, fontSize: 12 }}>
         {account ? '체크한 것은 공부 분석에 들어가요. 기분과 한마디도 계정에 함께 백업돼요.' : '체크한 것은 공부 분석에 들어가요. 기분과 한마디는 이 휴대폰에만 저장돼요. 설정에서 계정을 만들면 백업돼요.'}
       </Muted>
     </Screen>

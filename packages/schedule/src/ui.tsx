@@ -50,6 +50,16 @@ export const colors = {
   placeholder: '#A6A9AF',
 };
 
+/** 아이가 고르는 펜 색 (아이 화면 체크·밑줄·게이지). 성별로 정하지 않고 아이가 골라요 */
+export const PENS = [
+  { key: 'blue', name: '파랑', ink: '#2F5D8C', soft: '#E9EEF4' },
+  { key: 'pink', name: '분홍', ink: '#C2577A', soft: '#F7E7ED' },
+  { key: 'green', name: '초록', ink: '#3F7D5A', soft: '#E4F0E8' },
+  { key: 'purple', name: '보라', ink: '#6B5AA6', soft: '#ECE8F6' },
+  { key: 'orange', name: '주황', ink: '#C0662A', soft: '#F8EADF' },
+] as const;
+export const penOf = (key?: string) => PENS.find((p) => p.key === key) ?? PENS[0];
+
 /** 중요한 날 달력의 빨간 점 */
 export const SPECIAL_DOT = '#D8453A';
 

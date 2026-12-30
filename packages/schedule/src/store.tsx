@@ -139,6 +139,8 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
   reorderItems: (ids: string[]) => void;
   toggleDone: (dateKey: string, itemId: string) => void;
   setChild: (c: Child) => void;
+  /** 아이 펜 색 (샘플에서 골라도 샘플 그대로) */
+  setPen: (pen: string) => void;
   setWishes: (w: { small: string[]; big: string[] }) => void;
   claimCoupon: (c: Omit<Coupon, 'id' | 'earnedAt'>) => void;
   markCouponUsed: (id: string) => void;
@@ -565,6 +567,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
   const setBank = useCallback((fn: (b: Bank) => Bank) => updateKid((k) => ({ ...k, bank: fn({ ...EMPTY_BANK, ...k.bank }) })), [updateKid]);
   const setGoal = useCallback((goal: EduGoal) => updateKid((k) => ({ ...k, child: { ...k.child, goal } })), [updateKid]);
   const setChild = useCallback((child: Child) => updateKid((k) => ({ ...k, child }), true), [updateKid]);
+  const setPen = useCallback((pen: string) => updateKid((k) => ({ ...k, child: { ...k.child, pen } })), [updateKid]);
   const setSleep = useCallback((p: { bedtime?: string; wakeTime?: string }) => updateKid((k) => ({ ...k, child: { ...k.child, ...p } })), [updateKid]);
   const setDayNote = useCallback(
     (dateKey: string, patch: DayNote) =>
@@ -706,6 +709,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       reorderItems,
       toggleDone,
       setChild,
+      setPen,
       setWishes,
       claimCoupon,
       markCouponUsed,
@@ -722,7 +726,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       addKid,
       removeKid,
     }),
-    [state, active, today, ready, saveItem, removeItem, restoreItem, reorderItems, toggleDone, setChild, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setDayNote, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, sendResetCode, resetWithCode, logOut, removeAccount],
+    [state, active, today, ready, saveItem, removeItem, restoreItem, reorderItems, toggleDone, setChild, setPen, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setDayNote, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, sendResetCode, resetWithCode, logOut, removeAccount],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
