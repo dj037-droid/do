@@ -119,8 +119,8 @@ function AskAiCard({ make, ageYears }: { make: (t: AskTopic) => string; ageYears
           <Card style={[{ flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.8 }]}>
             <Icon name="sparkles" size={20} color={colors.primary} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={type.label}>AI에게 물어볼 질문, 대신 써 드려요</Text>
-              <Muted>우리 아이 학원·일정을 정리한 질문이에요. 복사해서 ChatGPT·Claude에 붙여 넣기만 하면 돼요</Muted>
+              <Text style={type.label}>AI에게 물어보기</Text>
+              <Muted>질문 글을 대신 써 드려요</Muted>
             </View>
             <Icon name="chevron-forward" size={18} color={colors.muted} />
           </Card>
@@ -130,7 +130,7 @@ function AskAiCard({ make, ageYears }: { make: (t: AskTopic) => string; ageYears
   }
   return (
     <Card style={{ gap: 12 }}>
-      <Text style={type.body}>궁금한 것을 고르면, 이 앱의 기록을 정리한 질문 글을 만들어 드려요. ChatGPT나 Claude 같은 AI 앱에 붙여 넣어 물어보세요.</Text>
+      <Text style={type.body}>궁금한 것을 고르면 질문 글을 만들어 드려요.</Text>
       <Row>
         {topics.map((t) => (
           <Chip key={t.id} label={t.label} selected={topic === t.id} onPress={() => setTopic(t.id)} />
@@ -143,7 +143,7 @@ function AskAiCard({ make, ageYears }: { make: (t: AskTopic) => string; ageYears
       </View>
       <Button label="질문 보내기 · 복사" icon="sparkles" onPress={send} />
       {msg ? <Muted>{msg}</Muted> : null}
-      <Muted>아이 이름은 넣지 않아요. 보내는 곳은 부모님이 직접 골라요. AI 답변은 참고용이고 틀릴 수 있어요. 발달이나 건강이 걱정되면 소아과나 전문가와 상담해 주세요.</Muted>
+      <Muted>아이 이름은 넣지 않아요. AI 답변은 참고용이에요. 걱정되면 전문가와 상담해 주세요.</Muted>
     </Card>
   );
 }
@@ -332,7 +332,7 @@ function RecommendCard({ r, p, area }: { r: Recommendation; p: Portfolio; area?:
           {area ? `${area} ` : '우리 동네 '}{query}
         </Text>
         {!area ? (
-          <Muted>위에 동네를 넣으면 이 영역을 채울 동네 학원을 바로 찾아 드려요.</Muted>
+          <Muted>위에 동네를 넣으면 근처 학원을 찾아 드려요.</Muted>
         ) : nearby.status === 'loading' ? (
           <ActivityIndicator color={colors.primary} />
         ) : nearby.status === 'done' && nearby.places.length ? (
@@ -598,6 +598,7 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
   const [goalInfo, setGoalInfo] = useState(false);
   const [allRecs, setAllRecs] = useState(false);
   const [checkOpen, setCheckOpen] = useState(false);
+  const [nearMore, setNearMore] = useState(false);
   const sendReport = async () =>
     setReportErr(!(await outputHtml(reportHtml({ child, month, p, summary, official, ex, prev, cur }), '학원 리포트 보내기')));
   const maxDay = Math.max(60, ...p.days.map((d) => d.minutes));
@@ -629,14 +630,14 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
       {seg === 'analysis' ? (
         <>
         {/* 맨 위: 우리 집 교육비 한눈에 (재미 비유는 안에 접어 둠) · AI에게 물어보기 · 동네 학원 */}
-        <SectionTitle>우리 집 교육비 한눈에</SectionTitle>
+        <View style={{ height: 18 }} />
         <FeeOverviewCard
           ageYears={child.ageYears}
           future={feeFuture(spendOf(items).monthly, child.ageYears)}
           fun={<FeeFutureCard monthly={spendOf(items).monthly} ageYears={child.ageYears} plain />}
         />
 
-        <SectionTitle>AI에게 물어보기 · 학습 컨설팅 프롬프트</SectionTitle>
+        <View style={{ height: 12 }} />
         <AskAiCard ageYears={child.ageYears} make={(topic) => aiPrompt({ child, p, official, ex, items, topic })} />
 
         <Pressable
@@ -653,12 +654,12 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={type.label}>동네 학원 찾기</Text>
-            <Text style={type.caption}>우리 동네 추천 학원 · 학군지 학원가 구경하기</Text>
+            <Text style={type.caption}>우리 아이에게 맞는 근처 학원</Text>
           </View>
           <Icon name="chevron-forward" size={18} color={colors.muted} />
         </Pressable>
 
-        <Disclosure open={detail} onPress={() => setDetail((v) => !v)} label="균형 점수 · 공식 기준 · 요일별 자세히 보기" openLabel="자세한 분석 접기" style={{ marginTop: 18 }} />
+        <Disclosure open={detail} onPress={() => setDetail((v) => !v)} label="자세한 분석 보기" openLabel="자세한 분석 접기" style={{ marginTop: 18 }} />
 
         {detail ? (
         <>
@@ -837,11 +838,48 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
             returnKeyType="search"
             style={{ minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: colors.ink, backgroundColor: colors.card }}
           />
-          <Muted>한 번 넣어 두면 추천 학원마다 우리 동네 지도에 등록된 학원을 자동으로 찾아 드려요.</Muted>
+          <Muted>넣어 두면 근처 학원을 찾아 드려요.</Muted>
           <SearchGuide />
         </Card>
-        <View style={{ height: 12 }} />
-        <DistrictCard peek={peek} onPeek={setPeek} />
+        <SectionTitle right={recs.length ? <Badge label={`${recs.length}곳`} tone="brand" /> : null}>추천 학원</SectionTitle>
+        {recs.length ? (
+          <>
+            <Muted style={{ marginTop: -4, marginBottom: 12 }}>부족한 영역부터 골랐어요.</Muted>
+            {peek ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.primarySoft, borderRadius: 14, paddingVertical: 10, paddingLeft: 14, paddingRight: 8, marginBottom: 12 }}>
+                <Icon name="eye-outline" size={18} color={colors.primaryInk} />
+                <Text style={[type.body, { flex: 1, color: colors.primaryInk, fontWeight: '700' }]}>지금 {peekLabel} 학원을 보고 있어요</Text>
+                <Pressable onPress={() => setPeek(null)} accessibilityRole="button" accessibilityLabel="우리 동네로 돌아가기" style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.card, justifyContent: 'center' }}>
+                  <Text style={[type.caption, { color: colors.ink, fontWeight: '800' }]}>우리 동네로</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            <View style={{ gap: 12 }}>
+              {(allRecs ? recs : recs.slice(0, 3)).map((r) => (
+                <RecommendCard key={`${r.id}-${r.cls}`} r={r} p={p} area={searchArea} />
+              ))}
+              {recs.length > 3 ? (
+                <Button
+                  label={allRecs ? '접기' : `추천 학원 ${recs.length - 3}곳 더 보기`}
+                  variant="outline"
+                  icon={allRecs ? 'chevron-up' : 'chevron-down'}
+                  onPress={() => setAllRecs(!allRecs)}
+                />
+              ) : null}
+              {FEATURES.ads ? <SponsoredCard domains={recs.map((r) => r.domain)} area={searchArea} /> : null}
+            </View>
+          </>
+        ) : (
+          <Card style={{ gap: 6 }}>
+            <Text style={type.label}>더 보탤 학원이 없어요</Text>
+            <Muted>모든 영역이 참고 기준을 채우고 있어요. 지금처럼 꾸준히 이어 가세요.</Muted>
+          </Card>
+        )}
+
+        {/* 매일 안 보는 것: 교육 목표 · 학군지 학원가 · 확인할 것 → '더 보기' 하나로 */}
+        <Disclosure open={nearMore} onPress={() => setNearMore(!nearMore)} label="교육 목표 · 학군지 학원가 더 보기" openLabel="접기" style={{ marginTop: 18 }} />
+        {nearMore ? (
+        <>
 
         <SectionTitle>우리 집 교육 목표</SectionTitle>
         <Row>
@@ -875,41 +913,8 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
 
         ) : null}
 
-        <SectionTitle right={recs.length ? <Badge label={`${recs.length}곳`} tone="brand" /> : null}>추천 학원</SectionTitle>
-        {recs.length ? (
-          <>
-            <Muted style={{ marginTop: -4, marginBottom: 12 }}>{child.name}의 일주일에서 부족한 영역부터 골랐어요.</Muted>
-            {peek ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.primarySoft, borderRadius: 14, paddingVertical: 10, paddingLeft: 14, paddingRight: 8, marginBottom: 12 }}>
-                <Icon name="eye-outline" size={18} color={colors.primaryInk} />
-                <Text style={[type.body, { flex: 1, color: colors.primaryInk, fontWeight: '700' }]}>지금 {peekLabel} 학원을 보고 있어요</Text>
-                <Pressable onPress={() => setPeek(null)} accessibilityRole="button" accessibilityLabel="우리 동네로 돌아가기" style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.card, justifyContent: 'center' }}>
-                  <Text style={[type.caption, { color: colors.ink, fontWeight: '800' }]}>우리 동네로</Text>
-                </Pressable>
-              </View>
-            ) : null}
-            <View style={{ gap: 12 }}>
-              {(allRecs ? recs : recs.slice(0, 3)).map((r) => (
-                <RecommendCard key={`${r.id}-${r.cls}`} r={r} p={p} area={searchArea} />
-              ))}
-              {recs.length > 3 ? (
-                <Button
-                  label={allRecs ? '접기' : `추천 학원 ${recs.length - 3}곳 더 보기`}
-                  variant="outline"
-                  icon={allRecs ? 'chevron-up' : 'chevron-down'}
-                  onPress={() => setAllRecs(!allRecs)}
-                />
-              ) : null}
-              {FEATURES.ads ? <SponsoredCard domains={recs.map((r) => r.domain)} area={searchArea} /> : null}
-            </View>
-          </>
-        ) : (
-          <Card style={{ gap: 6 }}>
-            <Text style={type.label}>더 보탤 학원이 없어요</Text>
-            <Muted>모든 영역이 참고 기준을 채우고 있어요. 지금처럼 꾸준히 이어 가세요.</Muted>
-          </Card>
-        )}
-
+        <View style={{ height: 12 }} />
+        <DistrictCard peek={peek} onPeek={setPeek} />
         <Disclosure open={checkOpen} onPress={() => setCheckOpen(!checkOpen)} label="학원 고를 때 확인할 것" openLabel="학원 고를 때 확인할 것 접기" style={{ marginTop: 18 }} />
         {checkOpen ? (
         <Card style={{ gap: 10 }}>
@@ -921,8 +926,10 @@ function PortfolioBody({ asTab }: { asTab: boolean }) {
           ))}
         </Card>
         ) : null}
+        </>
+        ) : null}
 
-          <Muted style={{ marginTop: 16 }}>추천은 앱이 일정의 빈 영역과 빈 시간을 보고 고른 참고 정보예요. 아이의 흥미와 가정 상황에 맞춰 골라 주세요.</Muted>
+          <Muted style={{ marginTop: 16 }}>추천은 참고 정보예요. 아이의 흥미에 맞춰 골라 주세요.</Muted>
         </>
       ) : null}
     </Screen>

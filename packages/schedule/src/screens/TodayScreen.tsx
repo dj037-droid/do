@@ -120,9 +120,9 @@ export function TodayScreen() {
       <Card style={{ marginTop: 18, gap: 14, backgroundColor: '#FFF8E7', borderWidth: 1, borderColor: '#F5E3B5' }}>
         <Text style={[type.title, { color: '#5C3B00' }]}>이렇게 시작해요</Text>
         {[
-          ['1', '일정 하나 넣기', '아래 칸에 “월수금 3시 태권도”처럼 한 줄로 적어요'],
-          ['2', '종이 한 장 뽑기', '아이는 연필로 ✓ (프린터가 없으면 앱으로 체크)'],
-          ['3', '엄마·아빠 한마디', '아이와 주고받은 한마디가 교환일기로 모여요'],
+          ['1', '일정 넣기', '“월수금 3시 태권도” 한 줄이면 돼요'],
+          ['2', '종이 뽑기', '아이가 연필로 ✓'],
+          ['3', '한마디 남기기', '교환일기로 모여요'],
         ].map(([n, t, d]) => (
           <View key={n} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
             <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: n === '1' ? colors.ink : '#E9D9AE', alignItems: 'center', justifyContent: 'center' }}>

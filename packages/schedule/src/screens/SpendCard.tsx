@@ -173,7 +173,7 @@ export function FeeOverviewCard({ ageYears, future, fun }: { ageYears: number; f
   const budget = settings.feeBudget?.[activeId] ?? 0;
   const [pick, setPick] = useState(false);
   const [draft, setDraft] = useState('');
-  const [showFun, setShowFun] = useState(false);
+  const [showFun, setShowFun] = useState(false); // '더 보기': 1회 금액·이대로 계속하면·예산·재미로 보기
   const draftWon = Math.round(Number(draft.replace(/[^0-9.]/g, '')) * 10000) || 0;
   const openPick = () => {
     setDraft(budget ? String(budget / 10000) : '');
@@ -227,11 +227,11 @@ export function FeeOverviewCard({ ageYears, future, fun }: { ageYears: number; f
             </Text>
           </View>
         </View>
-      ) : (
+      ) : showFun ? (
         <Text onPress={openPick} style={[type.caption, { color: colors.primaryInk, fontWeight: '800' }]} accessibilityRole="button">
           {pick ? '닫기' : '+ 한 달 예산 정하기'}
         </Text>
-      )}
+      ) : null}
       {pick ? (
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -271,17 +271,17 @@ export function FeeOverviewCard({ ageYears, future, fun }: { ageYears: number; f
                 </Text>
                 <Text style={[type.label, type.num]}>{won(r.monthly)}</Text>
               </View>
-              <Text style={[type.caption, { paddingLeft: 22 }]}>
+              {showFun ? <Text style={[type.caption, { paddingLeft: 22 }]}>
                 {Math.round((r.monthly / m) * 100)}%{one ? ` · 1회 약 ${won(one)}` : ''}
                 {r.item.days.length ? ` (주 ${r.item.days.length}회)` : r.item.monthDays?.length ? ` (한 달 ${r.item.monthDays.length}회)` : ''}
-              </Text>
+              </Text> : null}
             </View>
           );
         })}
       </View>
 
       {/* 이대로 계속하면: 시점마다 모이는 금액 막대 */}
-      {shown.length ? (
+      {showFun && shown.length ? (
         <View style={{ gap: 8 }}>
           <Text style={type.label}>이대로 계속하면</Text>
           {shown.map((f) => (
@@ -298,10 +298,9 @@ export function FeeOverviewCard({ ageYears, future, fun }: { ageYears: number; f
         </View>
       ) : null}
 
-      <Muted>지금 학원비가 그대로 이어진다고 본 어림값이에요(영수증과 다를 수 있어요). 1회 금액은 한 달을 4.3주로 나눴어요.</Muted>
-
-      <Disclosure open={showFun} onPress={() => setShowFun(!showFun)} label="🎈 재미로 보기 · 카톡으로 자랑하기" openLabel="재미로 보기 접기" />
+      {showFun ? <Muted>지금 학원비가 그대로 이어진다고 본 어림값이에요. 1회 금액은 한 달을 4.3주로 나눴어요.</Muted> : null}
       {showFun ? fun : null}
+      <Disclosure open={showFun} onPress={() => setShowFun(!showFun)} label="예산 · 1회 금액 · 이대로 계속하면" openLabel="접기" />
     </Card>
   );
 }

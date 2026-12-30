@@ -5,7 +5,7 @@ import { shareText } from '../share';
 import { useKids } from '../store';
 import { analyzeDay, analyzeStudy, hoursLabel, PART_INFO, PARTS, type DayTime, STUDY_TOPICS, studyPrompt, SUBJECT_INFO, type StudyStats, type StudyTopic } from '../study';
 import { WEEKDAY } from '../time';
-import { Button, Card, Chip, colors, IconButton, Muted, Row, Screen, SectionTitle, type, Text } from '../ui';
+import { Button, Card, Chip, colors, Disclosure, IconButton, Muted, Row, Screen, SectionTitle, type, Text } from '../ui';
 import { KidSwitcher } from './parts';
 import { SleepRow } from './PortfolioScreen';
 import { DEFAULT_BEDTIME, DEFAULT_WAKE } from '../standards';
@@ -15,6 +15,7 @@ export function StudyScreen() {
   const { child, items, done, setSleep } = useKids();
   const s = useMemo(() => analyzeStudy(items, done), [items, done]);
   const t = useMemo(() => analyzeDay(child, items, { bedtime: DEFAULT_BEDTIME, wakeTime: DEFAULT_WAKE }), [child, items]);
+  const [more, setMore] = useState(false); // 그래프는 하나만 먼저, 나머지는 '자세히'
 
   return (
     <Screen>
@@ -25,27 +26,32 @@ export function StudyScreen() {
       <Text style={type.display} accessibilityRole="header">
         공부 분석
       </Text>
-      <Text style={[type.body, { color: colors.muted, marginTop: 6 }]}>{child.name}의 공부 일정과 완료 기록을 숫자와 그래프로 정리했어요</Text>
+      <Text style={[type.body, { color: colors.muted, marginTop: 6 }]}>{child.name}의 이번 주 공부</Text>
 
       {s.weekly.length ? (
         <>
           <Summary s={s} />
-          <SectionTitle>과목별 공부</SectionTitle>
+          <View style={{ height: 12 }} />
           <SubjectBars s={s} />
-          <SectionTitle>요일별 공부</SectionTitle>
-          <DayColumns s={s} />
-          <SectionTitle>최근 4주 실천</SectionTitle>
-          <WeekDoneBars s={s} />
-          <SectionTitle>하루 시간 나눠 보기</SectionTitle>
-          <DayTimeCard t={t} />
-          <SleepRow bedtime={child.bedtime ?? DEFAULT_BEDTIME} wakeTime={child.wakeTime ?? DEFAULT_WAKE} onChange={setSleep} />
-          <SectionTitle>AI에게 물어보기 · 학습 컨설팅 프롬프트</SectionTitle>
-          <AskStudy make={(t) => studyPrompt(child, s, t)} />
+          <Disclosure open={more} onPress={() => setMore(!more)} label="더 보기 (요일별 · 하루 시간 · AI)" openLabel="접기" style={{ marginTop: 18 }} />
+          {more ? (
+            <>
+              <SectionTitle>AI에게 물어보기</SectionTitle>
+              <AskStudy make={(t) => studyPrompt(child, s, t)} />
+              <SectionTitle>요일별 공부</SectionTitle>
+              <DayColumns s={s} />
+              <SectionTitle>최근 4주 실천</SectionTitle>
+              <WeekDoneBars s={s} />
+              <SectionTitle>하루 시간 나눠 보기</SectionTitle>
+              <DayTimeCard t={t} />
+              <SleepRow bedtime={child.bedtime ?? DEFAULT_BEDTIME} wakeTime={child.wakeTime ?? DEFAULT_WAKE} onChange={setSleep} />
+            </>
+          ) : null}
         </>
       ) : (
         <Card style={{ marginTop: 20, gap: 8 }}>
           <Text style={type.label}>아직 매주 하는 공부 일정이 없어요</Text>
-          <Muted>일정을 추가할 때 종류를 '학습'으로 고르고 요일을 정하면, 여기에서 과목별·요일별 통계를 볼 수 있어요.</Muted>
+          <Muted>일정 종류를 '학습'으로 넣으면 여기에 그래프가 생겨요.</Muted>
         </Card>
       )}
     </Screen>
@@ -99,7 +105,7 @@ function SubjectBars({ s }: { s: StudyStats }) {
           </View>
         );
       })}
-      <Muted>{byTime ? '막대 길이는 일주일 공부 시간이에요.' : '막대 길이는 일주일 공부 횟수예요.'} 과목은 일정 이름과 메모로 나눴어요.</Muted>
+      <Muted>{byTime ? '일주일 공부 시간이에요.' : '일주일 공부 횟수예요.'}</Muted>
     </Card>
   );
 }
@@ -175,7 +181,7 @@ function AskStudy({ make }: { make: (t: StudyTopic) => string }) {
   };
   return (
     <Card style={{ gap: 12 }}>
-      <Text style={type.body}>궁금한 것을 고르면 위 통계를 정리한 상담 질문을 만들어 드려요. ChatGPT나 Claude 같은 AI 앱에 붙여 넣어 물어보세요.</Text>
+      <Text style={type.body}>궁금한 것을 고르면 질문 글을 만들어 드려요.</Text>
       <Row>
         {STUDY_TOPICS.map((t) => (
           <Chip key={t.id} label={t.label} selected={topic === t.id} onPress={() => setTopic(t.id)} />
@@ -188,7 +194,7 @@ function AskStudy({ make }: { make: (t: StudyTopic) => string }) {
       </View>
       <Button label="상담 질문 보내기 · 복사" icon="sparkles" onPress={send} />
       {msg ? <Muted>{msg}</Muted> : null}
-      <Muted>아이 이름은 넣지 않아요. AI 답변은 참고용이고 틀릴 수 있어요. 아이를 어떤 유형으로 단정하지 마시고, 걱정되는 점은 선생님이나 전문가와 상담해 주세요.</Muted>
+      <Muted>아이 이름은 넣지 않아요. AI 답변은 참고용이에요. 걱정되면 선생님·전문가와 상담해 주세요.</Muted>
     </Card>
   );
 }
