@@ -50,7 +50,7 @@ export const colors = {
   placeholder: '#A6A9AF',
 };
 
-/** 학교·유치원 행사 날 달력의 빨간 점 */
+/** 중요한 날 달력의 빨간 점 */
 export const SPECIAL_DOT = '#D8453A';
 
 /** 글꼴 이름 (앱이 처음 켜질 때 불러옵니다) */

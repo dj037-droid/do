@@ -110,7 +110,7 @@ export function KidScreen() {
       </View>
 
       {/* 엄마·아빠 한마디: 아이가 가장 먼저 보도록 맨 위에 */}
-      <Card style={{ marginTop: 16, gap: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E3DB' }}>
+      <View style={{ marginTop: 20, gap: 8, paddingLeft: 14, paddingVertical: 4, borderLeftWidth: 3, borderLeftColor: colors.primary }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={[type.label, { color: '#2F5D8C' }]}>엄마·아빠 한마디</Text>
           <Text onPress={() => setParentEdit(!parentEdit)} accessibilityRole="button" style={[type.caption, { color: '#2F5D8C', fontWeight: '800', paddingVertical: 6, paddingLeft: 8 }]}>
@@ -124,15 +124,11 @@ export function KidScreen() {
         ) : (
           <Muted>아직 없어요. 엄마·아빠가 아침에 한 줄 남겨 주세요.</Muted>
         )}
-      </Card>
+      </View>
 
-      <SectionTitle right={list.length ? <Text style={[type.caption, { fontWeight: '800', color: all ? '#1F7A47' : colors.text }]}>{list.length}개 중 {doneCount}개 했어요</Text> : null}>오늘 할 일</SectionTitle>
+      <SectionTitle right={list.length ? <Text style={[type.caption, { fontWeight: '800', color: all ? colors.primary : colors.muted }]}>{list.length}개 중 {doneCount}개 했어요</Text> : null}>오늘 할 일</SectionTitle>
       {list.length ? (
-        <View style={{ gap: 8 }}>
-          {/* 얼마나 했는지 막대 */}
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.surface, overflow: 'hidden', marginBottom: 4 }}>
-            <View style={{ width: `${(doneCount / list.length) * 100}%`, height: 8, borderRadius: 4, backgroundColor: all ? '#2E9E5B' : colors.primary }} />
-          </View>
+        <View>
           {list.map((e) => {
             const on = checked.includes(e.item.id);
             return (
@@ -147,28 +143,26 @@ export function KidScreen() {
                   alignItems: 'center',
                   gap: 14,
                   minHeight: 64,
-                  paddingHorizontal: 16,
-                  borderRadius: 16,
-                  backgroundColor: on ? '#E6F6EC' : colors.card,
-                  borderWidth: 1,
-                  borderColor: on ? '#BFE6CD' : colors.line,
-                  opacity: pressed ? 0.8 : 1,
+                  borderBottomWidth: 1,
+                  borderBottomColor: colors.line,
+                  opacity: pressed ? 0.6 : 1,
                 })}
               >
-                <View style={{ width: 30, height: 30, borderRadius: 9, borderWidth: on ? 0 : 2, borderColor: colors.line, backgroundColor: on ? '#2E9E5B' : colors.card, alignItems: 'center', justifyContent: 'center' }}>
-                  {on ? <Icon name="checkmark" size={20} color="#fff" /> : null}
+                {/* 공책 네모 칸 + 파란 펜 ✓ */}
+                <View style={{ width: 30, height: 30, borderRadius: 6, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+                  {on ? <View style={{ position: 'absolute', left: 2, top: -10 }}><Icon name="checkmark-sharp" size={34} color={colors.primary} /></View> : null}
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 18, lineHeight: 25, fontWeight: '700', color: on ? '#1F7A47' : colors.ink, textDecorationLine: on ? 'line-through' : 'none' }}>{e.item.title}</Text>
+                  <Text style={{ fontSize: 18, lineHeight: 25, fontWeight: '700', color: on ? colors.faint : colors.ink, textDecorationLine: on ? 'line-through' : 'none' }}>{e.item.title}</Text>
                   <Text style={[type.caption, type.num]}>{e.time ? timeWords(e.time) : '시간 자유'}</Text>
                 </View>
               </Pressable>
             );
           })}
           {all ? (
-            <View style={{ alignItems: 'center', paddingVertical: 14, borderRadius: 16, backgroundColor: '#E6F6EC', marginTop: 4 }}>
-              <Icon name="checkmark-circle" size={32} color="#1F7A47" />
-              <Text style={[type.label, { color: '#1F7A47', marginTop: 4 }]}>오늘 할 일을 다 했어요!</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14 }}>
+              <Icon name="checkmark-circle" size={24} color={colors.primary} />
+              <Text style={[type.label, { color: colors.primary }]}>오늘 할 일을 다 했어요!</Text>
             </View>
           ) : null}
         </View>
@@ -189,10 +183,10 @@ export function KidScreen() {
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
               accessibilityLabel={m.label}
-              style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? colors.ink : colors.line, backgroundColor: on ? colors.primarySoft : colors.card }}
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 10, borderWidth: on ? 2 : 1, borderColor: on ? colors.primary : colors.line, backgroundColor: on ? colors.primarySoft : 'transparent' }}
             >
               <Text style={{ fontSize: 32, lineHeight: 40 }}>{m.emoji}</Text>
-              <Text style={[type.caption, { fontSize: 11, color: on ? colors.ink : colors.muted, fontWeight: on ? '800' : '500' }]}>{m.label}</Text>
+              <Text style={[type.caption, { fontSize: 11, color: on ? colors.primary : colors.muted, fontWeight: on ? '800' : '500' }]}>{m.label}</Text>
             </Pressable>
           );
         })}
@@ -204,14 +198,14 @@ export function KidScreen() {
 
       {/* 나와의 기록: 친구와 비교하지 않고 어제·지난주의 나와 비교해요 */}
       {/* 아이가 스스로 넣는 학교 행사: 엄마·아빠 달력과 같은 일정 */}
-      <SectionTitle>학교 행사 넣기</SectionTitle>
+      <SectionTitle>중요한 날 넣기</SectionTitle>
       <KidEventAdd />
 
       <SectionTitle>나의 성장</SectionTitle>
-      <View style={{ paddingVertical: 16, paddingHorizontal: 18, borderRadius: 20, backgroundColor: '#F3F7F0', gap: 10 }}>
+      <View style={{ paddingVertical: 8, gap: 10 }}>
         <WeekGauge done={rec.thisWeek} total={rec.weekAll} />
-        <View style={{ height: 1, backgroundColor: '#E1E9DB' }} />
-        <Text style={{ fontSize: 15, fontWeight: '700', color: '#B4483A', textAlign: 'center' }}>
+        <View style={{ height: 1, backgroundColor: colors.line }} />
+        <Text style={{ fontSize: 15, fontWeight: '800', color: colors.primary, textAlign: 'center' }}>
           {rec.streak ? `${rec.streak}일 연속 다 했어요!` : '오늘 다 하면 1일 연속이에요'}
         </Text>
       </View>
@@ -228,12 +222,12 @@ export function KidScreen() {
         onPress={() => router.push('/diary' as never)}
         accessibilityRole="button"
         accessibilityLabel="우리의 교환일기 보기"
-        style={({ pressed }) => ({ marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E3DB', opacity: pressed ? 0.8 : 1 })}
+        style={({ pressed }) => ({ marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 10, borderWidth: 1.5, borderColor: colors.ink, opacity: pressed ? 0.6 : 1 })}
       >
         <Icon name="book-outline" size={24} color={colors.primary} />
         <View style={{ flex: 1 }}>
           <Text style={[type.label, { color: '#22252B' }]}>우리의 교환일기</Text>
-          <Text style={[type.caption, { color: '#2F5D8C' }]}>엄마·아빠와 주고받은 한마디를 날짜별로 모아 봐요</Text>
+          <Text style={type.caption}>엄마·아빠와 주고받은 한마디를 날짜별로 모아 봐요</Text>
         </View>
         <Icon name="chevron-forward" size={18} color="#2F5D8C" />
       </Pressable>

@@ -171,7 +171,7 @@ export function WeekScreen() {
                   </View>
                   {hol ? <Text numberOfLines={1} style={{ fontSize: 10, lineHeight: 13, fontWeight: '700', color: colors.warn, letterSpacing: -0.4 }}>{shortHoliday(hol)}</Text> : null}
                   {/* 학교·유치원 행사가 있는 날: 빨간 점 */}
-                  {isSpecial(items, key) ? <View accessibilityLabel="행사 있는 날" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: SPECIAL_DOT, marginTop: 3 }} /> : null}
+                  {isSpecial(items, key) ? <View accessibilityLabel="중요한 날" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: SPECIAL_DOT, marginTop: 3 }} /> : null}
                 </Pressable>
                 {/* 일정: 시간 + 이름 그대로, 누르면 바로 고치기 */}
                 <View style={{ flex: 1, gap: 2, paddingTop: 2 }}>
@@ -250,7 +250,7 @@ export function WeekScreen() {
                 accessibilityHint="길게 누르면 이 날 일정이 떠요"
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`${m + 1}월 ${day}일${hol ? ` ${hol}` : ''}${isSpecial(items, key) ? ', 행사 있는 날' : ''}, 일정 ${list.length}개${doneAll ? ', 다 했어요' : ''}`}
+                accessibilityLabel={`${m + 1}월 ${day}일${hol ? ` ${hol}` : ''}${isSpecial(items, key) ? ', 중요한 날' : ''}, 일정 ${list.length}개${doneAll ? ', 다 했어요' : ''}`}
                 style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, overflow: 'hidden', height: CELL, paddingTop: 4, borderTopWidth: 1, borderColor: colors.line, backgroundColor: on ? colors.primarySoft : j % 2 ? STRIPE : 'transparent' }}
               >
                 <View style={{ alignItems: 'center', paddingTop: 3 }}>

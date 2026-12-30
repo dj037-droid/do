@@ -145,11 +145,11 @@ export function WeekGauge({ done, total }: { done: number; total: number }) {
     <View style={{ alignItems: 'center' }}>
       <View style={{ width: GW, height: h }}>
         <Svg width={GW} height={h}>
-          <Path d={half(1)} stroke="#E8EFE3" strokeWidth={GS} strokeLinecap="round" fill="none" />
-          {p > 0 ? <Path d={half(Math.max(p, 0.02))} stroke="#5F8A4B" strokeWidth={GS} strokeLinecap="round" fill="none" /> : null}
+          <Path d={half(1)} stroke="#E9EEF4" strokeWidth={GS} strokeLinecap="round" fill="none" />
+          {p > 0 ? <Path d={half(Math.max(p, 0.02))} stroke="#2F5D8C" strokeWidth={GS} strokeLinecap="round" fill="none" /> : null}
         </Svg>
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 2, alignItems: 'center' }}>
-          <Text style={{ fontSize: 32, lineHeight: 38, fontWeight: '800', color: '#3F5E31', fontVariant: ['tabular-nums'] }}>{pct}%</Text>
+          <Text style={{ fontSize: 32, lineHeight: 38, fontWeight: '800', color: '#22252B', fontVariant: ['tabular-nums'] }}>{pct}%</Text>
         </View>
       </View>
       <Text style={[type.caption, { color: colors.text, marginTop: 6 }]}>

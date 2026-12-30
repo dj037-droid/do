@@ -14,7 +14,7 @@ const SAGE = KIND_TINT.kinder[1];
 const SAGE_SOFT = KIND_TINT.kinder[0];
 const BAR_H = 120;
 
-const card = { padding: 20, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 18 } as const;
+const card = { padding: 20, borderRadius: 10, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 18 } as const;
 
 export function GrowthRuler({ months }: { months: ReturnType<typeof monthlyGrowth> }) {
   const max = Math.max(60, ...months.map((m) => m.min));
@@ -68,7 +68,7 @@ const SOFT_TEXT = '#D5D8DE';
 
 export function Mountains({ list }: { list: ReturnType<typeof subjectMountains> }) {
   return (
-    <View style={{ padding: 18, borderRadius: 22, backgroundColor: BG, gap: 18 }}>
+    <View style={{ padding: 18, borderRadius: 10, backgroundColor: BG, gap: 18 }}>
       <Text style={{ fontSize: 17, fontWeight: '800', color: '#fff' }}>과목별 산 오르기</Text>
       {list.length ? (
         list.map((s) => {
