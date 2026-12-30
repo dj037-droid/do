@@ -91,7 +91,7 @@ export function WeekScreen() {
           {list.map((e, i) => (
             <React.Fragment key={e.key}>
               {i > 0 ? <Divider /> : null}
-              <EntryRow leading={<View style={{ width: 3, height: 22, borderRadius: 2, backgroundColor: e.item.special ? SPECIAL_DOT : KIND_TINT[e.item.kind][1] }} />} entry={e} day={selected} onOpen={() => open(e.item, selected)} checked={checked.includes(e.item.id)} onToggle={() => toggleDone(selected, e.item.id)} />
+              <EntryRow leading={<View style={{ width: 3, height: 22, borderRadius: 2, backgroundColor: e.item.special ? SPECIAL_DOT : KIND_TINT[e.item.kind][1] }} />} entry={e} day={selected} onOpen={() => open(e.item, selected)} checked={checked.includes(e.item.id)} onToggle={e.item.special ? undefined : () => toggleDone(selected, e.item.id)} />
             </React.Fragment>
           ))}
         </Card>
