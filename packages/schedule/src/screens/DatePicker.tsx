@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { holidayName } from '../holidays';
 import { fromDateKey, toDateKey, WEEKDAY } from '../time';
 import { colors, IconButton, type, Text } from '../ui';
 
@@ -41,17 +42,20 @@ export function DatePicker({ value, onPick }: { value?: string; onPick: (dateKey
           if (!day) return <View key={`e${i}`} style={{ flex: 1, height: 42 }} />;
           const key = toDateKey(new Date(y, m, day));
           const on = key === value;
+          const hol = holidayName(key);
+          // 보통 달력처럼 일요일·공휴일은 빨강, 토요일은 파랑
+          const dayColor = on ? '#fff' : hol || j === 0 ? colors.warn : j === 6 ? colors.primary : colors.text;
           return (
             <Pressable
               key={key}
               onPress={() => onPick(key)}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`${m + 1}월 ${day}일`}
+              accessibilityLabel={`${m + 1}월 ${day}일${hol ? ` ${hol}` : ''}`}
               style={{ flex: 1, height: 42, alignItems: 'center', justifyContent: 'center' }}
             >
               <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.ink : 'transparent', borderWidth: key === today && !on ? 1.5 : 0, borderColor: colors.line }}>
-                <Text style={[type.body, { color: on ? '#fff' : colors.text, fontWeight: on ? '700' : '400' }]}>{day}</Text>
+                <Text style={[type.body, { color: dayColor, fontWeight: on ? '700' : '400' }]}>{day}</Text>
               </View>
             </Pressable>
           );
