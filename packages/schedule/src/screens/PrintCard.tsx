@@ -4,7 +4,6 @@ import { printChecklist, printMonth, sheetCount } from '../printsheet';
 import { useKids } from '../store';
 import { addDays, toDateKey, WEEKDAY } from '../time';
 import { Chip, colors, Disclosure, Muted, Row, type, Text } from '../ui';
-import { PEN } from './parts';
 
 type Range = 'today' | 'tomorrow' | 'week' | 'days' | 'month';
 const RANGES: { id: Range; label: string }[] = [
@@ -94,10 +93,10 @@ export function PrintCard() {
             setBusy(false);
           }
         }}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 52, borderWidth: 1.5, borderColor: colors.ink, borderRadius: 10, opacity: empty ? 0.4 : 1, backgroundColor: pressed ? '#F1EFEA' : 'transparent' })}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 54, borderRadius: 10, opacity: empty ? 0.4 : pressed ? 0.8 : 1, backgroundColor: colors.ink })} // 앱의 1번 버튼이라 하나만 먹색으로 채워요
       >
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '800', color: colors.ink }}>공부 체크리스트</Text>
-        <Text style={{ fontSize: 15, fontWeight: '800', color: PEN }}>{empty ? '요일을 골라 주세요' : busy ? (web ? '인쇄 창을 여는 중…' : 'PDF 만드는 중… 잠시만요') : web ? `인쇄하기 · A4 ${Math.max(1, count)}장` : `카톡으로 보내기 · A4 ${Math.max(1, count)}장`}{busy ? '' : ' →'}</Text>
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: '800', color: '#fff' }}>공부 체크리스트</Text>
+        <Text style={{ fontSize: 15, fontWeight: '800', color: '#fff' }}>{empty ? '요일을 골라 주세요' : busy ? (web ? '인쇄 창을 여는 중…' : 'PDF 만드는 중… 잠시만요') : web ? `인쇄하기 · A4 ${Math.max(1, count)}장` : `카톡으로 보내기 · A4 ${Math.max(1, count)}장`}{busy ? '' : ' →'}</Text>
       </Pressable>
       {!more ? (
         <Disclosure open={false} onPress={() => setMore(true)} label="내일 · 일주일 · 한 달 달력 뽑기" />
