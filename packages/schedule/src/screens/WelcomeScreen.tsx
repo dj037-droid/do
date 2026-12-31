@@ -13,10 +13,10 @@ import { notificationPermission } from '../notify';
 const AVATARS = ['🐰', '🐯', '🦊', '🐼', '🦄', '🐶', '🐱', '🦖'];
 
 const POINTS: { icon: IconName; head: string; body: string }[] = [
-  { icon: 'print-outline', head: '종이 체크리스트와 엄마·아빠 한마디', body: '오늘 할 공부를 A4 한 장으로 뽑으면 아이가 연필로 체크해요' },
+  { icon: 'print-outline', head: '종이 체크리스트와 마음 메시지', body: '오늘 할 공부를 A4 한 장으로 뽑으면 아이가 연필로 체크해요' },
   { icon: 'school-outline', head: '나이 맞춤 학원 추천·관리', body: '만 1~15세 나이에 맞춰 학원 균형·교육비·동네 학원을 챙겨요' },
   FEATURES.familyShare
-    ? { icon: 'bus-outline', head: '등하원 셔틀 시간은 가족과 공유', body: '초대 코드로 엄마·아빠·할머니가 같이 봐요' }
+    ? { icon: 'phone-portrait-outline', head: '가족 기기 함께 쓰기', body: '아이가 패드에서 체크하면 내 휴대폰에도 바로 보여요' }
     : { icon: 'alarm-outline', head: '학원·셔틀 알람', body: '확인할 때까지 다시 울려서 셔틀을 놓치지 않아요' },
   { icon: 'calendar-outline', head: '하루·한 달 일정을 한눈에', body: '요일마다 다른 학원 일정도 달력으로 봐요' },
 ];
@@ -62,7 +62,7 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
         <Button label="우리 아이로 시작하기" onPress={() => setStep(1)} />
         <Button label="샘플 먼저 둘러보기" variant="outline" onPress={browse} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {FEATURES.familyShare ? <Button label="초대 코드 받았어요" variant="ghost" onPress={() => setStep(9)} style={{ flex: 1 }} /> : null}
+          {FEATURES.familyShare ? <Button label="초대 코드가 있어요" variant="ghost" onPress={() => setStep(9)} style={{ flex: 1 }} /> : null}
           {familyReady() ? <Button label="계정으로 로그인" variant="ghost" onPress={() => setStep(8)} style={{ flex: 1 }} /> : null}
         </View>
       </View>
@@ -132,10 +132,10 @@ export function WelcomeScreen({ startStep = 0, addMode = false }: { startStep?: 
       {step === 9 ? (
         <>
           <Text style={[type.display, { marginTop: 12 }]} accessibilityRole="header">
-            가족과 연결하기
+            이 기기 연결하기
           </Text>
-          <Muted style={{ marginTop: 6, marginBottom: 20 }}>엄마·아빠가 보낸 8자리 초대 코드를 넣으면, 같은 일정과 등하원 셔틀 알림을 함께 받아요.</Muted>
-          <JoinForm onJoined={() => router.replace('/' as never)} />
+          <Muted style={{ marginTop: 6, marginBottom: 20 }}>보호자 휴대폰의 설정 → 기기 함께 쓰기에 나오는 8자리 코드를 넣어 주세요.</Muted>
+          <JoinForm onJoined={(r) => router.replace((r === 'kid' ? '/kid' : '/') as never)} />
         </>
       ) : null}
 

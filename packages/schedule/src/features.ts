@@ -6,4 +6,4 @@
  * - ads: 학원 광고 자리. 유료 기능은 없고, 나중에 학원 광고로 운영해요.
  *   광고 계약이 생기면 ads.ts 의 SPONSORED 에 넣고 true로 바꿔요 (스토어 '광고 포함' 표시도 함께 바꿔야 해요).
  */
-export const FEATURES = { rewards: false, piggy: false, ads: false, familyShare: false } as const;
+export const FEATURES = { rewards: false, piggy: false, ads: false, familyShare: true } as const;

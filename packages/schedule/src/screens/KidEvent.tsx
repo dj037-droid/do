@@ -8,7 +8,7 @@ import type { Item } from '../types';
 
 /**
  * 아이가 스스로 넣는 '중요한 날' (시험·소풍·생일…). 달력에서 날짜를 고르고 이름을 적어요.
- * 넣으면 엄마·아빠 달력에도 같은 일정으로 보이고(빨간 점), 일정 화면에 '아이가 넣은 일정'이라고 나와요.
+ * 넣으면 가족 달력에도 같은 일정으로 보이고(빨간 점), 일정 화면에 '아이가 넣은 일정'이라고 나와요.
  */
 /** 남은 날: 오늘! · 내일 · D-3 (가까울수록 진하게) */
 function DDay({ date, today }: { date: string; today: string }) {
@@ -57,7 +57,7 @@ export function KidEventAdd() {
           ))}
         </View>
       ) : null}
-      <Text style={type.caption}>달력에서 날짜를 누르고 이름을 적으면 엄마·아빠 달력에도 빨간 점이 찍혀요.</Text>
+      <Text style={type.caption}>달력에서 날짜를 누르고 이름을 적으면 가족 달력에도 빨간 점이 찍혀요.</Text>
       {/* 1. 달력에서 날짜 고르기 → 2. 이름 적기 → 3. 달력에 넣기 */}
       <DatePicker value={date} onPick={(d) => { setDate(d); setSaved(null); }} />
       {date ? (
@@ -81,7 +81,7 @@ export function KidEventAdd() {
           </Pressable>
         </>
       ) : null}
-      {saved ? <Text style={[type.caption, { color: '#1F7A47', fontWeight: '700' }]}>✓ {saved} 넣었어요. 엄마·아빠 달력에도 보여요.</Text> : null}
+      {saved ? <Text style={[type.caption, { color: '#1F7A47', fontWeight: '700' }]}>✓ {saved} 넣었어요. 가족 달력에도 보여요.</Text> : null}
     </View>
   );
 }

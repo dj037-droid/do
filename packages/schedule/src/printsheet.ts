@@ -4,7 +4,7 @@ import { entriesOn, fromDateKey, toDateKey, WEEKDAY } from './time';
 import type { Child, Entry, Item } from './types';
 
 /**
- * 종이 체크리스트: 엄마·아빠가 아이의 하루 학습(한글 쓰기·책 읽기 등)을 A4로 인쇄해 주면,
+ * 종이 체크리스트: 보호자가 아이의 하루 학습(한글 쓰기·책 읽기 등)을 A4로 인쇄해 주면,
  * 아이는 연필로 한 줄씩 체크해요. 학원·셔틀·등하원은 넣지 않아요. (앱은 양육자만 써요)
  */
 export interface SheetKid {
@@ -70,7 +70,7 @@ function page(kid: SheetKid, dateKey: string): string {
     </div>
     <div class="notes">
       <div class="memo"><b class="label">나의 한마디</b><span></span><span></span></div>
-      <div class="memo"><b class="label">엄마·아빠 한마디</b><span></span><span></span></div>
+      <div class="memo"><b class="label">마음 메시지</b><span></span><span></span></div>
     </div>
     ${entries.length < 7 ? '<div class="free">🎨 자유 공간 <small>그림 · 스티커 · 하고 싶은 말</small></div>' : ''}
   </section>`;
@@ -142,7 +142,7 @@ export function sheetCount(kids: SheetKid[], dateKeys: string[], keepEmpty = fal
 /**
  * 한 달 달력 한 장 (아이마다 A4 세로 한 장). 냉장고에 붙여 두고 한 달 동안 체크해요.
  * 날짜 칸마다: 날짜 · '다 했어요' 동그라미 · 그날 공부(시간 + 이름 + 네모). 칸이 모자라면 '+N개'.
- * 아래에는 이번 달 목표 · 나의 한마디 · 엄마·아빠 한마디.
+ * 아래에는 이번 달 목표 · 나의 한마디 · 마음 메시지.
  */
 function monthPage(kid: SheetKid, year: number, month: number): string {
   const first = new Date(year, month, 1);
@@ -182,7 +182,7 @@ function monthPage(kid: SheetKid, year: number, month: number): string {
     <div class="mnotes">
       <div class="memo"><b class="label">이번 달 목표</b><span></span><span></span><span></span></div>
       <div class="memo"><b class="label">나의 한마디</b><span></span><span></span><span></span></div>
-      <div class="memo"><b class="label">엄마·아빠 한마디</b><span></span><span></span><span></span></div>
+      <div class="memo"><b class="label">마음 메시지</b><span></span><span></span><span></span></div>
     </div>
   </section>`;
 }

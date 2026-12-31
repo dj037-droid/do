@@ -12,6 +12,8 @@ import { EntryRow, PEN, RULE, SharePreview, QuickAddPanel, KidSwitcher, Schedule
 import { PrintCard } from './PrintCard';
 import { isQuiet } from '../quiet';
 import { DayTimeline } from './TimeViz';
+import { MOODS } from './KidScreen';
+import type { DayNote } from '../store';
 
 /** 받침이 있으면 '이'(하린이), 없으면 '가'(태호가) */
 const josa = (name: string) => {
@@ -42,6 +44,30 @@ function NoteButton({ label, action, onPress }: { label: string; action: string;
   );
 }
 
+/** 아이가 오늘 남긴 기분·한마디 (아이 기기에서 쓴 것도 여기 보여요). 없으면 안 보여요 */
+function KidWord({ name, note }: { name: string; note?: DayNote }) {
+  const mood = note?.mood !== undefined ? MOODS[note.mood] : undefined;
+  const word = note?.kid?.trim();
+  if (!mood && !word) return null;
+  return (
+    <Pressable
+      onPress={() => router.push('/kid' as never)}
+      accessibilityRole="button"
+      accessibilityLabel={`${name}의 오늘 ${mood ? `기분 ${mood.label}` : ''} ${word ?? ''}`}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, paddingLeft: 14, paddingVertical: 6, borderLeftWidth: 3, borderLeftColor: PEN, opacity: pressed ? 0.6 : 1 })}
+    >
+      {mood ? <Text style={{ fontSize: 28, lineHeight: 34 }}>{mood.emoji}</Text> : null}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[type.caption, { fontWeight: '800', color: PEN }]}>{name}의 오늘{mood && !word ? ` · ${mood.label}` : ''}</Text>
+        {word ? <Text style={{ fontSize: 16, lineHeight: 23, fontWeight: '600', color: colors.ink }} numberOfLines={2}>{word}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** 앱을 켠 뒤 아이 화면을 이미 열었는지 (아이 기기) */
+let kidOpened = false;
+
 function useNow() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -53,7 +79,14 @@ function useNow() {
 }
 
 export function TodayScreen() {
-  const { child, items, done, toggleDone, removeItem, isSample, kids } = useKids();
+  const { child, items, done, toggleDone, removeItem, isSample, kids, deviceRole, diary } = useKids();
+  // 아이 기기는 앱을 열면 바로 아이 화면 (앱을 켤 때 한 번만)
+  useEffect(() => {
+    if (deviceRole === 'kid' && !kidOpened) {
+      kidOpened = true;
+      router.push('/kid' as never);
+    }
+  }, [deviceRole]);
   const now = useNow();
   const today = toDateKey(now);
   const entries = entriesOn(items, today);
@@ -105,6 +138,7 @@ export function TodayScreen() {
 
       {/* 아이 화면: 원래 공책 모양 버튼을 제목 바로 아래로 (예전엔 맨 아래 '아이와 한마디') */}
       <NoteButton label={`${child.name}${josa(child.name)} 직접 체크해요`} action="열기" onPress={() => router.push('/kid' as never)} />
+      <KidWord name={child.name} note={diary[today]} />
 
       {isSample ? (
         <Pressable onPress={() => router.push('/welcome?step=1' as never)} accessibilityRole="button" style={({ pressed }) => ({ marginTop: 8, opacity: pressed ? 0.6 : 1 })}>
@@ -203,7 +237,7 @@ export function TodayScreen() {
       <View style={{ height: 12 }} />
       <PrintCard />
 
-      {/* 아이 화면: 앱으로 체크·기분·엄마·아빠와 한마디 */}
+      {/* 아이 화면: 앱으로 체크·기분·마음 메시지 */}
 
       {/* 나머지는 접어 둬요 */}
       <Disclosure open={more} onPress={() => setMore((v) => !v)} label={hasStudy ? '더 보기 (일정 보내기 · 공부 분석)' : '더 보기 (일정 보내기)'} style={{ marginTop: 22 }} />

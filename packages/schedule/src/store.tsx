@@ -21,10 +21,12 @@ import {
   deleteAccount,
   mergeDocs,
   newInviteCode,
+  removeMember as apiRemoveMember,
   pullFamily,
   pushFamily,
   sameDoc,
   type FamilyLink,
+  type DeviceRole,
   type SharedDoc,
 } from './sync';
 import { SAMPLE_CHILD, SAMPLE_ITEMS, SAMPLE_WISHES, sampleDiary, sampleDone } from './sample';
@@ -88,11 +90,22 @@ export interface KidData {
   diary?: Record<string, DayNote>;
 }
 
-/** 하루 기록: 기분(0 😀 · 1 🙂 · 2 😐 · 3 😢), 아이 한마디, 엄마·아빠 한마디 */
+/** 하루 기록: 기분(0 😀 · 1 🙂 · 2 😐 · 3 😢), 아이 한마디, 마음 메시지 */
 export interface DayNote {
   mood?: number;
   kid?: string;
+  /** 1.1 전의 '엄마·아빠 한마디' (적은 사람 이름 없음) */
   parent?: string;
+  /** 마음 메시지 (1.1부터): 적은 사람 이름(엄마·할머니…) → 한마디 */
+  msgs?: Record<string, string>;
+}
+
+/** 그날의 마음 메시지 목록 (예전 '엄마·아빠 한마디'는 이름 없이 맨 앞) */
+export function messagesOf(n?: DayNote): { who: string; text: string }[] {
+  if (!n) return [];
+  const out = n.parent?.trim() ? [{ who: '', text: n.parent.trim() }] : [];
+  for (const [who, text] of Object.entries(n.msgs ?? {})) if (text?.trim()) out.push({ who, text: text.trim() });
+  return out;
 }
 
 /** 저장되는 전체 정보. 돌보는 사람·설정·엄마 아빠 성향은 아이들이 함께 씁니다 */
@@ -108,6 +121,10 @@ interface Persisted {
   parents: { mom?: string; dad?: string };
   /** 가족 공유 (초대 코드로 연결된 가족 공간) */
   link?: FamilyLink;
+  /** 이 기기의 주인 (보호자·아이). 아이 기기는 열면 바로 아이 화면 */
+  deviceRole?: DeviceRole;
+  /** 이 기기에서 마음 메시지를 적는 사람 이름 (엄마·아빠·할머니… 또는 직접) */
+  writer?: string;
   /** 이 휴대폰에서 로그인한 계정 (비밀번호는 저장하지 않아요) */
   account?: { email: string };
   /** 이 휴대폰에서 마지막으로 쓴 계정 이메일 (로그아웃해도 남겨 둬요. '가입한 이메일이 기억나지 않아요'에서 보여 줘요) */
@@ -176,9 +193,16 @@ interface Store extends Omit<KidData, 'id' | 'type'> {
   link?: FamilyLink;
   sync: SyncStatus;
   familyReady: boolean;
-  createFamily: (me: { name: string; emoji?: string }) => Promise<string | null>;
-  joinFamily: (code: string, me: { name: string; emoji?: string }) => Promise<string | null>;
+  createFamily: (me: { name: string; emoji?: string; role?: DeviceRole }) => Promise<string | null>;
+  joinFamily: (code: string, me: { name: string; emoji?: string; role?: DeviceRole }) => Promise<string | null>;
   leaveFamily: () => Promise<void>;
+  /** 이 기기의 주인 (보호자·아이) */
+  deviceRole?: DeviceRole;
+  /** 이 기기에서 마음 메시지를 적는 사람 이름 */
+  writer?: string;
+  setWriter: (name: string) => void;
+  /** 연결된 다른 기기 빼기 (보호자 기기에서만) */
+  removeDevice: (memberId: string) => Promise<string | null>;
   /** 계정: 휴대폰을 잃어버려도 새 휴대폰에서 로그인하면 그대로 이어져요 */
   account?: { email: string };
   /** 이 휴대폰에서 마지막으로 쓴 계정 이메일 */
@@ -379,7 +403,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       }
       setSync({ state: 'ok', at: Date.now() });
     } catch (e) {
-      if (e instanceof FamilyError && e.code === 'not_member') setState((s) => ({ ...s, link: undefined }));
+      if (e instanceof FamilyError && e.code === 'not_member') setState((s) => ({ ...s, link: undefined, deviceRole: undefined }));
       setSync({ state: 'error', at: Date.now(), message: familyErrorText(e) });
     } finally {
       busy.current = false;
@@ -409,20 +433,20 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
     };
   }, [linked, syncOnce]);
 
-  const createFamily = useCallback(async (me: { name: string; emoji?: string }) => {
+  const createFamily = useCallback(async (me: { name: string; emoji?: string; role?: DeviceRole }) => {
     try {
       const link = await apiCreate(me, sharedOf(stateRef.current));
-      setState((s) => ({ ...s, link, isSample: false, onboarded: true }));
+      setState((s) => ({ ...s, link, deviceRole: me.role, writer: me.role === 'kid' ? s.writer : me.name, isSample: false, onboarded: true }));
       setSync({ state: 'ok', at: Date.now() });
       return null;
     } catch (e) {
       return familyErrorText(e);
     }
   }, []);
-  const joinFamily = useCallback(async (code: string, me: { name: string; emoji?: string }) => {
+  const joinFamily = useCallback(async (code: string, me: { name: string; emoji?: string; role?: DeviceRole }) => {
     try {
       const link = await apiJoin(code, me);
-      setState((s) => ({ ...applyShared(s, link.base ?? { kids: [], caregivers: [] }), link, isSample: false, onboarded: true }));
+      setState((s) => ({ ...applyShared(s, link.base ?? { kids: [], caregivers: [] }), link, deviceRole: me.role, writer: me.role === 'kid' ? s.writer : me.name, isSample: false, onboarded: true }));
       setSync({ state: 'ok', at: Date.now() });
       return null;
     } catch (e) {
@@ -432,8 +456,20 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
   const leaveFamily = useCallback(async () => {
     const link = stateRef.current.link;
     if (link) await apiLeave(link).catch(() => {});
-    setState((s) => ({ ...s, link: undefined }));
+    setState((s) => ({ ...s, link: undefined, deviceRole: undefined }));
     setSync({ state: 'off' });
+  }, []);
+  const setWriter = useCallback((writer: string) => setState((s) => ({ ...s, writer: writer.trim().slice(0, 20) || undefined })), []);
+  const removeDevice = useCallback(async (memberId: string) => {
+    const link = stateRef.current.link;
+    if (!link) return null;
+    try {
+      const v = await apiRemoveMember(link, memberId);
+      setState((s) => (s.link ? { ...s, link: { ...s.link, members: v.members } } : s));
+      return null;
+    } catch (e) {
+      return familyErrorText(e);
+    }
   }, []);
   const signUp = useCallback(async (email: string, password: string, me: { name: string; emoji?: string }) => {
     try {
@@ -571,7 +607,12 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
   const setSleep = useCallback((p: { bedtime?: string; wakeTime?: string }) => updateKid((k) => ({ ...k, child: { ...k.child, ...p } })), [updateKid]);
   const setDayNote = useCallback(
     (dateKey: string, patch: DayNote) =>
-      updateKid((k) => ({ ...k, diary: { ...k.diary, [dateKey]: { ...k.diary?.[dateKey], ...patch } } })),
+      updateKid((k) => {
+        const prev = k.diary?.[dateKey] ?? {};
+        // 마음 메시지는 사람마다 따로 (다른 사람이 적은 것은 그대로)
+        const msgs = patch.msgs ? { ...prev.msgs, ...patch.msgs } : prev.msgs;
+        return { ...k, diary: { ...k.diary, [dateKey]: { ...prev, ...patch, ...(msgs ? { msgs } : {}) } } };
+      }),
     [updateKid],
   );
   const saveMonthCheck = useCallback(
@@ -685,6 +726,10 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       createFamily,
       joinFamily,
       leaveFamily,
+      deviceRole: state.deviceRole,
+      writer: state.writer,
+      setWriter,
+      removeDevice,
       account: state.account,
       signUp,
       logIn,
@@ -726,7 +771,7 @@ export function KidsProvider({ children }: { children: React.ReactNode }) {
       addKid,
       removeKid,
     }),
-    [state, active, today, ready, saveItem, removeItem, restoreItem, reorderItems, toggleDone, setChild, setPen, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setDayNote, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, resetInviteCode, signUp, logIn, sendResetCode, resetWithCode, logOut, removeAccount],
+    [state, active, today, ready, saveItem, removeItem, restoreItem, reorderItems, toggleDone, setChild, setPen, setWishes, claimCoupon, markCouponUsed, addInvestment, setSettings, setCaregivers, setDuty, receivePay, markPaydayInvested, startOwn, browseSample, setFamily, switchKid, addKid, removeKid, setBank, setGoal, saveMonthCheck, setDayNote, setSleep, sync, syncOnce, createFamily, joinFamily, leaveFamily, removeDevice, setWriter, resetInviteCode, signUp, logIn, sendResetCode, resetWithCode, logOut, removeAccount],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

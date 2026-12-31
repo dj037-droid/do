@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Avatar, Card, colors, Icon, Muted, Screen, SectionTitle, type, Text } from '../ui';
-import { useKids, type DayNote } from '../store';
+import { messagesOf, useKids, type DayNote } from '../store';
 import { WEEKDAY } from '../time';
 import { MOODS } from './KidScreen';
 
-const hasWords = (n?: DayNote) => !!(n && (n.parent?.trim() || n.kid?.trim() || n.mood !== undefined));
+const hasParent = (n: DayNote) => messagesOf(n).length > 0;
+const hasWords = (n?: DayNote) => !!(n && (hasParent(n) || n.kid?.trim() || n.mood !== undefined));
 
 /** 'YYYY-MM-DD' → '12월 21일 (월)' */
 function dayLabel(key: string) {
@@ -15,16 +16,16 @@ function dayLabel(key: string) {
 }
 
 /**
- * 우리의 교환일기: 아이 화면에서 남긴 엄마·아빠 한마디, 아이 한마디, 기분을 날짜별로 모아 봐요.
+ * 우리의 교환일기: 아이 화면에서 남긴 마음 메시지, 아이 한마디, 기분을 날짜별로 모아 봐요.
  * 새 기록이 위에 오고, 달마다 나눠요. 기록은 이 휴대폰에만 있어요.
  */
 export function DiaryScreen() {
-  const { child, diary, account } = useKids();
+  const { child, diary, account, link } = useKids();
   const days = Object.keys(diary)
     .filter((k) => hasWords(diary[k]))
     .sort()
     .reverse();
-  const both = days.filter((k) => diary[k].parent?.trim() && diary[k].kid?.trim()).length;
+  const both = days.filter((k) => hasParent(diary[k]) && diary[k].kid?.trim()).length;
 
   // 달마다 묶기
   const months: { key: string; days: string[] }[] = [];
@@ -49,7 +50,7 @@ export function DiaryScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
         <Avatar emoji={child.avatar ?? '🐰'} size={56} />
         <View style={{ flex: 1 }}>
-          <Text style={type.caption}>엄마·아빠와 {child.name}의</Text>
+          <Text style={type.caption}>가족과 {child.name}의</Text>
           <Text style={[type.display, { marginTop: 2 }]} accessibilityRole="header">
             우리의 교환일기
           </Text>
@@ -71,7 +72,7 @@ export function DiaryScreen() {
         <Card style={{ marginTop: 16, gap: 8, alignItems: 'center', paddingVertical: 28 }}>
           <Icon name="mail-outline" size={36} color={colors.primary} />
           <Text style={type.label}>아직 쓴 일기가 없어요</Text>
-          <Muted style={{ textAlign: 'center' }}>아이 화면에서 엄마·아빠 한마디와 나의 한마디를 남기면{'\n'}여기에 날짜별로 차곡차곡 모여요.</Muted>
+          <Muted style={{ textAlign: 'center' }}>아이 화면에서 마음 메시지와 나의 한마디를 남기면{'\n'}여기에 날짜별로 차곡차곡 모여요.</Muted>
           <Pressable onPress={() => router.push('/kid' as never)} accessibilityRole="button" style={{ marginTop: 6, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 14, backgroundColor: colors.ink }}>
             <Text style={{ color: '#fff', fontWeight: '700' }}>오늘 한마디 쓰러 가기</Text>
           </Pressable>
@@ -98,14 +99,14 @@ export function DiaryScreen() {
                       </View>
                     ) : null}
                   </View>
-                  {n.parent?.trim() ? (
-                    <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12, gap: 2 }}>
-                      <Text style={[type.caption, { color: '#2F5D8C', fontWeight: '700' }]}>엄마·아빠</Text>
-                      <Text style={{ fontSize: 16, lineHeight: 24, color: colors.ink }}>{n.parent}</Text>
+                  {messagesOf(n).map((m) => (
+                    <View key={m.who || 'old'} style={{ backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12, gap: 2 }}>
+                      <Text style={[type.caption, { color: '#2F5D8C', fontWeight: '700' }]}>{m.who || '마음 메시지'}</Text>
+                      <Text style={{ fontSize: 16, lineHeight: 24, color: colors.ink }}>{m.text}</Text>
                     </View>
-                  ) : null}
+                  ))}
                   {n.kid?.trim() ? (
-                    <View style={{ backgroundColor: '#E9EEF4', borderRadius: 14, padding: 12, gap: 2, marginLeft: n.parent?.trim() ? 24 : 0 }}>
+                    <View style={{ backgroundColor: '#E9EEF4', borderRadius: 14, padding: 12, gap: 2, marginLeft: hasParent(n) ? 24 : 0 }}>
                       <Text style={[type.caption, { color: '#2850A8', fontWeight: '700' }]}>{child.name}</Text>
                       <Text style={{ fontSize: 16, lineHeight: 24, color: colors.ink }}>{n.kid}</Text>
                     </View>
@@ -118,8 +119,10 @@ export function DiaryScreen() {
       ))}
 
       <Muted style={{ marginTop: 16, fontSize: 12 }}>
-        {account
-          ? '계정에 함께 백업돼요. 같은 계정으로 로그인한 엄마·아빠 폰과 아이 패드에서도 보여요.'
+        {link
+          ? '연결된 가족 기기에서도 함께 보여요.'
+          : account
+          ? '계정에 함께 백업돼요. 휴대폰을 바꿔도 이어서 볼 수 있어요.'
           : '지금은 이 휴대폰에만 저장돼요. 설정 → 계정 · 백업에서 계정을 만들면 폰을 바꿔도 교환일기가 남아요.'}
       </Muted>
     </Screen>

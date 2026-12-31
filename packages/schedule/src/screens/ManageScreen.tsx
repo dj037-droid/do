@@ -427,7 +427,7 @@ export function ManageScreen() {
 
       {FEATURES.familyShare ? (
         <>
-          <SectionTitle>가족과 함께 보기</SectionTitle>
+          <SectionTitle>기기 함께 쓰기</SectionTitle>
           <FamilyShareCard />
         </>
       ) : null}

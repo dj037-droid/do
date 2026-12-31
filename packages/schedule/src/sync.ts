@@ -20,21 +20,29 @@ export interface SharedKid {
   /** 교환일기 (1.0.1부터): 날짜 → 기분·한마디. 예전 앱이 올린 문서에는 없어요 */
   diary?: Record<string, DiaryDay>;
 }
-/** 하루 교환일기: 기분(0~3), 아이 한마디, 엄마·아빠 한마디 */
+/** 하루 교환일기: 기분(0~3), 아이 한마디, 마음 메시지 */
 export interface DiaryDay {
   mood?: number;
   kid?: string;
+  /** 1.1 전의 '엄마·아빠 한마디' */
   parent?: string;
+  /** 마음 메시지 (1.1부터): 적은 사람 이름 → 한마디 */
+  msgs?: Record<string, string>;
 }
 export interface SharedDoc {
   kids: SharedKid[];
   caregivers: Caregiver[];
 }
+/** 기기 주인: 보호자·아이 (예전에 연결한 기기는 없을 수 있어요) */
+export type DeviceRole = 'parent' | 'kid';
 export interface Member {
   id: string;
   name: string;
   emoji?: string;
+  role?: DeviceRole;
 }
+/** 한 가족에 연결할 수 있는 기기 수 (서버와 같아요) */
+export const MAX_DEVICES = 3;
 export interface FamilyLink {
   id: string;
   memberId: string;
@@ -89,11 +97,11 @@ const linkOf = (v: ServerView, token: string): FamilyLink => ({
   base: v.doc,
 });
 
-export async function createFamily(member: { name: string; emoji?: string }, doc: SharedDoc) {
+export async function createFamily(member: { name: string; emoji?: string; role?: DeviceRole }, doc: SharedDoc) {
   const v = await call('/family', { method: 'POST', body: JSON.stringify({ member, doc }) });
   return linkOf(v, v.token!);
 }
-export async function joinFamily(code: string, member: { name: string; emoji?: string }) {
+export async function joinFamily(code: string, member: { name: string; emoji?: string; role?: DeviceRole }) {
   const v = await call('/join', { method: 'POST', body: JSON.stringify({ code, member }) });
   return linkOf(v, v.token!);
 }
@@ -102,6 +110,9 @@ export const pushFamily = (f: FamilyLink, doc: SharedDoc, baseVersion: number) =
   call(`/family/${f.id}`, { method: 'PUT', token: f.token, body: JSON.stringify({ doc, baseVersion }) });
 export const leaveFamily = (f: FamilyLink) => call(`/family/${f.id}/leave`, { method: 'POST', token: f.token, body: '{}' });
 export const newInviteCode = (f: FamilyLink) => call(`/family/${f.id}/code`, { method: 'POST', token: f.token, body: '{}' });
+/** 연결된 기기 빼기 (보호자 기기에서만) */
+export const removeMember = (f: FamilyLink, memberId: string) =>
+  call(`/family/${f.id}/remove`, { method: 'POST', token: f.token, body: JSON.stringify({ memberId }) });
 
 /* ── 계정: 휴대폰을 잃어버려도 새 휴대폰에서 다시 들어오기 ── */
 export const signupAccount = (f: FamilyLink, email: string, password: string) =>
@@ -167,6 +178,17 @@ function mergeDay(b: DiaryDay, l: DiaryDay, r: DiaryDay): DiaryDay {
     if (l[f] === undefined) delete out[f];
     else (out as Record<string, unknown>)[f] = l[f];
   }
+  // 마음 메시지는 적은 사람마다 따로 합쳐요 (엄마와 할머니가 같은 날 적어도 둘 다 남아요)
+  if (!same(b.msgs, l.msgs)) {
+    const msgs = { ...r.msgs };
+    for (const k of new Set([...Object.keys(b.msgs ?? {}), ...Object.keys(l.msgs ?? {})])) {
+      if (same(b.msgs?.[k], l.msgs?.[k])) continue;
+      if (l.msgs?.[k] === undefined) delete msgs[k];
+      else msgs[k] = l.msgs[k];
+    }
+    if (Object.keys(msgs).length) out.msgs = msgs;
+    else delete out.msgs;
+  }
   return out;
 }
 
@@ -188,7 +210,9 @@ export function familyErrorText(e: unknown): string {
   return (
     {
       code_not_found: '초대 코드를 찾을 수 없어요. 8자리를 다시 확인해 주세요.',
-      family_full: '이 가족은 이미 8명이 함께하고 있어요.',
+      family_full: '기기는 3대까지 연결할 수 있어요. 보호자 휴대폰의 설정 → 기기 함께 쓰기에서 하나를 빼 주세요.',
+      kid_cannot_remove: '기기 빼기는 보호자 휴대폰에서 할 수 있어요.',
+      member_not_found: '이미 빠진 기기예요.',
       name_required: '내 이름(예: 아빠, 할머니)을 적어 주세요.',
       offline: '인터넷에 연결되지 않았어요. 연결되면 자동으로 맞춰요.',
       no_server: '가족 공유 서버가 아직 연결되지 않았어요.',
