@@ -13,6 +13,12 @@ import { PrintCard } from './PrintCard';
 import { isQuiet } from '../quiet';
 import { DayTimeline } from './TimeViz';
 
+/** 받침이 있으면 '이'(하린이), 없으면 '가'(태호가) */
+const josa = (name: string) => {
+  const c = name.charCodeAt(name.length - 1);
+  return c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? '이' : '가') : '가';
+};
+
 /** 30초마다 화면 시계를 갱신 (다음 셔틀 남은 시간) */
 /** 공책 스타일 제목 줄: 굵은 글씨 + 아래 진한 선 (상자 카드 대신) */
 function NoteTitle({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
@@ -97,6 +103,9 @@ export function TodayScreen() {
         {status}
       </Text>
 
+      {/* 아이 화면: 원래 공책 모양 버튼을 제목 바로 아래로 (예전엔 맨 아래 '아이와 한마디') */}
+      <NoteButton label={`${child.name}${josa(child.name)} 직접 체크해요`} action="열기" onPress={() => router.push('/kid' as never)} />
+
       {isSample ? (
         <Pressable onPress={() => router.push('/welcome?step=1' as never)} accessibilityRole="button" style={({ pressed }) => ({ marginTop: 8, opacity: pressed ? 0.6 : 1 })}>
           <Text style={{ fontSize: 14, color: colors.muted }}>
@@ -149,7 +158,7 @@ export function TodayScreen() {
         </>
       ) : (
         <>
-      {/* 첫 화면은 3가지만: ① 오늘 일정 ② 종이 체크리스트 ③ 아이와 한마디. 나머지는 '더 보기' */}
+      {/* 첫 화면은 3가지만: ① 오늘 일정 ② 종이 체크리스트 (아이 화면은 맨 위 버튼). 나머지는 '더 보기' */}
       <NoteTitle
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -195,9 +204,6 @@ export function TodayScreen() {
       <PrintCard />
 
       {/* 아이 화면: 앱으로 체크·기분·엄마·아빠와 한마디 */}
-      <NoteTitle>아이와 한마디</NoteTitle>
-      <NoteButton label="아이 화면" action="열기" onPress={() => router.push('/kid' as never)} />
-      <Muted style={{ marginTop: 8 }}>엄마·아빠 한마디 · 아이 기분과 한마디 · 앱으로 체크</Muted>
 
       {/* 나머지는 접어 둬요 */}
       <Disclosure open={more} onPress={() => setMore((v) => !v)} label={hasStudy ? '더 보기 (일정 보내기 · 공부 분석)' : '더 보기 (일정 보내기)'} style={{ marginTop: 22 }} />

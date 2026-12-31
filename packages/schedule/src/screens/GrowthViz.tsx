@@ -69,7 +69,12 @@ const SOFT_TEXT = '#D5D8DE';
 export function Mountains({ list }: { list: ReturnType<typeof subjectMountains> }) {
   return (
     <View style={{ padding: 18, borderRadius: 10, backgroundColor: BG, gap: 18 }}>
-      <Text style={{ fontSize: 17, fontWeight: '800', color: '#fff' }}>과목별 산 오르기</Text>
+      <View style={{ gap: 4 }}>
+        <Text style={{ fontSize: 17, fontWeight: '800', color: '#fff' }}>과목별 산 오르기</Text>
+        <Text style={{ fontSize: 13, lineHeight: 19, color: SOFT_TEXT }}>
+          체크할 때마다 한 칸씩 올라가요. 정상에 닿으면 더 높은 산이 기다려요!
+        </Text>
+      </View>
       {list.length ? (
         list.map((s) => {
                     const pct = Math.max(3, Math.round(Math.min(1, s.hours / s.peak) * 100));
