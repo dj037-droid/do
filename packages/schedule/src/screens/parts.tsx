@@ -22,8 +22,11 @@ export function EntryRow({
   leading,
   day,
   onOpen,
+  rides,
 }: {
   entry: Entry;
+  /** 오늘 탭: 셔틀 승차·하차를 따로 줄로 두지 않고 이 일정 줄 안에 한 줄로 (시간 · 곳) */
+  rides?: Entry[];
   /** 줄을 눌렀을 때 (없으면 일정 고치기 화면으로) */
   onOpen?: () => void;
   /** 이 줄이 어느 날의 것인지 ('이 날만 지우기'에 써요) */
@@ -64,6 +67,14 @@ export function EntryRow({
           <Muted numberOfLines={1}>
             {sub}
           </Muted>
+        ) : null}
+        {rides?.length ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <Icon name="bus-outline" size={14} color={colors.primary} />
+            <Text numberOfLines={1} style={{ flex: 1, fontSize: 13.5, color: colors.text }}>
+              셔틀 {rides.map((r) => `${r.role === 'pickup' ? '승차' : '하차'} ${r.time}`).join(' · ')}
+            </Text>
+          </View>
         ) : null}
         {role === 'main' && item.kind !== 'study' && item.bring?.length ? (
           <Muted numberOfLines={1}>챙길 것: {item.bring.join(', ')}</Muted>

@@ -215,9 +215,10 @@ export function TodayScreen() {
         </View>
       ) : entries.length ? (
         <View>
-          {entries.map((e) => (
+          {/* 셔틀 승차·하차는 따로 줄을 두지 않고 그 일정 줄 안에 한 줄로 (목록이 짧아져요). 다음 셔틀은 위 큰 글씨로 */}
+          {entries.filter((e) => e.role === 'main').map((e) => (
             <View key={e.key} style={{ borderBottomWidth: 1, borderBottomColor: RULE }}>
-              <EntryRow entry={e} day={today} checked={checked.includes(e.item.id)} onToggle={e.item.special ? undefined : () => toggleDone(today, e.item.id)} />
+              <EntryRow entry={e} day={today} rides={entries.filter((r) => r.role !== 'main' && r.item.id === e.item.id)} checked={checked.includes(e.item.id)} onToggle={e.item.special ? undefined : () => toggleDone(today, e.item.id)} />
             </View>
           ))}
         </View>
