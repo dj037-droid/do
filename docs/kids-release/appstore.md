@@ -30,6 +30,19 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 
 ## 3. 버전 정보
 
+**이 버전의 새로운 기능 (1.1)**
+
+```
+• 가족 기기 함께 쓰기: 초대 코드로 보호자·아이 기기를 3대까지 연결해요. 아이가 패드에서 체크하면 보호자 휴대폰에도 바로 보여요.
+• 아이 기기: 열면 바로 아이 화면이 나오고, 어른 화면은 길게 눌러야 열려요.
+• 마음 메시지: '엄마·아빠 한마디'가 '마음 메시지'로 바뀌었어요. 엄마·아빠·할머니·할아버지·돌봄 선생님 등 적는 사람 이름이 함께 보여요.
+• 아이의 오늘: 아이가 남긴 기분과 한마디가 오늘 화면 맨 위에 보여요.
+• 아이 화면을 짧게: 매일 하는 것만 위에 두고, 할 일을 다 하면 '나의 성장'이 펼쳐져요.
+• 중요한 날에 남은 날(D-3·내일·오늘!)이 보여요.
+• 날짜 고르기 달력에 일요일·공휴일이 빨갛게 보여요.
+• 종이 체크리스트 인쇄 버튼을 더 찾기 쉽게 바꿨어요.
+```
+
 **이 버전의 새로운 기능 (1.0.5)**
 
 ```
@@ -89,7 +102,7 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 
 **프로모션 텍스트 (170자)**
 ```
-오늘 할 공부를 A4 한 장으로 뽑아 아이가 연필로 체크하고, 엄마·아빠는 한마디를 남겨요. 시험·소풍 날은 달력에 빨간 점, 친구 말고 예전의 나와 비교해요.
+오늘 할 공부를 A4 한 장으로 뽑아 아이가 연필로 체크하고, 가족은 마음 메시지를 남겨요. 아이 패드와 보호자 휴대폰을 연결하면 체크·기분이 바로 보여요.
 ```
 
 **설명**
@@ -97,19 +110,22 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 우리아이 하루는 어린이집부터 중학교 3학년까지, 종이 한 장으로 아이 하루를 챙기고 아이 나이에 맞는 학원 추천·관리까지 돕는 부모와 양육자를 위한 앱이에요.
 
 ■ 아이에게는 종이 체크리스트
-오늘 할 공부를 A4 한 장으로 뽑아 주세요. 아이가 연필로 '다 했어요'와 '오늘 기분'을 체크하고, 엄마·아빠는 아래 칸에 한마디를 적어 줘요. 요일을 골라 여러 날을, 한 달 공부도 달력 한 장으로 뽑을 수 있어요.
+오늘 할 공부를 A4 한 장으로 뽑아 주세요. 아이가 연필로 '다 했어요'와 '오늘 기분'을 체크하고, 가족은 아래 '마음 메시지' 칸에 한마디를 적어 줘요. 요일을 골라 여러 날을, 한 달 공부도 달력 한 장으로 뽑을 수 있어요.
 
 ■ 3초 만에 보는 오늘 할 일
 어린이집·유치원, 학원, 셔틀, 집에서 하는 공부를 시간 순서대로 보여 줘요. 목록이나 하루 시간표로 볼 수 있어요.
 
 ■ 프린터가 없으면 앱으로 스스로
-'아이 화면'에서 아이가 오늘 할 일을 체크하고, 기분과 한마디를 남겨요. 맨 위에는 엄마·아빠 한마디가 보이고, 내 펜 색도 직접 골라요. 만 7세 이하는 큰 글씨와 할 일 그림으로 보여 줘요.
+'아이 화면'에서 아이가 오늘 할 일을 체크하고, 기분과 한마디를 남겨요. 맨 위에는 엄마·할머니처럼 적은 사람 이름이 붙은 '마음 메시지'가 보이고, 내 펜 색도 직접 골라요. 만 7세 이하는 큰 글씨와 할 일 그림으로 보여 줘요.
 
 ■ 친구 말고 예전의 나와 비교해요
 '이번 주 15가지나 해냈어요!'처럼 해낸 것을 먼저 칭찬하고, 이번 달 다 한 날을 세어 줘요. 하루 쉬어도 기록이 사라지지 않아요. 과목별로 쌓인 시간은 '산 오르기'로, 달마다 자란 시간은 '성장 자'로 볼 수 있어요. 순위나 친구와의 비교는 없어요.
 
+■ 가족 기기 함께 쓰기
+초대 코드로 보호자·아이 기기를 3대까지 연결해요. 아이가 패드에서 체크하고 기분·한마디를 남기면 보호자 휴대폰 오늘 화면에 바로 보여요. 아이 기기는 열면 바로 아이 화면이 나와요.
+
 ■ 우리의 교환일기
-엄마·아빠 한마디와 아이의 한마디·오늘 기분을 날짜별로 모아 봐요.
+마음 메시지와 아이의 한마디·오늘 기분을 날짜별로 모아 봐요.
 
 ■ 시험·소풍 날은 달력에 빨간 점
 중요한 날을 넣으면 달력 날짜 아래에 빨간 점이 찍혀요. 아이가 아이 화면에서 직접 넣을 수도 있어요. 공휴일과 대체공휴일도 달력에 보여요.
@@ -169,7 +185,9 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 
 **심사 메모 (Notes) — 심사원이 읽기 쉽게 영어로**
 ```
-This app is for parents and caregivers. Children mainly receive a printed paper checklist. Optionally, a parent can open the "아이 화면" (child view: Today tab → "앱으로 직접 체크하기") on the parent's own device so an older child can tick off today's tasks, pick a mood and write a short note. This child view has no links, no purchases and no sign-up. Its mood and short notes (shown together as "우리의 교환일기", an exchange diary between parent and child) stay on the device, unless the parent has created an optional account; then the last 400 days are included in that account's encrypted backup so the parent and child devices logged into the same account can both see them. They are never used for ads or any other purpose, and deleting the account deletes them from the server.
+This app is for parents and caregivers. Children mainly receive a printed paper checklist. Optionally, a parent can open the "아이 화면" (child view: Today tab → "앱으로 직접 체크하기") on the parent's own device so an older child can tick off today's tasks, pick a mood and write a short note. This child view has no links, no purchases and no sign-up. Its mood and short notes (shown together as "우리의 교환일기", an exchange diary between parent and child) stay on the device, unless the parent has created an optional account; then the last 400 days are included in that account's backup (sent over HTTPS).
+
+From 1.1, "기기 함께 쓰기" (Settings → 기기 함께 쓰기) lets a parent link up to 3 devices (caregivers and one child device) with a one-time 8-character invite code, so a child's tablet and a parent's phone show the same schedule, checks, moods and notes. A device marked as the child's opens straight to the child view; the parent screens need a long press. Only caregiver devices can remove a linked device, and a removed device loses access immediately. They are never used for ads or any other purpose, and deleting the account deletes them from the server.
 
 No login is required. On the first screen, tap "샘플 먼저 둘러보기" (Browse the sample first) to explore every feature with sample data.
 
