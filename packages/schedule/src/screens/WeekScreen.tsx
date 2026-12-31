@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import React, { useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Button, Card, colors, Divider, Icon, IconButton, Muted, Screen, Title, type, Text, SPECIAL_DOT } from '../ui';
 import { useKids } from '../store';
 import { addDays, dateLabel, entriesOn, fromDateKey, timeWords, toDateKey, WEEKDAY } from '../time';
@@ -13,7 +13,7 @@ const shortHoliday = (n?: string) => (n ? (n.startsWith('대체') ? '대체휴�
 
 const ORDER = [0, 1, 2, 3, 4, 5, 6]; // 보통 달력처럼 일요일부터
 const STRIPE = '#FAFAF8'; // 하루 걸러 옅은 줄
-const CELL = 74; // 한 달 날짜 칸 높이 (날짜 + 공휴일 이름 + 다 한 날 체크)
+const CELL = 80; // 한 달 날짜 칸 높이 (날짜 + 공휴일 이름 + 중요한 날 이름 + 다 한 날 체크)
 
 /** 그 주 일요일 (달력처럼 일요일부터) */
 const startOfWeek = (key: string) => {
@@ -33,7 +33,7 @@ export const KIND_TINT: Record<Kind, [string, string]> = {
 /**
  * 달력: 한 달 일정을 한눈에 보고, 날짜를 누르면 아래에 그날 일정이 나와요.
  * 일정을 누르면 바로 고치고, '이 날에 일정 넣기'로 새 일정을 넣어요.
- * 날짜를 길게 누르면 바로 고치기: 일정이 하나면 그 일정, 여러 개면 고를 목록, 없으면 새 일정.
+ * 날짜를 한 번 누르면 아래에 그날 일정(일정을 누르면 고치기, 네모 칸은 다 했어요), 길게 누르면 그날에 새 일정.
  */
 /** 이 날에 학교·유치원 행사(특별한 날)가 있나요? */
 const isSpecial = (items: Item[], key: string) => items.some((it) => it.special && it.date === key);
@@ -46,7 +46,13 @@ export function WeekScreen() {
 
   const today = toDateKey(new Date());
   const [selected, setSelected] = useState(today);
-  const [quick, setQuick] = useState<string | null>(null);
+  // 한 달 달력에서 날짜를 누르면 아래 '그날 일정'이 보이게 내려 줘요 (달력이 화면을 거의 채워서)
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const listY = useRef(0);
+  const pick = (key: string) => {
+    setSelected(key);
+    scroll.current?.scrollTo({ y: Math.max(0, listY.current - 140), animated: true });
+  };
   const [month, setMonth] = useState(() => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -63,12 +69,11 @@ export function WeekScreen() {
   const checked = done[selected] ?? [];
   const sel = fromDateKey(selected);
 
+  // 한 번 누르면 아래에 그날 일정, 길게 누르면 그날에 새 일정 (아이도 쉽게: 보기는 짧게 누르기)
   const longPress = (key: string) => {
     setSelected(key);
-    setQuick(key); // 길게 누르면 그날 일정이 아래에서 떠요 (없는 날도 '새 일정 넣기')
+    router.push(`/item/new?on=${key}` as never);
   };
-  const quickList = quick ? entriesOn(items, quick).filter((e) => e.role === 'main') : [];
-  const quickDay = quick ? fromDateKey(quick) : null;
 
   // 기본은 '이번 주': 하루 한 줄, 일정 이름이 잘리지 않게 다 보여요. 한 달 달력은 버튼으로
   const [view, setView] = useState<'week' | 'month'>('week');
@@ -100,6 +105,7 @@ export function WeekScreen() {
 
   return (
     <Screen
+      scrollRef={scroll}
       footer={
         // 구글 캘린더처럼 오른쪽 아래 + 버튼: 고른 날에 새 일정
         <View pointerEvents="box-none" style={{ alignItems: 'flex-end' }}>
@@ -115,7 +121,7 @@ export function WeekScreen() {
       }
     >
       <KidSwitcher style={{ marginTop: 4 }} />
-      <Title sub={view === 'week' ? '일정을 누르면 바로 고칠 수 있어요' : '날짜를 길게 누르면 그날 일정이 나와요'}>{kids.length > 1 ? `${child.name}의 달력` : '달력'}</Title>
+      <Title sub={view === 'week' ? '일정을 누르면 바로 고칠 수 있어요' : '날짜를 누르면 그날 일정, 길게 누르면 새 일정'}>{kids.length > 1 ? `${child.name}의 달력` : '달력'}</Title>
 
       <View style={{ flexDirection: 'row', marginTop: 4, borderBottomWidth: 1, borderBottomColor: colors.line }}>
         {(['week', 'month'] as const).map((v) => (
@@ -238,16 +244,17 @@ export function WeekScreen() {
             const list = entriesOn(items, key).filter((e) => e.role === 'main');
             const wd = new Date(y, m, day).getDay();
             const todo = list.filter((e) => !e.item.special);
+            const specials = list.filter((e) => e.item.special);
             const doneAll = todo.length > 0 && todo.every((e) => (done[key] ?? []).includes(e.item.id));
             const isToday = key === today;
             const hol = holidayName(key);
             return (
               <Pressable
                 key={key}
-                onPress={() => setSelected(key)}
+                onPress={() => pick(key)}
                 onLongPress={() => longPress(key)}
                 delayLongPress={400}
-                accessibilityHint="길게 누르면 이 날 일정이 떠요"
+                accessibilityHint="누르면 아래에 그날 일정, 길게 누르면 새 일정"
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`${m + 1}월 ${day}일${hol ? ` ${hol}` : ''}${isSpecial(items, key) ? ', 중요한 날' : ''}, 일정 ${list.length}개${doneAll ? ', 다 했어요' : ''}`}
@@ -259,11 +266,19 @@ export function WeekScreen() {
                     </View>
                     {/* 공휴일 이름 (작게, 빨강) */}
                     {hol ? <Text numberOfLines={1} style={{ fontSize: 10, lineHeight: 13, fontWeight: '700', color: colors.warn, letterSpacing: -0.4 }}>{shortHoliday(hol)}</Text> : null}
-                    {/* 학교·유치원 행사가 있는 날: 빨간 점 */}
-                    {isSpecial(items, key) ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: SPECIAL_DOT, marginTop: 2 }} /> : null}
-                    {/* 할 일을 다 한 날만 초록 체크 (안 한 날은 아무 표시 없음) */}
-                    {doneAll ? <View style={{ marginTop: 2 }}><Icon name="checkmark-circle" size={16} color="#3E7A55" /></View> : null}
                 </View>
+                {/* 한 달은 '특별한 것'만: 중요한 날 이름(빨강), 다 한 날 초록 체크. 매일 하는 일정은 '이번 주'와 아래 목록에서 봐요 */}
+                <View style={{ marginTop: 2, gap: 2, paddingHorizontal: 2, alignItems: 'stretch' }}>
+                  {specials.slice(0, 1).map((e) => (
+                    <Text key={e.key} numberOfLines={1} ellipsizeMode="clip" style={{ fontSize: 10.5, lineHeight: 15, fontWeight: '700', letterSpacing: -0.6, color: '#B4352B', backgroundColor: '#FBE4E1', borderRadius: 3, paddingHorizontal: 2, textAlign: 'center' }}>
+                      {e.item.title.replace(/\s+/g, '')}
+                    </Text>
+                  ))}
+                  {specials.length > 1 ? <Text style={{ fontSize: 10, lineHeight: 13, fontWeight: '700', color: '#B4352B', textAlign: 'center' }}>+{specials.length - 1}</Text> : null}
+                  {/* 할 일을 다 한 날: 초록 체크 (아이의 실천 기록) */}
+                  {doneAll ? <View style={{ alignItems: 'center' }}><Icon name="checkmark-circle" size={16} color="#3E7A55" /></View> : null}
+                </View>
+
               </Pressable>
             );
           })}
@@ -272,7 +287,7 @@ export function WeekScreen() {
         </View>
       </View>
 
-      <Text style={[type.title, { marginTop: 18 }]}>{dateLabel(selected)}</Text>
+      <Text onLayout={(ev) => (listY.current = ev.nativeEvent.layout.y)} style={[type.title, { marginTop: 18 }]}>{dateLabel(selected)}</Text>
       {entries.length ? (
         block(entries)
       ) : (
@@ -286,47 +301,6 @@ export function WeekScreen() {
       {/* + 버튼이 마지막 일정을 가리지 않게 */}
       <View style={{ height: 72 }} />
 
-      <Modal visible={!!quick} transparent animationType="fade" onRequestClose={() => setQuick(null)}>
-        <Pressable onPress={() => setQuick(null)} accessibilityLabel="닫기" style={{ flex: 1, backgroundColor: 'rgba(17,19,22,0.45)', justifyContent: 'flex-end' }}>
-          <Pressable onPress={() => {}} style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 10, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-            <Text style={type.title}>{quickDay ? `${quickDay.getMonth() + 1}월 ${quickDay.getDate()}일(${WEEKDAY[quickDay.getDay()]})${holidayName(quick!) ? ` ${holidayName(quick!)}` : ''}` : ''} 일정</Text>
-            <Muted>{quickList.length ? '누르면 바로 고칠 수 있어요' : '이 날은 일정이 없어요'}</Muted>
-            {quickList.map((e) => {
-              const [bg, ink] = KIND_TINT[e.item.kind];
-              return (
-                <View key={e.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Pressable
-                    onPress={() => {
-                      const k = quick!;
-                      setQuick(null);
-                      open(e.item, k);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${e.item.title} 고치기`}
-                    style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, borderRadius: 14, backgroundColor: pressed ? colors.surface : bg })}
-                  >
-                    <View style={{ width: 3, height: 22, borderRadius: 2, backgroundColor: e.item.special ? SPECIAL_DOT : KIND_TINT[e.item.kind][1] }} />
-                    <Text style={[type.num, { width: 56, color: ink, fontWeight: '700' }]}>{e.time || '시간 자유'}</Text>
-                    <Text numberOfLines={1} style={[type.body, { flex: 1, color: colors.ink, fontWeight: '600' }]}>{e.item.title}</Text>
-                    <Icon name="chevron-forward" size={18} color={ink} />
-                  </Pressable>
-                </View>
-              );
-            })}
-            <Button
-              label="이 날에 새 일정 넣기"
-              icon="add"
-              variant="outline"
-              onPress={() => {
-                const k = quick;
-                setQuick(null);
-                router.push(`/item/new?on=${k}` as never);
-              }}
-            />
-            <Button label="닫기" variant="outline" onPress={() => setQuick(null)} />
-          </Pressable>
-        </Pressable>
-      </Modal>
 
     </Screen>
   );

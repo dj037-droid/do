@@ -117,7 +117,10 @@ export function Screen({
   scrollEnabled = true,
   stickyHeaderIndices,
   noTabs = false,
+  scrollRef,
 }: {
+  /** 화면 안 특정 위치로 스크롤할 때 (예: 달력 날짜를 누르면 아래 일정 목록으로) */
+  scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
   children: React.ReactNode;
   footer?: React.ReactNode;
   scrollEnabled?: boolean;
@@ -129,7 +132,7 @@ export function Screen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <Aurora />
-      <ScrollView contentContainerStyle={[styles.content, noTabs && footer ? { paddingBottom: 170 } : null]} showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled} stickyHeaderIndices={stickyHeaderIndices}>
+      <ScrollView ref={scrollRef} contentContainerStyle={[styles.content, noTabs && footer ? { paddingBottom: 170 } : null]} showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled} stickyHeaderIndices={stickyHeaderIndices}>
         {children}
       </ScrollView>
       {footer ? (
