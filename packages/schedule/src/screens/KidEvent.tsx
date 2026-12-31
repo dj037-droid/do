@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { colors, inputStyle, SPECIAL_DOT, Text, type } from '../ui';
 import { uid, useKids } from '../store';
-import { dateLabel, toDateKey } from '../time';
+import { dateLabel, fromDateKey, toDateKey } from '../time';
 import { DatePicker } from './DatePicker';
 import type { Item } from '../types';
 
@@ -10,6 +10,18 @@ import type { Item } from '../types';
  * 아이가 스스로 넣는 '중요한 날' (시험·소풍·생일…). 달력에서 날짜를 고르고 이름을 적어요.
  * 넣으면 엄마·아빠 달력에도 같은 일정으로 보이고(빨간 점), 일정 화면에 '아이가 넣은 일정'이라고 나와요.
  */
+/** 남은 날: 오늘! · 내일 · D-3 (가까울수록 진하게) */
+function DDay({ date, today }: { date: string; today: string }) {
+  const n = Math.round((fromDateKey(date).getTime() - fromDateKey(today).getTime()) / 86400000);
+  const label = n <= 0 ? '오늘!' : n === 1 ? '내일' : `D-${n}`;
+  const near = n <= 3;
+  return (
+    <View style={{ minWidth: 48, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, alignItems: 'center', backgroundColor: near ? SPECIAL_DOT : 'transparent', borderWidth: 1.5, borderColor: SPECIAL_DOT }}>
+      <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '800', color: near ? '#fff' : SPECIAL_DOT, fontVariant: ['tabular-nums'] }}>{label}</Text>
+    </View>
+  );
+}
+
 export function KidEventAdd() {
   const { allItems, saveItem } = useKids();
   const [title, setTitle] = useState<string | null>(null);
@@ -36,10 +48,11 @@ export function KidEventAdd() {
       {upcoming.length ? (
         <View style={{ gap: 6 }}>
           {upcoming.map((i) => (
-            <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 30 }}>
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: SPECIAL_DOT }} />
               <Text style={[type.body, { fontWeight: '700' }]}>{dateLabel(i.date!)}</Text>
-              <Text style={type.body}>{i.title}</Text>
+              <Text numberOfLines={1} style={[type.body, { flex: 1 }]}>{i.title}</Text>
+              <DDay date={i.date!} today={today} />
             </View>
           ))}
         </View>
