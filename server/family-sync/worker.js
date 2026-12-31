@@ -13,6 +13,9 @@
  * PUT  /family/:id         { doc, baseVersion }        → 문서 올리기 (버전이 다르면 409 + 최신 문서)
  * POST /family/:id/leave                               → 가족에서 나가기
  * POST /family/:id/code                                → 초대 코드 새로 만들기 (예전 코드는 못 써요)
+ * POST /family/:id/remove  { memberId }                → 연결된 기기 빼기 (보호자 기기만, 아이 기기는 못 해요)
+ *
+ * 기기는 한 가족에 3대까지(보호자 2 + 아이 1 등). 초대 코드는 한 번 쓰이면 새 코드로 바뀌어요.
  *
  * 계정 (휴대폰을 잃어버려도 새 휴대폰에서 이메일·비밀번호로 같은 가족 공간에 다시 들어와요)
  * POST /account/signup   { email, password, familyId, token }  → 지금 들어가 있는 가족 공간에 계정을 묶어요
@@ -37,7 +40,7 @@ import PRIVACY_HTML from '../../docs/kids-release/privacy.html';
 import SUPPORT_HTML from '../../docs/kids-release/support.html';
 
 const MAX_DOC = 400_000; // 글자 수. 일정 수백 개도 넉넉해요
-const MAX_MEMBERS = 8;
+const MAX_MEMBERS = 3; // 기기 3대
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 헷갈리는 0·O·1·I 는 빼요
 
 const cors = {
@@ -74,10 +77,12 @@ function sameText(a, b) {
 }
 const cleanCode = (c) => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
+const ROLES = ['parent', 'kid']; // 보호자·아이
 function cleanMember(m) {
   const name = String(m?.name ?? '').trim().slice(0, 20);
   const emoji = String(m?.emoji ?? '🙂').slice(0, 8);
-  return name ? { name, emoji } : null;
+  const role = ROLES.includes(m?.role) ? m.role : undefined;
+  return name ? { name, emoji, ...(role ? { role } : {}) } : null;
 }
 
 async function readBody(req) {
@@ -158,7 +163,7 @@ export default {
       if (!token) return fail(401, 'token_required');
       const stub = env.FAMILY.get(env.FAMILY.idFromName(parts[1]));
       const action = parts[2] ?? (req.method === 'GET' ? 'get' : req.method === 'PUT' ? 'put' : '');
-      if (!['get', 'put', 'leave', 'code'].includes(action)) return fail(404, 'not_found');
+      if (!['get', 'put', 'leave', 'code', 'remove'].includes(action)) return fail(404, 'not_found');
       if (action === 'code') {
         const code = await claimCode(env, parts[1]);
         body = { code };
@@ -253,6 +258,13 @@ export class Family {
       const token = newToken();
       const me = { id: newId(), ...body.member, tokenHash: await sha256(token), joinedAt: Date.now() };
       members = [...members, me];
+      // 코드는 한 번 쓰면 바뀌어요 (카톡에 남은 예전 코드로는 더 못 들어와요)
+      const fresh = await claimCode(this.env, meta.familyId).catch(() => null);
+      if (fresh) {
+        await this.env.CODE.get(this.env.CODE.idFromName(meta.code)).fetch('https://do/release', { method: 'POST' });
+        meta = { ...meta, code: fresh };
+        await this.storage.put('meta', meta);
+      }
       await this.storage.put('members', members);
       return json({ ...this.view(meta, doc, members, me), token });
     }
@@ -309,6 +321,16 @@ export class Family {
         await this.storage.put('members', members);
       }
       return json({ ok: true });
+    }
+
+    // 연결된 기기 빼기: 보호자 기기만 할 수 있고, 나 자신은 '나가기'로 해요
+    if (path === '/remove') {
+      if (me.role === 'kid') return fail(403, 'kid_cannot_remove');
+      if (!body.memberId || body.memberId === me.id) return fail(400, 'bad_member');
+      if (!members.some((m) => m.id === body.memberId)) return fail(404, 'member_not_found');
+      members = members.filter((m) => m.id !== body.memberId);
+      await this.storage.put('members', members);
+      return json(this.view(meta, doc, members, me));
     }
 
     if (path === '/code') {
