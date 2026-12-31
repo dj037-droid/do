@@ -246,11 +246,12 @@ export function WeekScreen() {
             const on = key === selected;
             const list = entriesOn(items, key).filter((e) => e.role === 'main');
             const wd = new Date(y, m, day).getDay();
-            const todo = list.filter((e) => !e.item.special);
             // 한 달 칸에는 '평소와 다른 날'만: 중요한 날 + 하루만 일정(치과·생일 파티 등). 매주·매달 반복은 이번 주와 아래 목록에서
             const specials = list
               .filter((e) => e.item.special || (!!e.item.date && !e.item.days.length && !e.item.monthDays?.length))
               .sort((a, b) => Number(!!b.item.special) - Number(!!a.item.special));
+            // 다 한 날 체크: 매일·매주 하는 할 일만 봐요 (생일·소풍·치과 같은 하루만 일정은 빼요)
+            const todo = list.filter((e) => !specials.includes(e));
             const doneAll = todo.length > 0 && todo.every((e) => (done[key] ?? []).includes(e.item.id));
             const isToday = key === today;
             const hol = holidayName(key);
@@ -275,12 +276,12 @@ export function WeekScreen() {
                 </View>
                 {/* 한 달은 '특별한 것'만: 중요한 날 이름(빨강), 다 한 날 초록 체크. 매일 하는 일정은 '이번 주'와 아래 목록에서 봐요 */}
                 <View style={{ marginTop: 2, gap: 2, paddingHorizontal: 2, alignItems: 'stretch' }}>
-                  {specials.slice(0, 2).map((e) => (
+                  {specials.slice(0, 1).map((e) => (
                     <Text key={e.key} numberOfLines={1} ellipsizeMode="clip" style={{ fontSize: 10.5, lineHeight: 15, fontWeight: '700', letterSpacing: -0.6, color: e.item.special ? '#B4352B' : KIND_TINT[e.item.kind][1], backgroundColor: e.item.special ? '#FBE4E1' : KIND_TINT[e.item.kind][0], borderRadius: 3, paddingHorizontal: 2, textAlign: 'center' }}>
-                      {e.item.title.replace(/\s+/g, '')}
+                      {e.item.title.replace(/\s+/g, '').slice(0, 4)}
                     </Text>
                   ))}
-                  {specials.length > 2 ? <Text style={{ fontSize: 10, lineHeight: 13, fontWeight: '700', color: colors.muted, textAlign: 'center' }}>+{specials.length - 2}</Text> : null}
+                  {specials.length > 1 ? <Text style={{ fontSize: 10, lineHeight: 13, fontWeight: '700', color: colors.muted, textAlign: 'center' }}>+{specials.length - 1}</Text> : null}
                   {/* 할 일을 다 한 날: 초록 체크 (아이의 실천 기록) */}
                   {doneAll ? <View style={{ alignItems: 'center' }}><Icon name="checkmark-circle" size={16} color="#3E7A55" /></View> : null}
                 </View>
