@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Button, Card, Chip, colors, Divider, Icon, IconButton, Muted, Screen, Title, type, Text, SPECIAL_DOT } from '../ui';
 import { uid, useKids } from '../store';
@@ -52,7 +52,6 @@ export function WeekScreen() {
   // 한 달 달력에서 날짜를 누르면 아래 '그날 일정'이 보이게 내려 줘요 (달력이 화면을 거의 채워서)
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const listY = useRef(0);
-  const [addTick, setAddTick] = useState(0);
   const pick = (key: string) => {
     setSelected(key);
     scroll.current?.scrollTo({ y: Math.max(0, listY.current - 140), animated: true });
@@ -111,16 +110,10 @@ export function WeekScreen() {
     <Screen
       scrollRef={scroll}
       footer={
-        // 구글 캘린더처럼 오른쪽 아래 + 버튼: 고른 날에 새 일정
-        <View pointerEvents="box-none" style={{ alignItems: 'flex-end' }}>
+        // 이번 주 보기만: 구글 캘린더처럼 오른쪽 아래 + 버튼. 한 달 달력은 아래 '이 날에 일정 넣기'로 넣어요(같은 버튼 두 개 안 두기)
+        view === 'month' ? undefined : <View pointerEvents="box-none" style={{ alignItems: 'flex-end' }}>
           <Pressable
-            onPress={() => {
-              // 한 달 달력: 화면을 넘기지 않고 아래 '이 날에 일정 넣기' 칸을 열어요
-              if (view === 'month') {
-                setAddTick((n) => n + 1);
-                scroll.current?.scrollTo({ y: Math.max(0, listY.current - 140), animated: true });
-              } else router.push(`/item/new?on=${selected}` as never);
-            }}
+            onPress={() => router.push(`/item/new?on=${selected}` as never)}
             accessibilityRole="button"
             accessibilityLabel={`${sel.getMonth() + 1}월 ${sel.getDate()}일에 새 일정 넣기`}
             style={({ pressed }) => ({ width: 60, height: 60, borderRadius: 20, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 })}
@@ -300,7 +293,7 @@ export function WeekScreen() {
       <Text onLayout={(ev) => (listY.current = ev.nativeEvent.layout.y)} style={[type.title, { marginTop: 18 }]}>{dateLabel(selected)}</Text>
       {entries.length ? block(entries) : <Muted>이 날은 일정이 없어요.</Muted>}
       {/* 그날 일정을 보면서 달력 아래에서 바로 넣기 (화면을 넘기지 않아요) */}
-      <DayQuickAdd key={selected} day={selected} openTick={addTick} />
+      <DayQuickAdd key={selected} day={selected} />
         </>
       )}
       {/* + 버튼이 마지막 일정을 가리지 않게 */}
@@ -319,14 +312,9 @@ const QUICK_TIMES = ['14:00', '15:00', '16:00', '17:00', '18:00'];
  * 이름만 적고 키보드 '완료'를 눌러도 넣어져요. 종류는 이름을 보고 골라요(태권도 → 학원, 한글 쓰기 → 학습).
  * 넣은 뒤 '되돌리기'로 바로 지울 수 있어요. 장소·셔틀·학원비는 자세한 화면에서.
  */
-function DayQuickAdd({ day, openTick }: { day: string; openTick: number }) {
+function DayQuickAdd({ day }: { day: string }) {
   const { saveItem, removeItem } = useKids();
   const [open, setOpen] = useState(false);
-  const first = useRef(openTick);
-  // 오른쪽 아래 + 버튼을 누르면 이 칸이 열려요
-  useEffect(() => {
-    if (openTick !== first.current) setOpen(true);
-  }, [openTick]);
   const [title, setTitle] = useState('');
   const [start, setStart] = useState('');
   const [other, setOther] = useState(false); // '다른 시간' 고르기 칸
@@ -372,7 +360,7 @@ function DayQuickAdd({ day, openTick }: { day: string; openTick: number }) {
 
   if (!open)
     return (
-      <View style={{ marginTop: 12, marginBottom: 72, gap: 10 }}>
+      <View style={{ marginTop: 12, marginBottom: 24, gap: 10 }}>
         {saved ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Icon name="checkmark-circle" size={18} color="#3E7A55" />
@@ -386,7 +374,7 @@ function DayQuickAdd({ day, openTick }: { day: string; openTick: number }) {
       </View>
     );
   return (
-    <Card style={{ marginTop: 12, marginBottom: 96, gap: 12 }}>
+    <Card style={{ marginTop: 12, marginBottom: 24, gap: 12 }}>
       <Text style={type.caption}>이름</Text>
       <TextInput
         autoFocus
