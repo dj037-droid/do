@@ -129,8 +129,8 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 ■ 우리의 교환일기
 마음 메시지와 아이의 한마디·오늘 기분을 날짜별로 모아 봐요.
 
-■ 시험·소풍 날은 달력에 빨간 점
-중요한 날을 넣으면 달력 날짜 아래에 빨간 점이 찍혀요. 아이가 아이 화면에서 직접 넣을 수도 있어요. 공휴일과 대체공휴일도 달력에 보여요.
+■ 한 달 달력은 특별한 날만 한눈에
+치과·생일 파티·방학식처럼 하루만 있는 일정은 한 달 칸에 이름으로 보이고, 시험·소풍 같은 중요한 날은 빨간 글씨로 보여요. 날짜를 누르면 그날 전체 일정이 나오고, 그 자리에서 바로 새 일정을 넣어요. 공휴일과 대체공휴일도 달력에 보여요.
 
 ■ 나이 맞춤 학원 추천·관리
 아이 나이(만 1~15세)에 맞춰 학원 구성과 활동 시간 균형을 살펴보고, 우리 동네 학원을 찾아 드려요. 이번 달 교육비와 학원별 금액, 한 해 지출을 그래프로 한눈에 보여 줘요.
@@ -187,9 +187,9 @@ App Store Connect(appstoreconnect.apple.com)에서 칸마다 아래 글을 그�
 
 **심사 메모 (Notes) — 심사원이 읽기 쉽게 영어로**
 ```
-This app is for parents and caregivers. Children mainly receive a printed paper checklist. Optionally, a parent can open the "아이 화면" (child view: Today tab → "앱으로 직접 체크하기") on the parent's own device so an older child can tick off today's tasks, pick a mood and write a short note. This child view has no links, no purchases and no sign-up. Its mood and short notes (shown together as "우리의 교환일기", an exchange diary between parent and child) stay on the device, unless the parent has created an optional account; then the last 400 days are included in that account's backup (sent over HTTPS).
+This app is for parents and caregivers. Children mainly receive a printed paper checklist. Optionally, a parent can open the "아이 화면" (child view: on the Today tab, tap "열기" next to "하린이 직접 체크해요" in the sample) so a child can tick off today's tasks, pick a mood and write a short note. This child view has no links, no purchases and no sign-up. Its mood and short notes (shown together as "우리의 교환일기", an exchange diary between parent and child) stay on the device, unless the parent has created an optional account; then the last 400 days are included in that account's backup (sent over HTTPS).
 
-From 1.1, "기기 함께 쓰기" (Settings → 기기 함께 쓰기) lets a parent link up to 3 devices (caregivers and one child device) with a one-time 8-character invite code, so a child's tablet and a parent's phone show the same schedule, checks, moods and notes. A device marked as the child's opens straight to the child view; the parent screens need a long press. Only caregiver devices can remove a linked device, and a removed device loses access immediately. They are never used for ads or any other purpose, and deleting the account deletes them from the server.
+New in 1.1: "기기 함께 쓰기" (Settings → 기기 함께 쓰기) lets a parent link up to 3 devices (caregivers and one child device) with a one-time 8-character invite code, so a child's tablet and a parent's phone show the same schedule, checks, moods and notes. A device marked as the child's opens straight to the child view; the parent screens need a long press. Only caregiver devices can remove a linked device, and a removed device loses access immediately. This data is never used for ads or any other purpose, and deleting the account deletes it from the server.
 
 No login is required. On the first screen, tap "샘플 먼저 둘러보기" (Browse the sample first) to explore every feature with sample data.
 
@@ -197,7 +197,7 @@ Account creation is optional (Settings tab "설정" → "계정 · 백업"). Use
 
 Printing uses the system print sheet (AirPrint) or shares a PDF.
 Notifications are scheduled locally for shuttle and academy reminders. A reminder repeats every minute (up to 10 minutes) until the parent taps it or taps "확인" in the app.
-The former opt-in "또래와 비교" (peer comparison) feature was removed in 1.0.5. If a device had joined it, the app deletes the anonymous numbers it sent when the app is opened.
+The former opt-in "또래와 비교" (peer comparison) feature was removed. If a device had joined it, the app deletes the anonymous numbers it sent when the app is opened.
 The local academy search uses the Kakao Local search API through our server; no personal data is sent.
 The app contains no ads, no tracking and no in-app purchases.
 ```
