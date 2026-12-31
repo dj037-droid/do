@@ -92,6 +92,9 @@ export function KidScreen() {
   const msgs = messagesOf(note);
   const mine = writer ? note.msgs?.[writer] : undefined;
   const [moreGrowth, setMoreGrowth] = useState(false); // 달마다 성장 자는 접어 둬요
+  const [growth, setGrowth] = useState<boolean | null>(null); // null = 저절로 (다 하면 펼침)
+  const [extra, setExtra] = useState<'event' | 'pen' | null>(null);
+  const growthOpen = growth ?? all;
   const rec = myRecord(allItems, done, today);
 
   return (
@@ -234,63 +237,76 @@ export function KidScreen() {
       <NoteInput value={note.kid} onSave={(kid) => setDayNote(today, { kid })} placeholder="오늘 있었던 일, 가족에게 하고 싶은 말" label="나의 한마디" />
       <Muted style={{ marginTop: 8, fontSize: 12 }}>글쓰기가 어려우면 키보드의 마이크 버튼을 눌러 말로 적어도 돼요.</Muted>
 
-      {/* 나와의 기록: 친구와 비교하지 않고 어제·지난주의 나와 비교해요 */}
-      {/* 아이가 스스로 넣는 학교 행사: 가족 달력과 같은 일정 */}
-      <SectionTitle>중요한 날 넣기</SectionTitle>
-      <KidEventAdd />
+      {/* 나의 성장: 접어 두고, 오늘 할 일을 다 하면 저절로 펼쳐져요 (비교는 예전의 나와만) */}
+      <Disclosure open={growthOpen} onPress={() => setGrowth(!growthOpen)} label={all ? '다 했어요! 나의 성장 보기' : '나의 성장 보기'} />
+      {growthOpen ? (
+        <>
+          <View style={{ paddingVertical: 8, gap: 10 }}>
+            <WeekGauge done={rec.thisWeek} total={rec.weekAll} ink={pen.ink} soft={pen.soft} />
+            <View style={{ height: 1, backgroundColor: colors.line }} />
+            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text, textAlign: 'center' }}>
+              {rec.monthDays ? `이번 달 다 한 날 ${rec.monthDays}일` : '오늘 다 하면 이번 달 첫날이에요'}
+            </Text>
+          </View>
+          <View style={{ marginTop: 12 }}>
+            <Mountains list={subjectMountains(allItems, done, today)} />
+          </View>
+          <Disclosure open={moreGrowth} onPress={() => setMoreGrowth((v) => !v)} label="달마다 자란 나 보기" />
+          {moreGrowth ? <GrowthRuler months={monthlyGrowth(allItems, done, today)} /> : null}
+        </>
+      ) : null}
 
-      <SectionTitle>나의 성장</SectionTitle>
-      <View style={{ paddingVertical: 8, gap: 10 }}>
-        <WeekGauge done={rec.thisWeek} total={rec.weekAll} ink={pen.ink} soft={pen.soft} />
-        <View style={{ height: 1, backgroundColor: colors.line }} />
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text, textAlign: 'center' }}>
-          {rec.monthDays ? `이번 달 다 한 날 ${rec.monthDays}일` : '오늘 다 하면 이번 달 첫날이에요'}
-        </Text>
-      </View>
-
-      {/* 미래의 나: 과목별 산 오르기. 달마다 성장 자는 '더 보기' 안 (비교는 예전의 나와만) */}
-      <View style={{ marginTop: 12 }}>
-        <Mountains list={subjectMountains(allItems, done, today)} />
-      </View>
-      <Disclosure open={moreGrowth} onPress={() => setMoreGrowth((v) => !v)} label="달마다 자란 나 보기" />
-      {moreGrowth ? <GrowthRuler months={monthlyGrowth(allItems, done, today)} /> : null}
-
-      {/* 지난 한마디를 날짜별로 모아 보는 교환일기 */}
-      <Pressable
-        onPress={() => router.push('/diary' as never)}
-        accessibilityRole="button"
-        accessibilityLabel="우리의 교환일기 보기"
-        style={({ pressed }) => ({ marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 10, borderWidth: 1.5, borderColor: colors.ink, opacity: pressed ? 0.6 : 1 })}
-      >
-        <Icon name="book-outline" size={24} color={colors.primary} />
-        <View style={{ flex: 1 }}>
-          <Text style={[type.label, { color: '#22252B' }]}>우리의 교환일기</Text>
-          <Text style={type.caption}>가족과 주고받은 한마디를 날짜별로 모아 봐요</Text>
-        </View>
-        <Icon name="chevron-forward" size={18} color="#2F5D8C" />
-      </Pressable>
-      {/* 내 펜 색: 아이가 직접 골라요 (체크·밑줄·게이지 색) */}
-      <SectionTitle>내 펜 색</SectionTitle>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessibilityRole="radiogroup">
-        {PENS.map((p) => {
-          const on = p.key === pen.key;
+      {/* 가끔 쓰는 것: 작은 버튼 3개 (중요한 날 · 교환일기 · 펜 색) */}
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 24 }}>
+        {(
+          [
+            { key: 'event', icon: 'calendar-outline', label: '중요한 날' },
+            { key: 'diary', icon: 'book-outline', label: '교환일기' },
+            { key: 'pen', icon: 'color-palette-outline', label: '펜 색' },
+          ] as const
+        ).map((b) => {
+          const on = extra === b.key;
           return (
             <Pressable
-              key={p.key}
-              onPress={() => setPen(p.key)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={`${p.name} 펜`}
-              style={{ alignItems: 'center', gap: 6, minWidth: 52 }}
+              key={b.key}
+              onPress={() => (b.key === 'diary' ? router.push('/diary' as never) : setExtra(on ? null : b.key))}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: b.key === 'diary' ? undefined : on }}
+              style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 12, borderRadius: 10, borderWidth: on ? 2 : 1.5, borderColor: on ? pen.ink : colors.line, backgroundColor: on ? pen.soft : pressed ? '#F1EFEA' : 'transparent' })}
             >
-              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: p.ink, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 3 : 0, borderColor: colors.bg }}>
-                {on ? <Icon name="checkmark" size={22} color="#fff" /> : null}
-              </View>
-              <Text style={[type.caption, { fontSize: 12, color: on ? p.ink : colors.muted, fontWeight: on ? '800' : '500' }]}>{p.name}</Text>
+              <Icon name={b.icon} size={22} color={on ? pen.ink : colors.text} />
+              <Text style={{ fontSize: 14, fontWeight: '800', color: on ? pen.ink : colors.text }}>{b.label}</Text>
             </Pressable>
           );
         })}
       </View>
+      {extra === 'event' ? (
+        <View style={{ marginTop: 12 }}>
+          <KidEventAdd />
+        </View>
+      ) : null}
+      {extra === 'pen' ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 }} accessibilityRole="radiogroup">
+          {PENS.map((p) => {
+            const on = p.key === pen.key;
+            return (
+              <Pressable
+                key={p.key}
+                onPress={() => setPen(p.key)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${p.name} 펜`}
+                style={{ alignItems: 'center', gap: 6, minWidth: 52 }}
+              >
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: p.ink, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 3 : 0, borderColor: colors.bg }}>
+                  {on ? <Icon name="checkmark" size={22} color="#fff" /> : null}
+                </View>
+                <Text style={[type.caption, { fontSize: 12, color: on ? p.ink : colors.muted, fontWeight: on ? '800' : '500' }]}>{p.name}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
       <Muted style={{ marginTop: 20, fontSize: 12 }}>
         {link ? '체크·기분·한마디는 연결된 가족 기기에도 함께 보여요.' : account ? '체크한 것은 공부 분석에 들어가요. 기분과 한마디도 계정에 함께 백업돼요.' : '체크한 것은 공부 분석에 들어가요. 기분과 한마디는 이 휴대폰에만 저장돼요. 설정에서 계정을 만들면 백업돼요.'}
       </Muted>
