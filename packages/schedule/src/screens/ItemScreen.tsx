@@ -118,8 +118,8 @@ const hhmm = (h: number, m: number) => `${String(h).padStart(2, '0')}:${String(m
  * 시간 칸: 키보드 없이 눌러서 골라요 (오전·오후 → 시 → 분). 가장 흔한 휴대폰 알람 방식이에요.
  * 1분 단위는 '− 1분 / + 1분' 또는 '숫자로 직접 적기'("4:37", "437", "4시 37분")로 넣어요.
  */
-function TimeField({ label, value, onChange, error, optional, fallback }: { label: string; value?: string; onChange: (v: string) => void; placeholder?: string; error?: boolean; optional?: boolean; fallback?: string }) {
-  const [open, setOpen] = useState(false);
+export function TimeField({ label, value, onChange, error, optional, fallback, simple, startOpen }: { label: string; value?: string; onChange: (v: string) => void; placeholder?: string; error?: boolean; optional?: boolean; fallback?: string; simple?: boolean; startOpen?: boolean }) {
+  const [open, setOpen] = useState(!!startOpen);
   const [typing, setTyping] = useState(false);
   const t = readTime(value);
   const cur = t ?? fallback ?? '15:00';
@@ -201,7 +201,7 @@ function TimeField({ label, value, onChange, error, optional, fallback }: { labe
           ) : null}
         </View>
       ) : null}
-      <Text
+      {simple ? null : <Text
         onPress={() => {
           setTyping(!typing);
           setOpen(false);
@@ -210,7 +210,7 @@ function TimeField({ label, value, onChange, error, optional, fallback }: { labe
         style={[type.caption, { color: colors.primaryInk, fontWeight: '700' }]}
       >
         {typing ? '눌러서 고르기로' : '숫자로 직접 적기'}
-      </Text>
+      </Text>}
     </View>
   );
 }

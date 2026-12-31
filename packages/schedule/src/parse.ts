@@ -75,6 +75,19 @@ function toHHMM(min: number) {
   return fromMin(min);
 }
 
+/** 이름만 보고 일정 종류 고르기 ('태권도' → 학원, '한글 쓰기' → 학습, 그 밖은 일정) */
+export function guessKind(raw: string): Kind {
+  return KINDER_WORDS.test(raw)
+    ? 'kinder'
+    : /학원/.test(raw)
+      ? 'academy'
+      : STUDY_WORDS.test(raw)
+        ? 'study'
+        : ACADEMY_WORDS.test(raw)
+          ? 'academy'
+          : 'other';
+}
+
 export function parseSchedule(input: string, now: Date = new Date(), defaultRemind = 10): ParseResult | null {
   const raw = input.trim();
   if (!raw) return null;
@@ -86,15 +99,7 @@ export function parseSchedule(input: string, now: Date = new Date(), defaultRemi
 
   // ── 종류
   // '학원'이라는 말이 있으면 학원, 아니면 공부 말(영어책 읽기 등)을 먼저 봅니다.
-  const kind: Kind = KINDER_WORDS.test(raw)
-    ? 'kinder'
-    : /학원/.test(raw)
-      ? 'academy'
-      : STUDY_WORDS.test(raw)
-        ? 'study'
-        : ACADEMY_WORDS.test(raw)
-          ? 'academy'
-          : 'other';
+  const kind: Kind = guessKind(raw);
   const morningHint = /(아침|오전|새벽|기상|깨워|일어나|등원)/.test(raw);
 
   // ── 연락처

@@ -311,12 +311,8 @@ export function ManageScreen() {
 
   return (
     <Screen scrollEnabled={!dragging}>
-      <Title sub="일정을 누르면 고칠 수 있어요 · ≡을 끌면 순서가 바뀌어요">설정</Title>
-      <Button
-        label="일정 추가"
-        icon="add"
-        onPress={() => router.push("/item/new" as never)}
-      />
+      {/* 새 일정은 달력 탭에서 날짜를 보며 넣어요. 설정은 고치기·순서 바꾸기만 */}
+      <Title sub="일정을 누르면 고칠 수 있어요 · ≡을 끌면 순서가 바뀌어요 · 새 일정은 달력에서 넣어요">설정</Title>
 
 
       <SectionTitle

@@ -1,8 +1,11 @@
 import { router } from 'expo-router';
-import React, { useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
-import { Button, Card, colors, Divider, Icon, IconButton, Muted, Screen, Title, type, Text, SPECIAL_DOT } from '../ui';
-import { useKids } from '../store';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Button, Card, Chip, colors, Divider, Icon, IconButton, Muted, Screen, Title, type, Text, SPECIAL_DOT } from '../ui';
+import { uid, useKids } from '../store';
+import { guessKind } from '../parse';
+import { TimeField } from './ItemScreen';
+import { inputStyle } from '../ui';
 import { addDays, dateLabel, entriesOn, fromDateKey, timeWords, toDateKey, WEEKDAY } from '../time';
 import type { Entry, Item, Kind } from '../types';
 import { EntryRow, KidSwitcher } from './parts';
@@ -33,7 +36,7 @@ export const KIND_TINT: Record<Kind, [string, string]> = {
 /**
  * 달력: 한 달 일정을 한눈에 보고, 날짜를 누르면 아래에 그날 일정이 나와요.
  * 일정을 누르면 바로 고치고, '이 날에 일정 넣기'로 새 일정을 넣어요.
- * 날짜를 한 번 누르면 아래에 그날 일정(일정을 누르면 고치기, 네모 칸은 다 했어요), 길게 누르면 그날에 새 일정.
+ * 날짜를 한 번 누르면 아래에 그날 일정(일정을 누르면 고치기, 네모 칸은 다 했어요), 길게 누르면 그날에 새 일정, 목록 아래 '이 날에 일정 넣기'는 늘 보여요.
  */
 /** 이 날에 학교·유치원 행사(특별한 날)가 있나요? */
 const isSpecial = (items: Item[], key: string) => items.some((it) => it.special && it.date === key);
@@ -49,6 +52,7 @@ export function WeekScreen() {
   // 한 달 달력에서 날짜를 누르면 아래 '그날 일정'이 보이게 내려 줘요 (달력이 화면을 거의 채워서)
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const listY = useRef(0);
+  const [addTick, setAddTick] = useState(0);
   const pick = (key: string) => {
     setSelected(key);
     scroll.current?.scrollTo({ y: Math.max(0, listY.current - 140), animated: true });
@@ -110,7 +114,13 @@ export function WeekScreen() {
         // 구글 캘린더처럼 오른쪽 아래 + 버튼: 고른 날에 새 일정
         <View pointerEvents="box-none" style={{ alignItems: 'flex-end' }}>
           <Pressable
-            onPress={() => router.push(`/item/new?on=${selected}` as never)}
+            onPress={() => {
+              // 한 달 달력: 화면을 넘기지 않고 아래 '이 날에 일정 넣기' 칸을 열어요
+              if (view === 'month') {
+                setAddTick((n) => n + 1);
+                scroll.current?.scrollTo({ y: Math.max(0, listY.current - 140), animated: true });
+              } else router.push(`/item/new?on=${selected}` as never);
+            }}
             accessibilityRole="button"
             accessibilityLabel={`${sel.getMonth() + 1}월 ${sel.getDate()}일에 새 일정 넣기`}
             style={({ pressed }) => ({ width: 60, height: 60, borderRadius: 20, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 })}
@@ -288,14 +298,9 @@ export function WeekScreen() {
       </View>
 
       <Text onLayout={(ev) => (listY.current = ev.nativeEvent.layout.y)} style={[type.title, { marginTop: 18 }]}>{dateLabel(selected)}</Text>
-      {entries.length ? (
-        block(entries)
-      ) : (
-        <>
-          <Muted>이 날은 일정이 없어요.</Muted>
-          <Button label="이 날에 일정 넣기" icon="add" variant="outline" onPress={() => router.push(`/item/new?on=${selected}` as never)} style={{ marginTop: 12 }} />
-        </>
-      )}
+      {entries.length ? block(entries) : <Muted>이 날은 일정이 없어요.</Muted>}
+      {/* 그날 일정을 보면서 달력 아래에서 바로 넣기 (화면을 넘기지 않아요) */}
+      <DayQuickAdd key={selected} day={selected} openTick={addTick} />
         </>
       )}
       {/* + 버튼이 마지막 일정을 가리지 않게 */}
@@ -303,5 +308,123 @@ export function WeekScreen() {
 
 
     </Screen>
+  );
+}
+
+/** 자주 쓰는 시간 (한 번 누르면 끝) */
+const QUICK_TIMES = ['14:00', '15:00', '16:00', '17:00', '18:00'];
+
+/**
+ * 달력 아래에서 바로 일정 넣기 (어렵지 않게): 이름 → (시간 칩) → 넣기.
+ * 이름만 적고 키보드 '완료'를 눌러도 넣어져요. 종류는 이름을 보고 골라요(태권도 → 학원, 한글 쓰기 → 학습).
+ * 넣은 뒤 '되돌리기'로 바로 지울 수 있어요. 장소·셔틀·학원비는 자세한 화면에서.
+ */
+function DayQuickAdd({ day, openTick }: { day: string; openTick: number }) {
+  const { saveItem, removeItem } = useKids();
+  const [open, setOpen] = useState(false);
+  const first = useRef(openTick);
+  // 오른쪽 아래 + 버튼을 누르면 이 칸이 열려요
+  useEffect(() => {
+    if (openTick !== first.current) setOpen(true);
+  }, [openTick]);
+  const [title, setTitle] = useState('');
+  const [start, setStart] = useState('');
+  const [other, setOther] = useState(false); // '다른 시간' 고르기 칸
+  const [weekly, setWeekly] = useState(false);
+  const [saved, setSaved] = useState<Item | null>(null);
+  const wd = fromDateKey(day).getDay();
+
+  const reset = () => {
+    setTitle('');
+    setStart('');
+    setOther(false);
+    setWeekly(false);
+  };
+  const build = (): Item => ({
+    id: uid(),
+    kind: guessKind(title),
+    title: title.trim(),
+    days: weekly ? [wd] : [],
+    date: weekly ? undefined : day,
+    start,
+    remindMins: 10,
+    alarm: true,
+  });
+  const save = () => {
+    if (!title.trim()) return;
+    const it = build();
+    saveItem(it);
+    setSaved(it);
+    reset();
+    setOpen(false);
+  };
+  const undo = () => {
+    if (saved) removeItem(saved.id);
+    setSaved(null);
+  };
+  const detail = () => {
+    if (!title.trim()) return router.push(`/item/new?on=${day}` as never);
+    const it = build();
+    saveItem(it);
+    router.push(`/item/${it.id}` as never);
+  };
+  const custom = !!start && !QUICK_TIMES.includes(start);
+
+  if (!open)
+    return (
+      <View style={{ marginTop: 12, marginBottom: 72, gap: 10 }}>
+        {saved ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Icon name="checkmark-circle" size={18} color="#3E7A55" />
+            <Text style={[type.body, { flex: 1 }]} numberOfLines={1}>넣었어요: {saved.title}</Text>
+            <Text onPress={undo} accessibilityRole="button" style={[type.label, { color: colors.primaryInk }]}>
+              되돌리기
+            </Text>
+          </View>
+        ) : null}
+        <Button label="이 날에 일정 넣기" icon="add" variant="outline" onPress={() => { setSaved(null); setOpen(true); }} />
+      </View>
+    );
+  return (
+    <Card style={{ marginTop: 12, marginBottom: 96, gap: 12 }}>
+      <Text style={type.caption}>이름</Text>
+      <TextInput
+        autoFocus
+        value={title}
+        onChangeText={setTitle}
+        onSubmitEditing={save}
+        placeholder="예: 태권도, 친구 생일 파티"
+        placeholderTextColor={colors.placeholder}
+        accessibilityLabel="일정 이름"
+        returnKeyType="done"
+        style={inputStyle}
+      />
+      <Text style={type.caption}>시간</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Chip label="시간 없음" selected={!start && !other} onPress={() => { setStart(''); setOther(false); }} />
+        {QUICK_TIMES.map((t) => (
+          <Chip key={t} label={`오후 ${Number(t.slice(0, 2)) - 12}시`} selected={start === t && !other} onPress={() => { setStart(t); setOther(false); }} />
+        ))}
+        <Chip label={custom && !other ? timeWords(start) : '다른 시간'} selected={other || custom} onPress={() => { if (!start) setStart('15:00'); setOther(true); }} />
+      </View>
+      {other ? (
+        <View style={{ flexDirection: 'row' }}>
+          <TimeField label="다른 시간" value={start} onChange={setStart} simple startOpen />
+        </View>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Chip label="이 날만" selected={!weekly} onPress={() => setWeekly(false)} />
+        <Chip label={`매주 ${WEEKDAY[wd]}요일`} selected={weekly} onPress={() => setWeekly(true)} />
+      </View>
+      <Button label="넣기" icon="checkmark" onPress={save} disabled={!title.trim()} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text onPress={() => { reset(); setOpen(false); }} accessibilityRole="button" style={[type.caption, { color: colors.muted, fontWeight: '700' }]}>
+          닫기
+        </Text>
+        <Text onPress={detail} accessibilityRole="button" style={[type.caption, { color: colors.primaryInk, fontWeight: '700' }]}>
+          장소·셔틀·학원비도 적기 →
+        </Text>
+      </View>
+    </Card>
   );
 }
